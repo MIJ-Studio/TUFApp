@@ -1532,11 +1532,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get couldntLoadMore => '더 불러오지 못했어요';
 
   @override
-  String expectedDifficulty(Object difficulty) {
-    return '예상 난이도: $difficulty';
-  }
-
-  @override
   String curation(Object curation) {
     return '큐레이션: $curation';
   }
@@ -1797,6 +1792,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get judgementPerfect => '정확';
+
+  @override
+  String get judgementXPerfect => 'XPerfect';
 
   @override
   String get judgementPerfectPlus => '정확+';

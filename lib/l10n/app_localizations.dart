@@ -2588,12 +2588,6 @@ abstract class AppLocalizations {
   /// **'Couldn\'t load more'**
   String get couldntLoadMore;
 
-  /// No description provided for @expectedDifficulty.
-  ///
-  /// In en, this message translates to:
-  /// **'Expected difficulty: {difficulty}'**
-  String expectedDifficulty(Object difficulty);
-
   /// No description provided for @curation.
   ///
   /// In en, this message translates to:
@@ -3085,6 +3079,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Perfect'**
   String get judgementPerfect;
+
+  /// No description provided for @judgementXPerfect.
+  ///
+  /// In en, this message translates to:
+  /// **'XPerfect'**
+  String get judgementXPerfect;
 
   /// No description provided for @judgementPerfectPlus.
   ///

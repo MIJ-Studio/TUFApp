@@ -394,6 +394,9 @@ class SortOption {
   };
 }
 
+/// The website's default list order: most clears first.
+const defaultLevelSort = SortOption(LevelSortKey.clears);
+
 const sortOptions = [
   SortOption(LevelSortKey.recent),
   SortOption(LevelSortKey.diff),
@@ -454,7 +457,7 @@ class LevelsController extends ChangeNotifier {
   // Filters / sort / view
   FilterState clearedFilter = FilterState.show;
   FilterState availableDlFilter = FilterState.show;
-  SortOption sort = sortOptions.first;
+  SortOption sort = defaultLevelSort;
   bool ascending = false;
   bool compact = false;
 
@@ -638,7 +641,7 @@ class LevelsController extends ChangeNotifier {
   void resetAll() {
     _searchText = '';
     searchTextNotifier.value = '';
-    sort = sortOptions.first;
+    sort = defaultLevelSort;
     ascending = false;
     _applyDefaultRange();
     includeQ = false;

@@ -1343,14 +1343,6 @@
   "collapse": "Collapse",
   "expand": "Expand",
   "couldntLoadMore": "Couldn't load more",
-  "expectedDifficulty": "Expected difficulty: {difficulty}",
-  "@expectedDifficulty": {
-    "placeholders": {
-      "difficulty": {
-        "type": "Object"
-      }
-    }
-  },
   "curation": "Curation: {curation}",
   "@curation": {
     "placeholders": {
@@ -1467,6 +1459,7 @@
   "judgementEarlyPerfect": "EPerfect",
   "judgementPerfectMinus": "Perfect−",
   "judgementPerfect": "Perfect",
+  "judgementXPerfect": "XPerfect",
   "judgementPerfectPlus": "Perfect+",
   "judgementLatePerfect": "LPerfect",
   "judgementLate": "Late!",

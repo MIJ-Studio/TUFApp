@@ -1566,11 +1566,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get couldntLoadMore => 'Couldn\'t load more';
 
   @override
-  String expectedDifficulty(Object difficulty) {
-    return 'Expected difficulty: $difficulty';
-  }
-
-  @override
   String curation(Object curation) {
     return 'Curation: $curation';
   }
@@ -1833,6 +1828,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get judgementPerfect => 'Perfect';
+
+  @override
+  String get judgementXPerfect => 'XPerfect';
 
   @override
   String get judgementPerfectPlus => 'Perfect+';

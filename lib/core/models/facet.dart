@@ -37,7 +37,7 @@ class FacetItem {
   final int sortOrder;
 }
 
-/// Curation types not drawn around difficulty icons.
+/// Curation types not drawn around difficulty icons, except in packs (like the website).
 /// Matches the website's HIDDEN_CURATION_ARC_TYPE_NAMES: only C0 and V0 are hidden (names like O0 still show).
 const hiddenCurationArcTypeNames = {'C0', 'V0'};
 

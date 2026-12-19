@@ -10,6 +10,8 @@ import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import 'cdn_image_sizes.dart';
+
 /// Disk cache for difficulty/tag icons and video thumbnails.
 /// Survives restarts and avoids network requests when scrolling back and forth.
 class ImageCacheStore {
@@ -194,7 +196,7 @@ class DiskCachedImage extends ImageProvider<DiskCachedImage> {
   /// which leaves jagged edges. Halving blends four pixels each step, which looks as smooth as a browser.
   /// Animated images (GIF) get every frame downscaled the same way (they are small, so memory stays low).
   Future<List<_Frame>> _loadFrames(DiskCachedImage key, ImageDecoderCallback decode) async {
-    final bytes = await ImageCacheStore.instance.bytesFor(key.url);
+    final bytes = await _bytes(key);
     final codec = await decode(await ui.ImmutableBuffer.fromUint8List(bytes));
     final frames = <_Frame>[];
     try {
@@ -264,8 +266,21 @@ class DiskCachedImage extends ImageProvider<DiskCachedImage> {
     }
   }
 
+  /// The smallest TUF CDN copy that still fills [maxWidth] ([CdnImageSizes]), or the original image if there is
+  /// none or it can't be loaded.
+  static Future<Uint8List> _bytes(DiskCachedImage key) async {
+    final width = key.maxWidth;
+    final sized = width == null ? key.url : CdnImageSizes.fitting(key.url, width);
+    if (sized == key.url) return ImageCacheStore.instance.bytesFor(key.url);
+    try {
+      return await ImageCacheStore.instance.bytesFor(sized);
+    } catch (_) {
+      return ImageCacheStore.instance.bytesFor(key.url);
+    }
+  }
+
   Future<ui.Codec> _loadCodec(DiskCachedImage key, ImageDecoderCallback decode) async {
-    final bytes = await ImageCacheStore.instance.bytesFor(key.url);
+    final bytes = await _bytes(key);
     final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
     final width = key.maxWidth;
     if (width == null) return decode(buffer);

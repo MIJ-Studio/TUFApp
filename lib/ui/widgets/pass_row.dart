@@ -337,15 +337,16 @@ class JudgementStrip extends StatelessWidget {
     if (judgements == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
     final xPerfect = pass.showsXPerfect;
+    final combined = pass.showsCombinedPerfects;
 
     return InfoChip(
       child: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: 8,
         children: [
-          for (final (judgement, value) in judgements.ordered(xPerfect: xPerfect))
+          for (final (judgement, value) in judgements.ordered(xPerfect: xPerfect, combined: combined))
             HoverTip(
-              message: '${judgement.label}: ${formatNumber(value)}',
+              message: '${judgement.labelIn(xPerfect: xPerfect)}: ${formatNumber(value)}',
               child: Text(
                 formatNumber(value),
                 maxLines: 1,

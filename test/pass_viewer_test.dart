@@ -123,7 +123,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull, reason: '칸이 늘어나도 넘치지 않는다');
-    for (final label in ['정확−', '정확', '정확+']) {
+    // The center Perfect is called XPerfect, like the website.
+    for (final label in ['정확−', 'XPerfect', '정확+']) {
       expect(find.text(label), findsOneWidget);
     }
     expect(find.text('121'), findsOneWidget);
@@ -138,6 +139,53 @@ void main() {
     }
     expect(find.text('<3.4.0'), findsNothing, reason: '3.4.0 이후 기록');
     expect(find.text('v2'), findsNothing);
+  });
+
+  testWidgets('정확−와 정확+를 합쳐서 기록한 X-Perfect 기록은 둘을 한 칸의 정확으로 보여준다', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final app = AppController();
+    addTearDown(app.dispose);
+
+    final combined = LevelPass.fromJson({
+      'id': 1,
+      'playerId': 7,
+      'accuracy': 0.99,
+      'adofaiVersion': 3,
+      'isXPerfectMode': true,
+      'isXPerfectCombined': true,
+      'player': {'name': 'someone'},
+      'judgements': {'ePerfect': 3, 'perfectMinus': 288, 'perfect': 2919, 'perfectPlus': 0, 'lPerfect': 4},
+    });
+    expect(combined.showsCombinedPerfects, isTrue);
+    expect(combined.judgements!.ordered(xPerfect: true, combined: true).map((entry) => entry.$1), [
+      Judgement.tooEarly,
+      Judgement.early,
+      Judgement.earlyPerfect,
+      Judgement.perfectBand,
+      Judgement.perfect,
+      Judgement.latePerfect,
+      Judgement.late,
+      Judgement.tooLate,
+    ]);
+
+    await tester.pumpWidget(
+      AppScope(
+        controller: app,
+        child: MaterialApp(
+          theme: ThemeData.dark(),
+          home: PassViewerPage(level: level, pass: combined),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('정확'), findsOneWidget, reason: '합친 칸');
+    expect(find.text('288'), findsOneWidget);
+    expect(find.text('XPerfect'), findsOneWidget);
+    expect(find.text('정확−'), findsNothing);
+    expect(find.text('정확+'), findsNothing);
   });
 
   testWidgets('점수와 플레이어를 모두 받지 못하면 불러오는 중에 머물지 않는다', (tester) async {

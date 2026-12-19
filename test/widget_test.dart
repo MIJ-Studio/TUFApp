@@ -27,8 +27,16 @@ void main() {
       expect(withCredits([('charter', 'A'), ('charter', 'B')]).creatorDisplay, 'A & B');
     });
 
-    test('세 명 이상이면 "& n more"로 줄인다', () {
-      expect(withCredits([('charter', 'A'), ('charter', 'B'), ('vfxer', 'C')]).creatorDisplay, 'A & 1 more | C');
+    test('VFX 두 명', () {
+      expect(withCredits([('vfxer', 'A'), ('vfxer', 'B')]).creatorDisplay, 'A & B');
+    });
+
+    test('세 명 이상이면 역할마다 두 명까지 적고, 그보다 많으면 "& n more"로 줄인다', () {
+      expect(withCredits([('charter', 'A'), ('charter', 'B'), ('vfxer', 'C')]).creatorDisplay, 'A & B | C');
+      expect(
+        withCredits([('charter', 'A'), ('charter', 'B'), ('charter', 'C'), ('vfxer', 'D')]).creatorDisplay,
+        'A & 2 more | D',
+      );
     });
 
     test('팀이 있으면 팀 이름이 우선', () {

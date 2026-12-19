@@ -28,7 +28,6 @@ class Level {
     this.tags = const [],
     this.credits = const [],
     this.curationTypeIds = const [],
-    this.ratedDifficultyId,
     this.aliases = const [],
     this.createdAt,
   });
@@ -68,10 +67,6 @@ class Level {
       curationTypeIds: _readCurationTypeIds(json),
       aliases: asObjectList(json['aliases']).map(LevelAlias.fromJson).toList(),
       createdAt: DateTime.tryParse(asStringOrNull(json['createdAt']) ?? ''),
-      ratedDifficultyId: switch (json['rating']) {
-        final Map<String, dynamic> rating => asIntOrNull(rating['averageDifficultyId']),
-        _ => null,
-      },
     );
   }
 
@@ -114,9 +109,6 @@ class Level {
 
   /// Curation type ids of this level (C2, V1, ...). Icons come from the curation catalog.
   final List<int> curationTypeIds;
-
-  /// Average rated difficulty id. Shows roughly which PGU difficulty a Q level is.
-  final int? ratedDifficultyId;
 
   /// Other names for the song or artist (used by search).
   final List<LevelAlias> aliases;
@@ -176,7 +168,6 @@ class Level {
     tags: tags ?? this.tags,
     credits: credits,
     curationTypeIds: curationTypeIds,
-    ratedDifficultyId: ratedDifficultyId,
     aliases: aliases,
     createdAt: createdAt,
   );
@@ -195,7 +186,8 @@ class Level {
   }
 
   /// Creator name for display, following the website's formatCreatorDisplay:
-  /// team → charter/VFX credits ("A & B", "A | B", "A & 2 more | B") → the creator string from search results.
+  /// team → charter/VFX credits ("A & B", "A | B", "A & B | C", "A & 2 more | B") → the creator string from
+  /// search results. Each role lists two names before shortening to "& n more".
   String? get creatorDisplay {
     if (team != null) return team;
 
@@ -203,15 +195,19 @@ class Level {
     final vfxers = creditedNames('vfxer');
     final primaryCount = charters.length + vfxers.length;
 
+    String roleList(List<String> names) => switch (names.length) {
+      1 => names[0],
+      2 => '${names[0]} & ${names[1]}',
+      _ => '${names[0]} & ${names.length - 1} more',
+    };
+
     if (primaryCount >= 3) {
-      return [
-        if (charters.isNotEmpty) charters.length == 1 ? charters[0] : '${charters[0]} & ${charters.length - 1} more',
-        if (vfxers.isNotEmpty) vfxers.length == 1 ? vfxers[0] : '${vfxers[0]} & ${vfxers.length - 1} more',
-      ].join(' | ');
+      return [if (charters.isNotEmpty) roleList(charters), if (vfxers.isNotEmpty) roleList(vfxers)].join(' | ');
     }
 
     if (primaryCount == 2) {
-      if (charters.length == 2) return '${charters[0]} & ${charters[1]}';
+      if (charters.length == 2) return roleList(charters);
+      if (vfxers.length == 2) return roleList(vfxers);
       if (charters.length == 1 && vfxers.length == 1) return '${charters[0]} | ${vfxers[0]}';
     }
 

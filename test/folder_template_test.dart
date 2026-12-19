@@ -29,12 +29,12 @@ void main() {
     test('태그를 값으로 바꾸고, 대소문자는 가리지 않는다', () {
       expect(format('{Artist} - {song} [{ID}]'), 'Frums - multi_arm [1]');
       expect(format('{charter} | {vfxer}'), 'Zagon & Nephrolepis｜Asansis', reason: '| 는 폴더 이름에 못 써서 전각 ｜, 양옆 띄어쓰기 없이');
-      expect(format('{creator}'), 'Zagon & 1 more｜Asansis', reason: '사이트에 보이는 제작자');
+      expect(format('{creator}'), 'Zagon & Nephrolepis｜Asansis', reason: '사이트에 보이는 제작자');
       expect(format('{difficulty} {bpm} {tiles}'), 'GQ0 182.5 1234');
     });
 
     test('{team}은 팀이 없으면 제작자를 쓴다', () {
-      expect(format('{team}'), 'Zagon & 1 more｜Asansis', reason: '팀이 없는 레벨');
+      expect(format('{team}'), 'Zagon & Nephrolepis｜Asansis', reason: '팀이 없는 레벨');
       const teamLevel = Level(id: 9, song: 'Song', artist: 'Artist', team: 'Team A', creator: 'someone');
       expect(format('{team} - {song}', teamLevel), 'Team A - Song');
       expect(format('{team} - {song}', const Level(id: 9, song: 'Song', artist: '', creator: 'A | B')), 'A｜B - Song');
@@ -106,7 +106,7 @@ void main() {
         ],
       );
       expect(both.creatorFull, 'V0W4N', reason: '채보와 이펙트를 같이 한 사람은 한 번만');
-      expect(level.creatorDisplay, 'Zagon & 1 more | Asansis', reason: '사이트 표시는 그대로');
+      expect(level.creatorDisplay, 'Zagon & Nephrolepis | Asansis', reason: '사이트 표시는 그대로');
     });
 
     test('팀이 먼저, 크레딧이 없으면 검색 결과의 제작자', () {

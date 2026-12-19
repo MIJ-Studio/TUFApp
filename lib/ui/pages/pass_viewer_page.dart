@@ -355,7 +355,7 @@ class _PassDetails extends StatelessWidget {
             ],
             if (pass.judgements case final judgements?) ...[
               const SizedBox(height: 16),
-              _JudgementBox(judgements: judgements, xPerfect: pass.showsXPerfect),
+              _JudgementBox(judgements: judgements, xPerfect: pass.showsXPerfect, combined: pass.showsCombinedPerfects),
             ],
           ],
         ),
@@ -401,18 +401,21 @@ class _StatRow extends StatelessWidget {
 
 /// Judgement counts. Like the website: early/perfect/late on top, the farther-off judgements below.
 class _JudgementBox extends StatelessWidget {
-  const _JudgementBox({required this.judgements, required this.xPerfect});
+  const _JudgementBox({required this.judgements, required this.xPerfect, this.combined = false});
 
   final PassJudgements judgements;
 
   /// X-Perfect passes add Perfect−/Perfect+ to the top row (same layout as the website).
   final bool xPerfect;
 
+  /// Perfect− and Perfect+ recorded together: one Perfect cell before the center XPerfect.
+  final bool combined;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     Widget cell(Judgement judgement, int value) => _Judgement(
-      label: judgement.label,
+      label: judgement.labelIn(xPerfect: xPerfect),
       value: value,
       color: JudgementColors.of(judgement, xPerfect: xPerfect),
       big: judgement == Judgement.perfect,
@@ -433,9 +436,10 @@ class _JudgementBox extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
               cell(Judgement.earlyPerfect, judgements.earlyPerfect),
-              if (xPerfect) cell(Judgement.perfectMinus, judgements.perfectMinus),
+              if (xPerfect && combined) cell(Judgement.perfectBand, judgements.perfectBand),
+              if (xPerfect && !combined) cell(Judgement.perfectMinus, judgements.perfectMinus),
               cell(Judgement.perfect, judgements.perfect),
-              if (xPerfect) cell(Judgement.perfectPlus, judgements.perfectPlus),
+              if (xPerfect && !combined) cell(Judgement.perfectPlus, judgements.perfectPlus),
               cell(Judgement.latePerfect, judgements.latePerfect),
             ],
           ),

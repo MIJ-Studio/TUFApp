@@ -6,10 +6,8 @@ import 'package:flutter/material.dart';
 import '../../app/controllers.dart';
 import '../../core/l10n.dart';
 import '../../core/level_downloader.dart';
-import '../../core/models/difficulty.dart';
 import '../../core/models/facet.dart';
 import '../../core/models/level.dart';
-import '../../core/models/search_models.dart';
 import '../pages/level_viewer_page.dart';
 import '../theme.dart';
 import 'common.dart';
@@ -22,7 +20,14 @@ import 'video_backdrop.dart';
 
 /// One card in the levels list.
 class LevelCard extends StatelessWidget {
-  const LevelCard({super.key, required this.level, required this.compact, this.openable = true, this.embedded = false});
+  const LevelCard({
+    super.key,
+    required this.level,
+    required this.compact,
+    this.openable = true,
+    this.embedded = false,
+    this.inPack = false,
+  });
 
   final Level level;
   final bool compact;
@@ -33,6 +38,9 @@ class LevelCard extends StatelessWidget {
   /// For narrow places inside other content (a profile's bio): the same card without the clears and likes,
   /// links and download columns.
   final bool embedded;
+
+  /// In a pack's contents, where the website also shows the C0/V0 curation icons hidden elsewhere.
+  final bool inPack;
 
   /// Gap between columns.
   static const _columnGap = 16.0;
@@ -59,7 +67,7 @@ class LevelCard extends StatelessWidget {
       child: Row(
         spacing: _columnGap,
         children: [
-          _DifficultyIcon(level: level, compact: compact),
+          _DifficultyIcon(level: level, compact: compact, allCurations: inPack),
           // Time, tiles and BPM only sit on the tag line, so the title and artist lines extend over that space.
           Expanded(
             child: _SongInfo(level: level, compact: compact),
@@ -136,10 +144,11 @@ List<double> curationArcAngles(int count) {
 
 /// Difficulty icon. Levels with a base score different from the difficulty's default show it above the icon.
 class _DifficultyIcon extends StatelessWidget {
-  const _DifficultyIcon({required this.level, required this.compact});
+  const _DifficultyIcon({required this.level, required this.compact, required this.allCurations});
 
   final Level level;
   final bool compact;
+  final bool allCurations;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -151,6 +160,7 @@ class _DifficultyIcon extends StatelessWidget {
         level: level,
         size: compact ? 32 : 48,
         compact: compact,
+        allCurations: allCurations,
         // Compact view has no room above the icon, so it goes on the artist line instead.
         baseScore: compact ? null : level.baseScoreOverride,
       ),
@@ -177,7 +187,13 @@ class _Shadowed extends StatelessWidget {
 
 /// Difficulty icon ringed with curation icons (C2, V1, ...).
 class _CuratedDifficultyIcon extends StatelessWidget {
-  const _CuratedDifficultyIcon({required this.level, required this.size, required this.compact, this.baseScore});
+  const _CuratedDifficultyIcon({
+    required this.level,
+    required this.size,
+    required this.compact,
+    this.allCurations = false,
+    this.baseScore,
+  });
 
   /// Maximum icons around one difficulty icon.
   static const _maxIcons = 4;
@@ -191,34 +207,25 @@ class _CuratedDifficultyIcon extends StatelessWidget {
   static const _compactCurationScale = 17.6 / 32;
   static const _compactRadiusScale = 18.48 / 32;
 
-  /// Website (levelcard.css .rating-icon): 1.5rem on a 3rem difficulty, offset -11% up and left.
-  static const _ratingScale = 0.5;
-  static const _ratingOffsetScale = -0.11;
-
   final Level level;
   final double size;
   final bool compact;
 
+  /// Also show the C0/V0 icons, which the website hides except in packs.
+  final bool allCurations;
+
   /// Base score replacing the difficulty's default, drawn over the icon if set.
   final int? baseScore;
-
-  /// Same condition as the website: the difficulty name contains Q and the rating is a PGU difficulty.
-  Difficulty? _ratedDifficulty(DifficultyCatalog? catalog) {
-    if (!(level.difficulty?.name.contains('Q') ?? false)) return null;
-    final rated = catalog?.byId(level.ratedDifficultyId);
-    return rated?.type == 'PGU' && rated?.icon != null ? rated : null;
-  }
 
   @override
   Widget build(BuildContext context) {
     final levels = AppScope.of(context).levels;
     final catalog = levels.curationCatalog;
-    final rated = _ratedDifficulty(levels.catalog);
     final curations = catalog == null || level.curationTypeIds.isEmpty
         ? const <FacetItem>[]
         : catalog
               .resolve(level.curationTypeIds)
-              .where((curation) => !isHiddenCurationArcType(curation))
+              .where((curation) => allCurations || !isHiddenCurationArcType(curation))
               .take(_maxIcons)
               .toList();
 
@@ -228,7 +235,7 @@ class _CuratedDifficultyIcon extends StatelessWidget {
       child: _Shadowed(child: NetworkIcon(level.difficulty?.icon, size: size)),
     );
     final baseScore = this.baseScore;
-    if (curations.isEmpty && rated == null && baseScore == null) {
+    if (curations.isEmpty && baseScore == null) {
       return SizedBox.square(
         dimension: size,
         child: Center(child: difficulty),
@@ -246,18 +253,6 @@ class _CuratedDifficultyIcon extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           Center(child: difficulty),
-          // For Q levels, the rated PGU difficulty overlaps the top left (website .rating-icon).
-          if (rated != null)
-            Positioned(
-              left: size * _ratingOffsetScale,
-              top: size * _ratingOffsetScale,
-              width: size * _ratingScale,
-              height: size * _ratingScale,
-              child: HoverTip(
-                message: l10n.expectedDifficulty(rated.name),
-                child: _Shadowed(child: NetworkIcon(rated.icon, size: size * _ratingScale)),
-              ),
-            ),
           for (final (index, curation) in curations.indexed)
             _positioned(
               angle: angles[index],

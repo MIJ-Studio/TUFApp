@@ -22,7 +22,7 @@ abstract final class JudgementColors {
     Judgement.tooEarly || Judgement.tooLate => worst,
     Judgement.early || Judgement.late => far,
     Judgement.earlyPerfect || Judgement.latePerfect => near,
-    Judgement.perfectMinus || Judgement.perfectPlus => perfect,
+    Judgement.perfectMinus || Judgement.perfectBand || Judgement.perfectPlus => perfect,
     Judgement.perfect => xPerfect ? JudgementColors.xPerfect : perfect,
   };
 }

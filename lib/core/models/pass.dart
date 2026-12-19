@@ -28,6 +28,7 @@ class LevelPass {
     this.isNoHoldTap = false,
     this.era = AdofaiEra.pre340,
     this.isXPerfectMode = false,
+    this.isXPerfectCombined = false,
     this.isAutoSubmitted = false,
   });
 
@@ -62,6 +63,7 @@ class LevelPass {
       // Old passes only say whether they were on ADOFAI 2, without a version number.
       era: AdofaiEra.fromApi(json['adofaiVersion']) ?? (asBool(json['isAdofaiV2']) ? AdofaiEra.v2 : AdofaiEra.pre340),
       isXPerfectMode: asBool(json['isXPerfectMode']),
+      isXPerfectCombined: asBool(json['isXPerfectCombined']),
       isAutoSubmitted: json['submissionSource'] == 'auto_submission',
     );
   }
@@ -113,6 +115,9 @@ class LevelPass {
   /// Played with 3.4.0's X-Perfect judgements (Perfect−, Perfect, Perfect+).
   final bool isXPerfectMode;
 
+  /// Perfect− and Perfect+ were recorded together (stored in Perfect−), so they are shown as one Perfect count.
+  final bool isXPerfectCombined;
+
   /// Submitted straight from the game (not a video submission).
   final bool isAutoSubmitted;
 
@@ -126,6 +131,9 @@ class LevelPass {
 
   /// Whether to show the Perfect−/Perfect+ columns: for X-Perfect passes or when they have values (as on the website).
   bool get showsXPerfect => isXPerfectMode || (judgements?.hasXPerfectCounts ?? false);
+
+  /// X-Perfect columns with Perfect− and Perfect+ shown as one Perfect, like the website.
+  bool get showsCombinedPerfects => showsXPerfect && isXPerfectCombined;
 
   /// An X-Perfect pass where every judgement is the center Perfect (pure X-Perfect).
   bool get isPureXPerfect {
@@ -349,14 +357,19 @@ class PassJudgements {
       lateSingle +
       lateDouble;
 
-  /// From earliest to latest. With [xPerfect], the Perfect−/Perfect+ columns are included.
-  List<(Judgement, int)> ordered({required bool xPerfect}) => [
+  /// Perfect− and Perfect+ together, for passes that recorded them as one count.
+  int get perfectBand => perfectMinus + perfectPlus;
+
+  /// From earliest to latest. With [xPerfect], the Perfect−/Perfect+ columns are included;
+  /// with [combined] as well, they are one Perfect column.
+  List<(Judgement, int)> ordered({required bool xPerfect, bool combined = false}) => [
     (Judgement.tooEarly, earlyDouble),
     (Judgement.early, earlySingle),
     (Judgement.earlyPerfect, earlyPerfect),
-    if (xPerfect) (Judgement.perfectMinus, perfectMinus),
+    if (xPerfect && combined) (Judgement.perfectBand, perfectBand),
+    if (xPerfect && !combined) (Judgement.perfectMinus, perfectMinus),
     (Judgement.perfect, perfect),
-    if (xPerfect) (Judgement.perfectPlus, perfectPlus),
+    if (xPerfect && !combined) (Judgement.perfectPlus, perfectPlus),
     (Judgement.latePerfect, latePerfect),
     (Judgement.late, lateSingle),
     (Judgement.tooLate, lateDouble),
@@ -369,6 +382,9 @@ enum Judgement {
   early,
   earlyPerfect,
   perfectMinus,
+
+  /// Perfect− and Perfect+ counted together.
+  perfectBand,
   perfect,
   perfectPlus,
   latePerfect,
@@ -380,12 +396,15 @@ enum Judgement {
     early => l10n.judgementEarly,
     earlyPerfect => l10n.judgementEarlyPerfect,
     perfectMinus => l10n.judgementPerfectMinus,
-    perfect => l10n.judgementPerfect,
+    perfectBand || perfect => l10n.judgementPerfect,
     perfectPlus => l10n.judgementPerfectPlus,
     latePerfect => l10n.judgementLatePerfect,
     late => l10n.judgementLate,
     tooLate => l10n.judgementTooLate,
   };
+
+  /// [label], except that the center Perfect of X-Perfect passes is called XPerfect, like the website.
+  String labelIn({required bool xPerfect}) => xPerfect && this == perfect ? l10n.judgementXPerfect : label;
 }
 
 /// Summary of a level's passes (first clear, best score, ...).

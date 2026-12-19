@@ -1073,7 +1073,11 @@ class _PackDetailViewState extends State<_PackDetailView> {
                             padding: EdgeInsets.only(left: row.depth * _indent, bottom: 8),
                             child: switch (row) {
                               _FolderRow(:final folder) => _FolderHeader(packs: packs, pack: pack, folder: folder),
-                              _LevelRow(:final entry) => LevelCard(level: entry.level, compact: app.levels.compact),
+                              _LevelRow(:final entry) => LevelCard(
+                                level: entry.level,
+                                compact: app.levels.compact,
+                                inPack: true,
+                              ),
                             },
                           ),
                         ),
