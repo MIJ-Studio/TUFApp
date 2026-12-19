@@ -3757,6 +3757,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Showing {count} of {total}'**
   String badgesShowing(int count, int total);
+
+  /// No description provided for @badgesEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'{earned}/{total} earned'**
+  String badgesEarned(int earned, int total);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -185,6 +185,24 @@ class _Shadowed extends StatelessWidget {
   );
 }
 
+/// A black shadow of [child]'s own shape: a blurred copy drawn behind it (the website's drop-shadow).
+/// One layer covers all icons of a card. The copy ignores the pointer, so hover tips only come from the real icons.
+class _ShapeShadow extends StatelessWidget {
+  const _ShapeShadow({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: ExcludeSemantics(
+      child: ImageFiltered(
+        imageFilter: ui.ImageFilter.blur(sigmaX: 1.5, sigmaY: 1.5),
+        child: ColorFiltered(colorFilter: const ColorFilter.mode(Color(0xCC000000), BlendMode.srcIn), child: child),
+      ),
+    ),
+  );
+}
+
 /// Difficulty icon ringed with curation icons (C2, V1, ...).
 class _CuratedDifficultyIcon extends StatelessWidget {
   const _CuratedDifficultyIcon({
@@ -246,6 +264,9 @@ class _CuratedDifficultyIcon extends StatelessWidget {
     final radius = size * (compact ? _compactRadiusScale : _radiusScale);
     final angles = curationArcAngles(curations.length);
 
+    Widget curationIcon(int index, Widget icon) =>
+        _positioned(angle: angles[index], radius: radius, iconSize: iconSize, child: icon);
+
     return SizedBox.square(
       dimension: size,
       child: Stack(
@@ -253,14 +274,26 @@ class _CuratedDifficultyIcon extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           Center(child: difficulty),
+          // Curation icons come in any shape (C0 and V0 are mostly see-through), so their shadow follows the
+          // picture like the website's drop-shadow instead of filling a circle.
+          if (curations.isNotEmpty)
+            Positioned.fill(
+              child: _ShapeShadow(
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    for (final (index, curation) in curations.indexed)
+                      curationIcon(index, NetworkIcon(curation.icon, size: iconSize)),
+                  ],
+                ),
+              ),
+            ),
           for (final (index, curation) in curations.indexed)
-            _positioned(
-              angle: angles[index],
-              radius: radius,
-              iconSize: iconSize,
-              child: HoverTip(
+            curationIcon(
+              index,
+              HoverTip(
                 message: l10n.curation(curation.name),
-                child: _Shadowed(child: NetworkIcon(curation.icon, size: iconSize)),
+                child: NetworkIcon(curation.icon, size: iconSize),
               ),
             ),
           // Like the website (.base-score-wrapper), only text centered above the icon, raised by 85% of its height.

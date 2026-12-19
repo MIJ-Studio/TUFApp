@@ -60,6 +60,13 @@ void main() {
     expect(find.text('Galactic Explorer'), findsOneWidget);
     expect(find.text('티어 16'), findsOneWidget, reason: 'Universal Explorer 티어');
 
+    // Cards fill the width (three per row at this size), and cards of one row share their height.
+    final first = tester.getRect(find.ancestor(of: find.text('Galactic Explorer'), matching: find.byType(BadgeCard)));
+    final second = tester.getRect(find.ancestor(of: find.text('Universal Explorer'), matching: find.byType(BadgeCard)));
+    expect(first.width, greaterThan(340));
+    expect(first.height, second.height);
+    expect(first.top, second.top);
+
     final search = find.byWidgetPredicate((widget) => widget is TextField && widget.decoration?.hintText == '배지 이름');
     await tester.enterText(search, 'WF U1');
     await tester.pump();

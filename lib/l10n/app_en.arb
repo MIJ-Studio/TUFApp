@@ -1708,5 +1708,16 @@
         "type": "int"
       }
     }
+  },
+  "badgesEarned": "{earned}/{total} earned",
+  "@badgesEarned": {
+    "placeholders": {
+      "earned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
   }
 }

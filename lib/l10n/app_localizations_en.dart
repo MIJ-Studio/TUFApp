@@ -2211,4 +2211,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String badgesShowing(int count, int total) {
     return 'Showing $count of $total';
   }
+
+  @override
+  String badgesEarned(int earned, int total) {
+    return '$earned/$total earned';
+  }
 }

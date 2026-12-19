@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' show max;
 
 import 'package:flutter/material.dart';
 
@@ -10,11 +11,13 @@ import '../../../core/tuf_api_client.dart';
 import '../../app_shortcuts.dart';
 import '../../widgets/common.dart';
 import '../../widgets/hover_tip.dart';
+import '../../widgets/labels.dart';
 import '../../widgets/smooth_scroll.dart';
+import '../browse_page.dart';
 import '../pass_viewer_page.dart';
 
-/// Badges of a player or creator, grouped like the website's badge page (/profile/{id}/badges): the equipped ones
-/// first, then every group with each badge's tier and progress. Read only; equipping needs the website.
+/// Badges of a player or creator, like the website's badge page (/profile/{id}/badges): the equipped ones first,
+/// then every group with each badge's tier and progress. Read only; equipping needs the website.
 class BadgesPage extends StatefulWidget {
   const BadgesPage.player({super.key, required this.id, required this.name}) : creator = false;
 
@@ -50,10 +53,10 @@ class _BadgesPageState extends State<BadgesPage> {
   static const _maxWidth = pageMaxWidth;
 
   final _scroll = SmoothScrollController();
-  final _search = TextEditingController();
   BadgeCollection? _badges;
   String? _error;
   bool _started = false;
+  String _query = '';
   _Status _status = _Status.all;
   _Tone _tone = _Tone.all;
 
@@ -69,7 +72,6 @@ class _BadgesPageState extends State<BadgesPage> {
   @override
   void dispose() {
     _scroll.dispose();
-    _search.dispose();
     super.dispose();
   }
 
@@ -85,7 +87,7 @@ class _BadgesPageState extends State<BadgesPage> {
   }
 
   bool _visible(ProfileBadge badge, BadgeCollection collection) {
-    final needle = _search.text.trim().toLowerCase();
+    final needle = _query.trim().toLowerCase();
     if (needle.isNotEmpty && !'${badge.name} ${badge.description ?? ''}'.toLowerCase().contains(needle)) {
       return false;
     }
@@ -173,41 +175,19 @@ class _BadgesPageState extends State<BadgesPage> {
       ];
       slivers = [
         if (equipped.isNotEmpty)
-          _section(
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 12,
-              children: [
-                Text(l10n.equippedBadges, style: theme.textTheme.titleMedium),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: [for (final badge in equipped) BadgeCard(badge: badge, slotted: true)],
-                ),
-              ],
-            ),
-          ),
+          _section(_Group(title: l10n.equippedBadges, badges: equipped, equippedIds: collection.equippedIds)),
         if (collection.badges.isNotEmpty) _section(_filters(collection, visible.length)),
         if (collection.badges.isEmpty) _section(Text(l10n.noBadges), top: 24),
         if (collection.badges.isNotEmpty && visible.isEmpty) _section(Text(l10n.noBadgesMatch), top: 24),
         for (final group in _groups(visible))
           _section(
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 12,
-              children: [
-                Text(group.name ?? l10n.badgesUngrouped, style: theme.textTheme.titleMedium),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: [
-                    for (final badge in group.badges)
-                      BadgeCard(badge: badge, slotted: collection.equippedIds.contains(badge.id)),
-                  ],
-                ),
-              ],
+            _Group(
+              title: group.name ?? l10n.badgesUngrouped,
+              badges: group.badges,
+              equippedIds: collection.equippedIds,
+              showEarned: true,
             ),
-            top: 24,
+            top: 32,
           ),
         const SliverToBoxAdapter(child: SizedBox(height: 32)),
       ];
@@ -237,79 +217,137 @@ class _BadgesPageState extends State<BadgesPage> {
     );
   }
 
+  /// Search box and filters, made of the same parts as the other list pages.
   Widget _filters(BadgeCollection collection, int shown) {
     final theme = Theme.of(context);
-    return Wrap(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 12,
-      runSpacing: 12,
-      crossAxisAlignment: WrapCrossAlignment.end,
       children: [
-        SizedBox(
-          width: 320,
-          child: TextField(
-            controller: _search,
-            focusNode: PageCommandScope.searchFocusOf(context),
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
-              hintText: l10n.badgeName,
-              border: const OutlineInputBorder(),
-              isDense: true,
+        BrowseSearchBar(initialText: _query, hint: l10n.badgeName, onChanged: (text) => setState(() => _query = text)),
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            SegmentedButton<_Status>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(value: _Status.all, label: Text(l10n.badgeStatusAll)),
+                ButtonSegment(value: _Status.earned, label: Text(l10n.badgeStatusEarned)),
+                ButtonSegment(value: _Status.locked, label: Text(l10n.badgeStatusLocked)),
+                ButtonSegment(value: _Status.equipped, label: Text(l10n.badgeStatusEquipped)),
+              ],
+              selected: {_status},
+              onSelectionChanged: (selection) => setState(() => _status = selection.first),
             ),
-          ),
-        ),
-        DropdownMenu<_Status>(
-          key: ValueKey(('status', appLanguage)),
-          initialSelection: _status,
-          label: Text(l10n.badgeStatus),
-          width: 160,
-          onSelected: (value) => setState(() => _status = value ?? _Status.all),
-          dropdownMenuEntries: [
-            DropdownMenuEntry(value: _Status.all, label: l10n.badgeStatusAll),
-            DropdownMenuEntry(value: _Status.earned, label: l10n.badgeStatusEarned),
-            DropdownMenuEntry(value: _Status.locked, label: l10n.badgeStatusLocked),
-            DropdownMenuEntry(value: _Status.equipped, label: l10n.badgeStatusEquipped),
+            SegmentedButton<_Tone>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(value: _Tone.all, label: Text(l10n.badgeToneAll)),
+                ButtonSegment(value: _Tone.purple, label: Text(l10n.badgeTonePurple)),
+                ButtonSegment(value: _Tone.plain, label: Text(l10n.badgeTonePlain)),
+              ],
+              selected: {_tone},
+              onSelectionChanged: (selection) => setState(() => _tone = selection.first),
+            ),
+            Text(
+              l10n.badgesShowing(shown, collection.badges.length),
+              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
           ],
-        ),
-        DropdownMenu<_Tone>(
-          key: ValueKey(('tone', appLanguage)),
-          initialSelection: _tone,
-          label: Text(l10n.badgeTone),
-          width: 160,
-          onSelected: (value) => setState(() => _tone = value ?? _Tone.all),
-          dropdownMenuEntries: [
-            DropdownMenuEntry(value: _Tone.all, label: l10n.badgeToneAll),
-            DropdownMenuEntry(value: _Tone.purple, label: l10n.badgeTonePurple),
-            DropdownMenuEntry(value: _Tone.plain, label: l10n.badgeTonePlain),
-          ],
-        ),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text(
-            l10n.badgesShowing(shown, collection.badges.length),
-            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-          ),
         ),
       ],
     );
   }
 }
 
-/// One badge card, drawn like the website's (badgeSectionPage.css): purple badges get a violet edge, legendary
-/// ones a gold edge, and badges not earned yet are dimmed.
+/// A titled group of badges in a grid that fills the width, cards of one row sharing their height.
+class _Group extends StatelessWidget {
+  const _Group({required this.title, required this.badges, required this.equippedIds, this.showEarned = false});
+
+  final String title;
+  final List<ProfileBadge> badges;
+  final List<int> equippedIds;
+
+  /// Shows how many of the group are earned next to the title.
+  final bool showEarned;
+
+  static const _gap = 12.0;
+  static const _minCardWidth = 300.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final earned = badges.where((badge) => badge.earned).length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 12,
+      children: [
+        Row(
+          spacing: 12,
+          children: [
+            Text(title, style: theme.textTheme.titleMedium),
+            if (showEarned) InfoChip(icon: Icons.check, label: l10n.badgesEarned(earned, badges.length)),
+          ],
+        ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = max(1, ((constraints.maxWidth + _gap) / (_minCardWidth + _gap)).floor());
+            final rows = [
+              for (var start = 0; start < badges.length; start += columns)
+                badges.sublist(start, (start + columns).clamp(0, badges.length)),
+            ];
+            return Column(
+              spacing: _gap,
+              children: [
+                for (final row in rows)
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: _gap,
+                      children: [
+                        for (var index = 0; index < columns; index++)
+                          Expanded(
+                            child: index < row.length
+                                ? BadgeCard(badge: row[index], equipped: equippedIds.contains(row[index].id))
+                                : const SizedBox.shrink(),
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// Colors of a badge's mark and progress: purple badges are the harder, showier kind and legendary ones are gold,
+/// like on the website.
+({Color container, Color onContainer, Color bar}) _toneOf(ProfileBadge badge, ColorScheme colors) {
+  const purple = Color(0xFFC4B5FD);
+  const gold = Color(0xFFF5C16C);
+  if (!badge.earned) {
+    return (container: colors.surfaceContainerHighest, onContainer: colors.onSurfaceVariant, bar: colors.primary);
+  }
+  if (badge.purple) return (container: purple.withValues(alpha: 0.2), onContainer: purple, bar: purple);
+  if (badge.isLegendary) return (container: gold.withValues(alpha: 0.16), onContainer: gold, bar: gold);
+  return (container: colors.secondaryContainer, onContainer: colors.onSecondaryContainer, bar: colors.primary);
+}
+
+/// One badge: its mark, name, tier and description, then its progress and the clears that earned it.
 class BadgeCard extends StatelessWidget {
-  const BadgeCard({super.key, required this.badge, this.slotted = false});
+  const BadgeCard({super.key, required this.badge, this.equipped = false});
 
   final ProfileBadge badge;
 
-  /// One of the owner's equipped badges: a bright edge.
-  final bool slotted;
+  /// One of the owner's equipped badges.
+  final bool equipped;
 
-  static const width = 280.0;
-  static const _purple = Color(0xFFA78BFA);
-  static const _lightPurple = Color(0xFFC4B5FD);
   static const _gold = Color(0xFFF5C16C);
-  static const _mint = Color(0xFF9EE7C8);
 
   /// Bars whose next step is this far off are open-ended (no next goal to show).
   static const _openStep = 10000;
@@ -332,7 +370,7 @@ class BadgeCard extends StatelessWidget {
     return ((bar.value - bar.from) / (bar.to - bar.from)).clamp(0, 1);
   }
 
-  /// "254 / 270", "1,262 days", "Chart 1234", or empty when there is no number to show.
+  /// "254 / 270", "1262.89 days", "Chart 1234", or empty when there is no number to show.
   static String creditText(ProfileBadge badge) {
     final credit = badge.credit;
     if (credit == null || badge.stat == 'tier' || badge.stat == 'bar') return '';
@@ -366,44 +404,19 @@ class BadgeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final legendary = badge.isLegendary;
-    final border = switch ((slotted, badge.purple, legendary)) {
-      (true, _, _) => Colors.white.withValues(alpha: 0.85),
-      (_, true, true) => _lightPurple.withValues(alpha: 0.85),
-      (_, true, false) => _purple.withValues(alpha: 0.7),
-      (_, false, true) => _gold.withValues(alpha: 0.7),
-      _ => Colors.white.withValues(alpha: 0.08),
-    };
-    final plate = switch ((badge.purple, legendary)) {
-      (true, _) => _purple.withValues(alpha: 0.22),
-      (false, true) => _gold.withValues(alpha: 0.16),
-      _ => Colors.white.withValues(alpha: badge.earned ? 0.12 : 0.06),
-    };
-    final fill = badge.purple
-        ? _lightPurple
-        : legendary
-        ? _gold
-        : Colors.white.withValues(alpha: 0.82);
+    final colors = theme.colorScheme;
+    final tone = _toneOf(badge, colors);
     final credit = creditText(badge);
     final fraction = barFraction(badge);
     final showBar = badge.bar != null && badge.stat != 'tier' && (fraction > 0 || credit.isNotEmpty);
     final maxed = atMaxTier(badge);
-    final muted = theme.textTheme.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.62), height: 1.35);
 
     return Container(
-      width: width,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: border),
-        color: badge.earned ? null : Colors.white.withValues(alpha: 0.05),
-        gradient: badge.earned
-            ? LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Colors.white.withValues(alpha: 0.09), Colors.white.withValues(alpha: 0.04)],
-              )
-            : null,
+        color: colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(12),
+        border: equipped ? Border.all(color: colors.primary, width: 1.5) : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -411,43 +424,46 @@ class BadgeCard extends StatelessWidget {
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 10,
+            spacing: 12,
             children: [
-              Opacity(
-                opacity: badge.earned ? 1 : 0.55,
-                child: Container(
-                  width: 42,
-                  height: 42,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: plate, borderRadius: BorderRadius.circular(12)),
-                  child: _BadgeMark(icon: badge.icon),
-                ),
+              Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: tone.container, borderRadius: BorderRadius.circular(12)),
+                child: _BadgeMark(icon: badge.icon, color: tone.onContainer),
               ),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 4,
                   children: [
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(badge.name, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-                        if (badge.earned && badge.tier > 0)
-                          _Pill(
-                            text: maxed ? l10n.badgeMaxTier : l10n.badgeTier(badge.tier),
-                            color: maxed ? _mint : Colors.white.withValues(alpha: 0.78),
-                            background: maxed ? _mint.withValues(alpha: 0.16) : Colors.white.withValues(alpha: 0.08),
-                          ),
-                        if (badge.tierLabel case final label?)
-                          _Pill(text: label, color: _gold, background: _gold.withValues(alpha: 0.14)),
-                      ],
+                    Text(
+                      badge.name,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: badge.earned ? colors.onSurface : colors.onSurfaceVariant,
+                      ),
                     ),
+                    if ((badge.earned && badge.tier > 0) || badge.tierLabel != null || equipped)
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          if (badge.earned && badge.tier > 0)
+                            InfoChip(label: maxed ? l10n.badgeMaxTier : l10n.badgeTier(badge.tier)),
+                          if (badge.tierLabel case final label?) InfoChip(label: label, color: _gold),
+                          if (equipped) InfoChip(label: l10n.badgeStatusEquipped, color: colors.primary),
+                        ],
+                      ),
                     if (badge.description case final description?)
                       HoverTip(
                         message: description,
-                        child: Text(description, maxLines: 3, overflow: TextOverflow.ellipsis, style: muted),
+                        child: Text(
+                          description,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                        ),
                       ),
                   ],
                 ),
@@ -455,27 +471,28 @@ class BadgeCard extends StatelessWidget {
               if (badge.manual)
                 HoverTip(
                   message: l10n.badgeReviewHint,
-                  child: Icon(Icons.videocam_outlined, size: 16, color: Colors.white.withValues(alpha: 0.72)),
+                  child: Icon(Icons.videocam_outlined, size: 18, color: colors.onSurfaceVariant),
                 ),
             ],
           ),
+          // Keeps the progress at the bottom when a neighbor in the row is taller.
+          const Spacer(),
           if (showBar || credit.isNotEmpty)
             Row(
               spacing: 8,
               children: [
                 if (showBar)
                   Expanded(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(99),
-                      child: LinearProgressIndicator(
-                        value: fraction,
-                        minHeight: 6,
-                        color: fill,
-                        backgroundColor: Colors.white.withValues(alpha: 0.1),
-                      ),
+                    child: LinearProgressIndicator(
+                      value: fraction,
+                      minHeight: 4,
+                      borderRadius: BorderRadius.circular(2),
+                      color: tone.bar,
+                      backgroundColor: colors.surfaceContainerHighest,
                     ),
                   ),
-                if (credit.isNotEmpty) Text(credit, style: muted),
+                if (credit.isNotEmpty)
+                  Text(credit, style: theme.textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant)),
               ],
             ),
           for (final confirm in badge.confirms) _ConfirmRow(confirm: confirm),
@@ -485,34 +502,20 @@ class BadgeCard extends StatelessWidget {
   }
 }
 
-/// The badge's picture: an image, its emoji, or a medal when it has neither.
+/// The badge's picture: an image or emoji when it has one, otherwise a medal in the badge's color.
 class _BadgeMark extends StatelessWidget {
-  const _BadgeMark({required this.icon});
+  const _BadgeMark({required this.icon, required this.color});
 
   final String? icon;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
     final icon = this.icon;
-    if (icon != null && RegExp(r'^https?://').hasMatch(icon)) return NetworkIcon(icon, size: 28);
-    return Text(icon ?? '🏅', style: const TextStyle(fontSize: 22, height: 1));
+    if (icon == null) return Icon(Icons.military_tech, size: 24, color: color);
+    if (RegExp(r'^https?://').hasMatch(icon)) return NetworkIcon(icon, size: 28);
+    return Text(icon, style: const TextStyle(fontSize: 22, height: 1));
   }
-}
-
-/// Small rounded label (tier, rarity), in capitals like the website.
-class _Pill extends StatelessWidget {
-  const _Pill({required this.text, required this.color, required this.background});
-
-  final String text;
-  final Color color;
-  final Color background;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-    decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(99)),
-    child: Text(text.toUpperCase(), style: TextStyle(fontSize: 10, height: 1.2, letterSpacing: 0.4, color: color)),
-  );
 }
 
 /// A clear that earned the badge; opens the pass.
@@ -527,7 +530,7 @@ class _ConfirmRow extends StatelessWidget {
     final level = confirm.level;
     final difficulty = AppScope.of(context).levels.catalog?.byId(level.diffId);
     return Material(
-      color: Colors.white.withValues(alpha: 0.05),
+      color: theme.colorScheme.surfaceContainer,
       borderRadius: BorderRadius.circular(8),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -546,7 +549,7 @@ class _ConfirmRow extends StatelessWidget {
                   style: theme.textTheme.bodySmall,
                 ),
               ),
-              Text(formatAccuracyRatio(confirm.pass.accuracy), style: theme.textTheme.labelSmall),
+              InfoChip(label: formatAccuracyRatio(confirm.pass.accuracy)),
             ],
           ),
         ),

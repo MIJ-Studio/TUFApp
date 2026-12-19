@@ -610,5 +610,6 @@
   "badgeToneAll": "모든 표시",
   "badgeTonePurple": "보라",
   "badgeTonePlain": "기본",
-  "badgesShowing": "{total}개 중 {count}개 표시"
+  "badgesShowing": "{total}개 중 {count}개 표시",
+  "badgesEarned": "{earned}/{total} 획득"
 }

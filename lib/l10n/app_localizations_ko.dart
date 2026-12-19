@@ -2166,4 +2166,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String badgesShowing(int count, int total) {
     return '$total개 중 $count개 표시';
   }
+
+  @override
+  String badgesEarned(int earned, int total) {
+    return '$earned/$total 획득';
+  }
 }

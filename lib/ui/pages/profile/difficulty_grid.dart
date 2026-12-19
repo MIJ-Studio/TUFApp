@@ -122,7 +122,8 @@ class DifficultyGrid extends StatelessWidget {
   /// Frame images by key ("g-pp", band and kind).
   final Map<String, FrameArt> frames;
 
-  /// Same sizes as the website: 2.25rem cells, a 2rem icon, 0.5rem gaps, ten columns.
+  /// Same spacing as the website: 2.25rem cells, a 2rem icon, 0.5rem gaps, ten columns. The website's dark cell
+  /// boxes are left out, so only the icons (dimmed when not cleared) and their frames show.
   static const columns = 10;
   static const cell = 36.0;
   static const icon = 32.0;
@@ -167,8 +168,6 @@ class DifficultyGrid extends StatelessWidget {
     );
   }
 
-  /// Backgrounds first, then all icons and frames on top, so a frame reaching into the next cell isn't covered by
-  /// that cell's background (the website draws them the same way).
   Widget _section(List<Difficulty> list) {
     final rows = (list.length + columns - 1) ~/ columns;
     Rect place(int index) =>
@@ -179,11 +178,6 @@ class DifficultyGrid extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          for (final (index, difficulty) in list.indexed)
-            Positioned.fromRect(
-              rect: place(index),
-              child: Opacity(opacity: _lit(difficulty) ? 1 : 0.35, child: const _CellBackground()),
-            ),
           for (final (index, difficulty) in list.indexed)
             Positioned.fromRect(
               rect: place(index),
@@ -209,19 +203,6 @@ class DifficultyGrid extends StatelessWidget {
     final band = kind == null ? null : difficultyFrameBand(difficulty.name);
     return band == null ? null : frames['${band.toLowerCase()}-${kind!.name}'];
   }
-}
-
-class _CellBackground extends StatelessWidget {
-  const _CellBackground();
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: Colors.black.withValues(alpha: 0.4),
-      border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
-      borderRadius: BorderRadius.circular(8),
-    ),
-  );
 }
 
 /// One difficulty with its frame behind it. Hovering shows the clear count and what earned the frame.
