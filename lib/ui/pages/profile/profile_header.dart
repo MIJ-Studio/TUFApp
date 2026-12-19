@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../core/image_cache_store.dart';
 import '../../../core/l10n.dart';
-import '../../../core/models/difficulty.dart';
 import '../../../core/models/facet.dart';
 import '../../../core/models/pass.dart';
 import '../../../core/profile_stats.dart';
@@ -540,50 +539,6 @@ class _StatLine extends StatelessWidget {
               },
               icon: const Icon(Icons.open_in_new),
             ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Every difficulty icon, cleared ones lit (opened from the icon row button).
-class DifficultyGridPanel extends StatelessWidget {
-  const DifficultyGridPanel({super.key, required this.difficulties, required this.clears});
-
-  final List<Difficulty> difficulties;
-  final Map<int, int> clears;
-
-  @override
-  Widget build(BuildContext context) {
-    final pgu = [
-      for (final d in difficulties)
-        if (d.type == 'PGU' && d.name != 'Unranked') d,
-    ];
-    final special = [
-      for (final d in difficulties)
-        if (d.type == 'SPECIAL' && !const {'Unranked', 'Impossible', 'Qq'}.contains(d.name)) d,
-    ];
-
-    Widget grid(List<Difficulty> list) => Wrap(
-      children: [
-        for (final d in list)
-          HoverTip(
-            message: l10n.difficultyClearCount(d.name, clears[d.id] ?? 0),
-            child: Opacity(
-              opacity: (clears[d.id] ?? 0) > 0 ? 1 : 0.22,
-              child: Padding(padding: const EdgeInsets.all(3), child: NetworkIcon(d.icon, size: 32)),
-            ),
-          ),
-      ],
-    );
-
-    return SizedBox(
-      width: 10 * 38,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          grid(pgu),
-          if (special.isNotEmpty) ...[const Divider(height: 24), grid(special)],
         ],
       ),
     );

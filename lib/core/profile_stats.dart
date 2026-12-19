@@ -1,7 +1,9 @@
 import 'dart:math';
 
+import 'difficulty_frames.dart';
 import 'json.dart';
 import 'l10n.dart';
+import 'models/badges.dart';
 import 'models/difficulty.dart';
 import 'models/facet.dart';
 import 'models/pass.dart';
@@ -290,30 +292,30 @@ List<StatGroup> creatorStatGroups(CreatorProfileDetail creator, DifficultyCatalo
 
 // ───────────────────────── Icon slots ─────────────────────────
 
-/// P1–P4 → 0, P5–P8 → 1, … (for grouping into GQ/UQ tiers).
-int? qTierOf(int number) => number < 1 || number > 20 ? null : min((number - 1) ~/ 4, 4);
-
-({String letter, int number})? _parsePgu(String? name) {
-  final match = name == null ? null : RegExp(r'^([PGU])(\d{1,2})$', caseSensitive: false).firstMatch(name.trim());
-  if (match == null) return null;
-  final number = int.parse(match.group(2)!);
-  if (number < 1 || number > 20) return null;
-  return (letter: match.group(1)!.toUpperCase(), number: number);
-}
-
-/// The five slots of a player header: highest P, G and U cleared, and the GQ/UQ tiers from world's first G/U clears.
-List<IconSlot> playerIconSlots(PlayerProfileDetail player, DifficultyCatalog? catalog) {
+/// Clears per difficulty id, counting each level once when the server says so (clearsByDifficultyNoDupes).
+Map<int, int> playerUniqueClears(PlayerProfileDetail player) {
   final facts = player.funFacts;
   final clears = facts['clearsByDifficultyNoDupes'] is Map<String, dynamic>
       ? facts['clearsByDifficultyNoDupes'] as Map<String, dynamic>
       : _section(facts, 'clearsByDifficulty');
-  final wfs = _section(facts, 'worldsFirstByDifficulty');
+  return _countsById(clears);
+}
 
+/// Counts per difficulty id from one of the funFacts maps (worldsFirstByDifficulty, ...).
+Map<int, int> playerCountsByDifficulty(PlayerProfileDetail player, String key) =>
+    _countsById(_section(player.funFacts, key));
+
+Map<int, int> _countsById(Map<String, dynamic> counts) => {
+  for (final entry in counts.entries) ?int.tryParse(entry.key): asInt(entry.value),
+};
+
+/// The five slots of a player header: highest P, G and U cleared, and the top GQ/UQ tiers from world's firsts
+/// ([quantumWorldsFirsts]).
+List<IconSlot> playerIconSlots(PlayerProfileDetail player, DifficultyCatalog? catalog) {
   final top = <String, ({int number, int count, Difficulty? difficulty})>{};
-  for (final entry in clears.entries) {
-    final count = asInt(entry.value);
-    final difficulty = catalog?.byId(int.tryParse(entry.key));
-    final parsed = _parsePgu(difficulty?.name);
+  for (final MapEntry(key: id, value: count) in playerUniqueClears(player).entries) {
+    final difficulty = catalog?.byId(id);
+    final parsed = parsePguName(difficulty?.name);
     if (count <= 0 || parsed == null) continue;
     final current = top[parsed.letter];
     if (current == null || parsed.number > current.number) {
@@ -323,20 +325,10 @@ List<IconSlot> playerIconSlots(PlayerProfileDetail player, DifficultyCatalog? ca
     }
   }
 
-  final qTop = <String, ({int tier, int count})>{};
-  for (final entry in wfs.entries) {
-    final count = asInt(entry.value);
-    final parsed = _parsePgu(catalog?.byId(int.tryParse(entry.key))?.name);
-    if (count <= 0 || parsed == null || parsed.letter == 'P') continue;
-    final tier = qTierOf(parsed.number);
-    if (tier == null) continue;
-    final current = qTop[parsed.letter];
-    if (current == null || tier > current.tier) {
-      qTop[parsed.letter] = (tier: tier, count: count);
-    } else if (tier == current.tier) {
-      qTop[parsed.letter] = (tier: tier, count: current.count + count);
-    }
-  }
+  final qTop = quantumWorldsFirsts(
+    playerCountsByDifficulty(player, 'worldsFirstByDifficulty'),
+    catalog?.all ?? const [],
+  ).top;
 
   IconSlot pgu(String letter) => switch (top[letter]) {
     final best? => IconSlot(
@@ -361,24 +353,19 @@ List<IconSlot> playerIconSlots(PlayerProfileDetail player, DifficultyCatalog? ca
   return [pgu('P'), pgu('G'), pgu('U'), q('G'), q('U')];
 }
 
-/// Clears per difficulty for the expanded header. World's first G/U clears also count toward their GQ/UQ tier.
-Map<int, int> playerClearsByDifficulty(PlayerProfileDetail player, DifficultyCatalog? catalog) {
-  final facts = player.funFacts;
-  final clears = facts['clearsByDifficultyNoDupes'] is Map<String, dynamic>
-      ? facts['clearsByDifficultyNoDupes'] as Map<String, dynamic>
-      : _section(facts, 'clearsByDifficulty');
-  final result = {for (final entry in clears.entries) ?int.tryParse(entry.key): asInt(entry.value)};
-
-  for (final entry in _section(facts, 'worldsFirstByDifficulty').entries) {
-    final count = asInt(entry.value);
-    final parsed = _parsePgu(catalog?.byId(int.tryParse(entry.key))?.name);
-    final tier = parsed == null ? null : qTierOf(parsed.number);
-    if (count <= 0 || parsed == null || parsed.letter == 'P' || tier == null) continue;
-    final q = catalog?.all.where((d) => d.name.startsWith('${parsed.letter}Q$tier')).firstOrNull;
-    if (q != null) result[q.id] = (result[q.id] ?? 0) + count;
-  }
-  return result;
-}
+/// Clears per difficulty for the clear grid ([difficultyGridClears]). [badges] add Impossible and Qq clears, which
+/// the profile alone no longer counts after their rerate.
+Map<int, int> playerClearsByDifficulty(
+  PlayerProfileDetail player,
+  DifficultyCatalog? catalog, {
+  BadgeCollection? badges,
+}) => difficultyGridClears(
+  clears: playerUniqueClears(player),
+  worldsFirstByDifficulty: playerCountsByDifficulty(player, 'worldsFirstByDifficulty'),
+  difficulties: catalog?.all ?? const [],
+  historicalClears: badges?.historicalClears ?? const {},
+  badges: badges?.badges ?? const [],
+);
 
 /// Creator header slots: the highest tier of each curation group (C, V, O, H), then the rest in turn, up to 5.
 List<IconSlot> creatorIconSlots(CreatorProfileDetail creator, FacetCatalog? curationTypes) =>

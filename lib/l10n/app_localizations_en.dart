@@ -2119,4 +2119,96 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'folders', one: 'folder');
     return 'Rename $count $_temp0';
   }
+
+  @override
+  String get badges => 'Badges';
+
+  @override
+  String badgesOf(Object name) {
+    return '$name\'s badges';
+  }
+
+  @override
+  String get couldNotLoadBadges => 'Couldn\'t load the badges.';
+
+  @override
+  String get noBadges => 'No badges to show yet.';
+
+  @override
+  String get noBadgesMatch => 'No badges match these filters.';
+
+  @override
+  String get badgesUngrouped => 'Ungrouped';
+
+  @override
+  String get equippedBadges => 'Equipped badges';
+
+  @override
+  String badgeTier(int tier) {
+    return 'Tier $tier';
+  }
+
+  @override
+  String get badgeMaxTier => 'Max tier';
+
+  @override
+  String badgeChart(Object id) {
+    return 'Chart $id';
+  }
+
+  @override
+  String get badgeUnitDay => 'day';
+
+  @override
+  String get badgeUnitDays => 'days';
+
+  @override
+  String get badgeUnitKey => 'key';
+
+  @override
+  String get badgeUnitKeys => 'keys';
+
+  @override
+  String get badgeUnitPerfect => 'perfect';
+
+  @override
+  String get badgeUnitPerfects => 'perfects';
+
+  @override
+  String get badgeReviewHint => 'A reviewer awards this badge. The clear video needs to show a webcam.';
+
+  @override
+  String get badgeName => 'Badge name';
+
+  @override
+  String get badgeStatus => 'Status';
+
+  @override
+  String get badgeStatusAll => 'All';
+
+  @override
+  String get badgeStatusEarned => 'Earned';
+
+  @override
+  String get badgeStatusLocked => 'Locked';
+
+  @override
+  String get badgeStatusEquipped => 'Equipped';
+
+  @override
+  String get badgeTone => 'Tone';
+
+  @override
+  String get badgeToneAll => 'All tones';
+
+  @override
+  String get badgeTonePurple => 'Purple';
+
+  @override
+  String get badgeTonePlain => 'Plain';
+
+  @override
+  String badgesShowing(int count, int total) {
+    return 'Showing $count of $total';
+  }
 }

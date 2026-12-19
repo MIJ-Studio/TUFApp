@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'frame_log.dart';
 import 'json.dart';
 import 'l10n.dart';
+import 'models/badges.dart';
 import 'models/browse.dart';
 import 'models/difficulty.dart';
 import 'models/facet.dart';
@@ -278,6 +279,17 @@ class TufApiClient {
       throw TufApiException(l10n.unexpectedRankHistoryResponse(id));
     }
     return asObjectList(json['series']).map(RankHistoryPoint.fromJson).toList();
+  }
+
+  /// A player's badges, and their clears per difficulty with rerates followed back.
+  Future<BadgeCollection> getPlayerBadges(int id) => _getBadges('v3/badges/players/$id');
+
+  Future<BadgeCollection> getCreatorBadges(int id) => _getBadges('v3/badges/creators/$id');
+
+  Future<BadgeCollection> _getBadges(String path) async {
+    final json = await _getJson(path);
+    if (json is! Map<String, dynamic>) throw TufApiException(l10n.couldNotLoadBadges);
+    return BadgeCollection.fromJson(json);
   }
 
   Future<CreatorProfileDetail> getCreatorProfile(int id) async {

@@ -1649,5 +1649,64 @@
         "type": "int"
       }
     }
+  },
+  "badges": "Badges",
+  "badgesOf": "{name}'s badges",
+  "@badgesOf": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "couldNotLoadBadges": "Couldn't load the badges.",
+  "noBadges": "No badges to show yet.",
+  "noBadgesMatch": "No badges match these filters.",
+  "badgesUngrouped": "Ungrouped",
+  "equippedBadges": "Equipped badges",
+  "badgeTier": "Tier {tier}",
+  "@badgeTier": {
+    "placeholders": {
+      "tier": {
+        "type": "int"
+      }
+    }
+  },
+  "badgeMaxTier": "Max tier",
+  "badgeChart": "Chart {id}",
+  "@badgeChart": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "badgeUnitDay": "day",
+  "badgeUnitDays": "days",
+  "badgeUnitKey": "key",
+  "badgeUnitKeys": "keys",
+  "badgeUnitPerfect": "perfect",
+  "badgeUnitPerfects": "perfects",
+  "badgeReviewHint": "A reviewer awards this badge. The clear video needs to show a webcam.",
+  "badgeName": "Badge name",
+  "badgeStatus": "Status",
+  "badgeStatusAll": "All",
+  "badgeStatusEarned": "Earned",
+  "badgeStatusLocked": "Locked",
+  "badgeStatusEquipped": "Equipped",
+  "badgeTone": "Tone",
+  "badgeToneAll": "All tones",
+  "badgeTonePurple": "Purple",
+  "badgeTonePlain": "Plain",
+  "badgesShowing": "Showing {count} of {total}",
+  "@badgesShowing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
   }
 }

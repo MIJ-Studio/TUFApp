@@ -2074,4 +2074,96 @@ class AppLocalizationsKo extends AppLocalizations {
   String renameFoldersHeading(int count) {
     return '폴더 $count개 이름 바꾸기';
   }
+
+  @override
+  String get badges => '배지';
+
+  @override
+  String badgesOf(Object name) {
+    return '$name의 배지';
+  }
+
+  @override
+  String get couldNotLoadBadges => '배지를 불러오지 못했습니다.';
+
+  @override
+  String get noBadges => '아직 보여줄 배지가 없습니다.';
+
+  @override
+  String get noBadgesMatch => '이 필터에 맞는 배지가 없습니다.';
+
+  @override
+  String get badgesUngrouped => '미분류';
+
+  @override
+  String get equippedBadges => '장착한 배지';
+
+  @override
+  String badgeTier(int tier) {
+    return '티어 $tier';
+  }
+
+  @override
+  String get badgeMaxTier => '최고 티어';
+
+  @override
+  String badgeChart(Object id) {
+    return '차트 $id';
+  }
+
+  @override
+  String get badgeUnitDay => '일';
+
+  @override
+  String get badgeUnitDays => '일';
+
+  @override
+  String get badgeUnitKey => '키';
+
+  @override
+  String get badgeUnitKeys => '키';
+
+  @override
+  String get badgeUnitPerfect => '퍼펙트';
+
+  @override
+  String get badgeUnitPerfects => '퍼펙트';
+
+  @override
+  String get badgeReviewHint => '심사자가 이 배지를 부여합니다. 클리어 영상에 웹캠이 보여야 합니다.';
+
+  @override
+  String get badgeName => '배지 이름';
+
+  @override
+  String get badgeStatus => '상태';
+
+  @override
+  String get badgeStatusAll => '전체';
+
+  @override
+  String get badgeStatusEarned => '획득';
+
+  @override
+  String get badgeStatusLocked => '잠김';
+
+  @override
+  String get badgeStatusEquipped => '장착';
+
+  @override
+  String get badgeTone => '표시';
+
+  @override
+  String get badgeToneAll => '모든 표시';
+
+  @override
+  String get badgeTonePurple => '보라';
+
+  @override
+  String get badgeTonePlain => '기본';
+
+  @override
+  String badgesShowing(int count, int total) {
+    return '$total개 중 $count개 표시';
+  }
 }

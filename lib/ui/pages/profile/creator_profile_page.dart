@@ -5,6 +5,7 @@ import '../../../core/l10n.dart';
 import '../../../core/models/profile.dart';
 import '../../../core/profile_stats.dart';
 import '../../widgets/level_card.dart';
+import 'badges_page.dart';
 import 'profile_header.dart';
 import 'profile_list_view.dart';
 import 'profile_lists.dart';
@@ -78,6 +79,11 @@ class CreatorProfilePage extends StatelessWidget {
                 tooltip: 'YouTube: ${channel.label}',
                 onPressed: () => app.openLink(channel.url),
               ),
+            ProfileAction(
+              icon: Icons.military_tech_outlined,
+              tooltip: l10n.badges,
+              onPressed: () => BadgesPage.openCreator(context, id: creator.id, name: creator.name),
+            ),
             if (creator.playerId case final playerId?)
               ProfileAction(
                 icon: Icons.sports_esports_outlined,

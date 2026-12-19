@@ -4,6 +4,8 @@ import '../../../app/controllers.dart';
 import '../../../core/l10n.dart';
 import '../../../core/models/profile.dart';
 import '../../../core/profile_stats.dart';
+import 'badges_page.dart';
+import 'difficulty_grid.dart';
 import 'profile_header.dart';
 import 'profile_list_view.dart';
 import 'profile_lists.dart';
@@ -72,10 +74,7 @@ class PlayerProfilePage extends StatelessWidget {
           followerCount: player.showFollowerCount ? player.followerCount : null,
           iconSlots: playerIconSlots(player, catalog),
           iconPanelTitle: l10n.difficultiesCleared,
-          iconPanel: catalog == null
-              ? null
-              : (context) =>
-                    DifficultyGridPanel(difficulties: catalog.all, clears: playerClearsByDifficulty(player, catalog)),
+          iconPanel: catalog == null ? null : (context) => PlayerDifficultyPanel(player: player, catalog: catalog),
           stats: [
             StatRow(l10n.rankedScore, formatPoints(player.score(PlayerScoreKey.rankedScore))),
             StatRow(l10n.averageXAcc, formatAccuracyRatio(player.score(PlayerScoreKey.averageXacc))),
@@ -90,6 +89,11 @@ class PlayerProfilePage extends StatelessWidget {
                 tooltip: 'YouTube: ${channel.label}',
                 onPressed: () => app.openLink(channel.url),
               ),
+            ProfileAction(
+              icon: Icons.military_tech_outlined,
+              tooltip: l10n.badges,
+              onPressed: () => BadgesPage.openPlayer(context, id: player.id, name: player.name),
+            ),
             if (player.handle case final handle?)
               ProfileAction(
                 icon: Icons.inventory_2_outlined,

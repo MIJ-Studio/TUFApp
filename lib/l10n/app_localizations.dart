@@ -3589,6 +3589,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Rename {count} {count, plural, =1{folder} other{folders}}'**
   String renameFoldersHeading(int count);
+
+  /// No description provided for @badges.
+  ///
+  /// In en, this message translates to:
+  /// **'Badges'**
+  String get badges;
+
+  /// No description provided for @badgesOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s badges'**
+  String badgesOf(Object name);
+
+  /// No description provided for @couldNotLoadBadges.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the badges.'**
+  String get couldNotLoadBadges;
+
+  /// No description provided for @noBadges.
+  ///
+  /// In en, this message translates to:
+  /// **'No badges to show yet.'**
+  String get noBadges;
+
+  /// No description provided for @noBadgesMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No badges match these filters.'**
+  String get noBadgesMatch;
+
+  /// No description provided for @badgesUngrouped.
+  ///
+  /// In en, this message translates to:
+  /// **'Ungrouped'**
+  String get badgesUngrouped;
+
+  /// No description provided for @equippedBadges.
+  ///
+  /// In en, this message translates to:
+  /// **'Equipped badges'**
+  String get equippedBadges;
+
+  /// No description provided for @badgeTier.
+  ///
+  /// In en, this message translates to:
+  /// **'Tier {tier}'**
+  String badgeTier(int tier);
+
+  /// No description provided for @badgeMaxTier.
+  ///
+  /// In en, this message translates to:
+  /// **'Max tier'**
+  String get badgeMaxTier;
+
+  /// No description provided for @badgeChart.
+  ///
+  /// In en, this message translates to:
+  /// **'Chart {id}'**
+  String badgeChart(Object id);
+
+  /// No description provided for @badgeUnitDay.
+  ///
+  /// In en, this message translates to:
+  /// **'day'**
+  String get badgeUnitDay;
+
+  /// No description provided for @badgeUnitDays.
+  ///
+  /// In en, this message translates to:
+  /// **'days'**
+  String get badgeUnitDays;
+
+  /// No description provided for @badgeUnitKey.
+  ///
+  /// In en, this message translates to:
+  /// **'key'**
+  String get badgeUnitKey;
+
+  /// No description provided for @badgeUnitKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'keys'**
+  String get badgeUnitKeys;
+
+  /// No description provided for @badgeUnitPerfect.
+  ///
+  /// In en, this message translates to:
+  /// **'perfect'**
+  String get badgeUnitPerfect;
+
+  /// No description provided for @badgeUnitPerfects.
+  ///
+  /// In en, this message translates to:
+  /// **'perfects'**
+  String get badgeUnitPerfects;
+
+  /// No description provided for @badgeReviewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A reviewer awards this badge. The clear video needs to show a webcam.'**
+  String get badgeReviewHint;
+
+  /// No description provided for @badgeName.
+  ///
+  /// In en, this message translates to:
+  /// **'Badge name'**
+  String get badgeName;
+
+  /// No description provided for @badgeStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get badgeStatus;
+
+  /// No description provided for @badgeStatusAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get badgeStatusAll;
+
+  /// No description provided for @badgeStatusEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'Earned'**
+  String get badgeStatusEarned;
+
+  /// No description provided for @badgeStatusLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked'**
+  String get badgeStatusLocked;
+
+  /// No description provided for @badgeStatusEquipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Equipped'**
+  String get badgeStatusEquipped;
+
+  /// No description provided for @badgeTone.
+  ///
+  /// In en, this message translates to:
+  /// **'Tone'**
+  String get badgeTone;
+
+  /// No description provided for @badgeToneAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All tones'**
+  String get badgeToneAll;
+
+  /// No description provided for @badgeTonePurple.
+  ///
+  /// In en, this message translates to:
+  /// **'Purple'**
+  String get badgeTonePurple;
+
+  /// No description provided for @badgeTonePlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain'**
+  String get badgeTonePlain;
+
+  /// No description provided for @badgesShowing.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing {count} of {total}'**
+  String badgesShowing(int count, int total);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
