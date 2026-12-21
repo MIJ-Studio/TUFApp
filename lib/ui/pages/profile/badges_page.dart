@@ -16,6 +16,7 @@ import '../../widgets/smooth_scroll.dart';
 import '../browse_page.dart';
 import 'profile_navigation.dart';
 import '../../widgets/page_layout.dart';
+import '../../theme.dart';
 
 /// Badges of a player or creator, like the website's badge page (/profile/{id}/badges): the equipped ones first,
 /// then every group with each badge's tier and progress. Read only; equipping needs the website.
@@ -204,6 +205,7 @@ class _BadgesPageState extends State<BadgesPage> {
         ),
         body: SmoothScrollbar(
           controller: _scroll,
+          toTopButton: true,
           builder: (context, behavior) =>
               CustomScrollView(controller: _scroll, scrollBehavior: behavior, slivers: slivers),
         ),
@@ -322,8 +324,8 @@ class _Group extends StatelessWidget {
 /// Colors of a badge's mark and progress: purple badges are the harder, showier kind and legendary ones are gold,
 /// like on the website.
 ({Color container, Color onContainer, Color bar}) _toneOf(ProfileBadge badge, ColorScheme colors) {
-  const purple = Color(0xFFC4B5FD);
-  const gold = Color(0xFFF5C16C);
+  const purple = SignalColors.purple;
+  const gold = SignalColors.gold;
   if (!badge.earned) {
     return (container: colors.surfaceContainerHighest, onContainer: colors.onSurfaceVariant, bar: colors.primary);
   }
@@ -340,8 +342,6 @@ class BadgeCard extends StatelessWidget {
 
   /// One of the owner's equipped badges.
   final bool equipped;
-
-  static const _gold = Color(0xFFF5C16C);
 
   /// Bars whose next step is this far off are open-ended (no next goal to show).
   static const _openStep = 10000;
@@ -409,7 +409,7 @@ class BadgeCard extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: colors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: Corners.medium,
         border: equipped ? Border.all(color: colors.primary, width: 1.5) : null,
       ),
       child: Column(
@@ -424,7 +424,7 @@ class BadgeCard extends StatelessWidget {
                 width: 40,
                 height: 40,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: tone.container, borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: tone.container, borderRadius: Corners.medium),
                 child: _BadgeMark(icon: badge.icon, color: tone.onContainer),
               ),
               Expanded(
@@ -445,7 +445,7 @@ class BadgeCard extends StatelessWidget {
                         children: [
                           if (badge.earned && badge.tier > 0)
                             InfoChip(label: maxed ? l10n.badgeMaxTier : l10n.badgeTier(badge.tier)),
-                          if (badge.tierLabel case final label?) InfoChip(label: label, color: _gold),
+                          if (badge.tierLabel case final label?) InfoChip(label: label, color: SignalColors.gold),
                           if (equipped) InfoChip(label: l10n.badgeStatusEquipped, color: colors.primary),
                         ],
                       ),

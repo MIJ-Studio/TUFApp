@@ -13,6 +13,7 @@ import 'name_link.dart';
 import 'pass_badges.dart';
 import 'slide_overflow.dart';
 import 'video_backdrop.dart';
+import '../theme.dart';
 
 /// Shared layout of a pass row, used by level leaderboards, the passes list and player pages.
 ///
@@ -394,18 +395,13 @@ class PassDifficultyIcon extends StatelessWidget {
 }
 
 /// Card-height rank ("#1") behind the left of the row, like the website's leaderboard rows.
-/// It is a background, so it doesn't affect layout. 1st–3rd are gold, silver and red (same colors as the website).
+/// It is a background, so it doesn't affect layout. 1st–3rd are gold, silver and bronze.
 class RankWatermark extends StatelessWidget {
   const RankWatermark({super.key, required this.rank});
 
   final int rank;
 
-  static Color colorOf(int rank, Color fallback) => switch (rank) {
-    1 => const Color(0xFFFFD700),
-    2 => const Color(0xFFC0C0C0),
-    3 => const Color(0xFFFF6666),
-    _ => fallback,
-  };
+  static Color colorOf(int rank, Color fallback) => SignalColors.medal(rank) ?? fallback;
 
   @override
   Widget build(BuildContext context) {

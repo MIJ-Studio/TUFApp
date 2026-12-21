@@ -1,9 +1,13 @@
 import 'dart:math';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/rendering.dart' show ScrollDirection;
-import 'package:flutter/services.dart' show HardwareKeyboard;
+import 'package:flutter/scheduler.dart' show Ticker;
+import 'package:flutter/services.dart';
+
+import '../../core/l10n.dart';
+import 'motion.dart';
 
 /// Scroll controller that glides smoothly on mouse wheel input instead of jumping.
 ///
@@ -75,6 +79,14 @@ class _SmoothScrollPosition extends ScrollPositionWithSingleContext {
     }
     beginActivity(_WheelScrollActivity(this, context.vsync, to));
   }
+
+  /// Moves by [delta] within the ends of the list.
+  void moveBy(double delta) {
+    final to = (pixels + delta).clamp(minScrollExtent, maxScrollExtent);
+    if (to == pixels) return;
+    updateUserScrollDirection(delta > 0 ? ScrollDirection.reverse : ScrollDirection.forward);
+    setPixels(to);
+  }
 }
 
 /// Like browsers: a wheel tick sets a target, and every frame covers a fixed fraction of the remaining distance.
@@ -130,21 +142,254 @@ class _WheelScrollActivity extends ScrollActivity {
   }
 }
 
-/// Adds an always-visible scrollbar and smooth wheel scrolling.
+/// Scrolls at [speed] (pixels per second) until another activity takes over.
+class _AutoScrollActivity extends ScrollActivity {
+  _AutoScrollActivity(_SmoothScrollPosition super.delegate, TickerProvider vsync, {required this.onEnd}) {
+    _ticker = vsync.createTicker(_tick)..start();
+  }
+
+  /// Called when this ends for any reason: stopped, a wheel tick or jump took over, or the list is gone.
+  final VoidCallback onEnd;
+
+  double speed = 0;
+  late final Ticker _ticker;
+  Duration _last = Duration.zero;
+
+  void _tick(Duration elapsed) {
+    final dt = (elapsed - _last).inMicroseconds / Duration.microsecondsPerSecond;
+    _last = elapsed;
+    if (speed != 0) (delegate as _SmoothScrollPosition).moveBy(speed * dt);
+  }
+
+  @override
+  bool get shouldIgnorePointer => true;
+
+  @override
+  bool get isScrolling => true;
+
+  @override
+  double get velocity => speed;
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    super.dispose();
+    onEnd();
+  }
+}
+
+/// Browser-style scrolling with the wheel button: the farther the pointer is from where it was pressed, the faster
+/// the list moves. A click keeps scrolling until the next click or key; holding the button scrolls until it is let go.
+class _AutoScroll {
+  _AutoScroll._(_SmoothScrollPosition position, this._overlay, PointerDownEvent down)
+    : _pointer = down.pointer,
+      _origin = down.position {
+    _activity = _AutoScrollActivity(position, position.context.vsync, onEnd: _cleanUp);
+    position.beginActivity(_activity);
+    _marker = OverlayEntry(builder: _buildMarker);
+    _overlay.insert(_marker);
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
+    FocusManager.instance.addEarlyKeyEventHandler(_onKey);
+    _lifecycle = AppLifecycleListener(onInactive: stop);
+  }
+
+  static _AutoScroll? _current;
+
+  /// Starts for the innermost list under the pointer that has something to scroll.
+  static void start(BuildContext context, SmoothScrollController controller, PointerDownEvent down) {
+    if (_current != null || down.buttons != kMiddleMouseButton || !controller.hasClients) return;
+    final position = controller.position as _SmoothScrollPosition;
+    if (position.axis != Axis.vertical || position.maxScrollExtent <= position.minScrollExtent) return;
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    if (overlay != null) _current = _AutoScroll._(position, overlay, down);
+  }
+
+  /// Pointer movement up to this far from the origin doesn't scroll.
+  static const _deadZone = 12.0;
+  static const _markerSize = 32.0;
+
+  final OverlayState _overlay;
+
+  /// The press that started this, and where it was.
+  final int _pointer;
+  final Offset _origin;
+
+  late final _AutoScrollActivity _activity;
+  late final OverlayEntry _marker;
+  late final AppLifecycleListener _lifecycle;
+  bool _held = true;
+  bool _moved = false;
+
+  /// Same feel as Chrome: slow close to the origin and much faster farther away.
+  static double _speedAt(double distance) {
+    if (distance.abs() <= _deadZone) return 0;
+    return distance.sign * 0.012 * pow(distance.abs(), 2.2);
+  }
+
+  void _onPointer(PointerEvent event) {
+    // The press that started this arrives here too, while the button is still held.
+    if (event is PointerDownEvent && !_held) return stop();
+    if (event is PointerCancelEvent) return stop();
+    if (event is PointerUpEvent && event.pointer == _pointer) {
+      _held = false;
+      if (_moved) stop();
+      return;
+    }
+    if (event is! PointerMoveEvent && event is! PointerHoverEvent) return;
+    // In the app's own pixels, which the UI zoom makes larger or smaller than the window's.
+    final box = _overlay.context.findRenderObject()! as RenderBox;
+    final distance = box.globalToLocal(event.position).dy - box.globalToLocal(_origin).dy;
+    _activity.speed = _speedAt(distance);
+    if (_held && _activity.speed != 0) _moved = true;
+  }
+
+  KeyEventResult _onKey(KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    stop();
+    // Esc only ends the scrolling; it must not close a dialog as well.
+    return event.logicalKey == LogicalKeyboardKey.escape ? KeyEventResult.handled : KeyEventResult.ignored;
+  }
+
+  /// Ends the activity, which then calls [_cleanUp].
+  void stop() => _activity.delegate.goIdle();
+
+  void _cleanUp() {
+    _current = null;
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
+    FocusManager.instance.removeEarlyKeyEventHandler(_onKey);
+    _lifecycle.dispose();
+    _marker
+      ..remove()
+      ..dispose();
+  }
+
+  /// The mark where the button was pressed. It covers the whole window, so the click that ends this presses nothing.
+  Widget _buildMarker(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final origin = (_overlay.context.findRenderObject()! as RenderBox).globalToLocal(_origin);
+    return MouseRegion(
+      cursor: SystemMouseCursors.allScroll,
+      child: Stack(
+        children: [
+          Positioned(
+            left: origin.dx - _markerSize / 2,
+            top: origin.dy - _markerSize / 2,
+            child: Container(
+              width: _markerSize,
+              height: _markerSize,
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerHighest,
+                shape: BoxShape.circle,
+                border: Border.all(color: colors.outline),
+              ),
+              child: Icon(Icons.unfold_more, size: 20, color: colors.onSurface),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Adds an always-visible scrollbar, smooth wheel scrolling and scrolling with the wheel button.
 /// The default desktop scrollbar is turned off so they don't overlap.
-class SmoothScrollbar extends StatelessWidget {
-  const SmoothScrollbar({super.key, required this.controller, required this.builder});
+class SmoothScrollbar extends StatefulWidget {
+  const SmoothScrollbar({super.key, required this.controller, required this.builder, this.toTopButton = false});
 
   final SmoothScrollController controller;
 
   /// Builds the scroll view with the [ScrollBehavior] to pass to it.
   final Widget Function(BuildContext context, ScrollBehavior behavior) builder;
 
+  /// Whether a button back to the top appears after scrolling down more than one screen.
+  final bool toTopButton;
+
   @override
-  Widget build(BuildContext context) => Scrollbar(
-    controller: controller,
-    thumbVisibility: true,
-    interactive: true,
-    child: builder(context, ScrollConfiguration.of(context).copyWith(scrollbars: false)),
-  );
+  State<SmoothScrollbar> createState() => _SmoothScrollbarState();
+}
+
+class _SmoothScrollbarState extends State<SmoothScrollbar> {
+  /// Apart from the scroll view, so the button never rebuilds the list.
+  final _farDown = ValueNotifier(false);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_onScroll);
+  }
+
+  @override
+  void didUpdateWidget(SmoothScrollbar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller == widget.controller) return;
+    oldWidget.controller.removeListener(_onScroll);
+    widget.controller.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_onScroll);
+    _farDown.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!widget.controller.hasClients) return;
+    final position = widget.controller.position;
+    if (position.hasViewportDimension) _farDown.value = position.pixels > position.viewportDimension;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scrollbar = Listener(
+      onPointerDown: (event) => _AutoScroll.start(context, widget.controller, event),
+      child: Scrollbar(
+        controller: widget.controller,
+        thumbVisibility: true,
+        interactive: true,
+        child: widget.builder(context, ScrollConfiguration.of(context).copyWith(scrollbars: false)),
+      ),
+    );
+    if (!widget.toTopButton) return scrollbar;
+
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        scrollbar,
+        Positioned(
+          right: 24,
+          bottom: 24,
+          child: ValueListenableBuilder(
+            valueListenable: _farDown,
+            builder: (context, show, _) => FadeSwitcher(
+              scale: true,
+              child: show ? _ToTopButton(onPressed: () => widget.controller.glideTo(0)) : const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ToTopButton extends StatelessWidget {
+  const _ToTopButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    // Home does the same from the keyboard, and focus must not stay on a button that disappears.
+    return ExcludeFocus(
+      child: FloatingActionButton.small(
+        heroTag: null,
+        tooltip: l10n.backToTop,
+        backgroundColor: colors.surfaceContainerHigh,
+        foregroundColor: colors.primary,
+        onPressed: onPressed,
+        child: const Icon(Icons.arrow_upward),
+      ),
+    );
+  }
 }

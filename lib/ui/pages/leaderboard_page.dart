@@ -10,9 +10,9 @@ import '../widgets/labels.dart';
 import '../widgets/motion.dart';
 import '../widgets/slide_overflow.dart';
 import 'browse_page.dart';
-import 'profile/profile_header.dart';
 import 'profile/profile_navigation.dart';
 import '../widgets/profile_avatar.dart';
+import '../theme.dart';
 
 /// Leaderboard page: player rankings (the website's leaderboard).
 class LeaderboardPage extends StatelessWidget {
@@ -135,7 +135,7 @@ class LeaderboardRow extends StatelessWidget {
               rank > 0 ? '#${formatNumber(rank)}' : '-',
               textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium?.copyWith(
-                color: medalColor(rank) ?? muted,
+                color: SignalColors.medal(rank) ?? muted,
                 fontWeight: rank <= 3 && rank > 0 ? FontWeight.w800 : null,
               ),
             ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'hover_tip.dart';
+import '../theme.dart';
 
 // The app's small labels, so the same kind of information looks the same everywhere:
 //
@@ -18,7 +19,7 @@ class InfoChip extends StatelessWidget {
   const InfoChip({super.key, this.label, this.child, this.color, this.tip, this.icon, this.trailingIcon});
 
   static const height = 20.0;
-  static const _radius = BorderRadius.all(Radius.circular(8));
+  static const _radius = Corners.small;
   static const _padding = EdgeInsets.symmetric(horizontal: 8);
 
   final String? label;
@@ -160,10 +161,7 @@ class ValueBox extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: LabeledValue._boxPadding),
     constraints: constraints,
-    decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.secondaryContainer,
-      borderRadius: const BorderRadius.all(Radius.circular(8)),
-    ),
+    decoration: BoxDecoration(color: Theme.of(context).colorScheme.secondaryContainer, borderRadius: Corners.small),
     child: child,
   );
 }

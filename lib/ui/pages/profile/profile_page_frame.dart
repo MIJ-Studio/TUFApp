@@ -154,6 +154,7 @@ class _ProfilePageFrameState<T> extends State<ProfilePageFrame<T>> {
       body = SmoothScrollbar(
         key: const ValueKey('content'),
         controller: _scroll,
+        toTopButton: true,
         builder: (context, behavior) => list == null
             ? _content(context, behavior, data)
             : ListenableBuilder(listenable: list, builder: (context, _) => _content(context, behavior, data)),

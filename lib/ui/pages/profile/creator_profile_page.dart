@@ -12,6 +12,7 @@ import 'profile_lists.dart';
 import 'profile_modules.dart';
 import 'profile_navigation.dart';
 import 'profile_page_frame.dart';
+import '../../theme.dart';
 
 /// Creator page (the website's /creator/{id}). The creator's levels are appended at the bottom like the levels page.
 class CreatorProfilePage extends StatelessWidget {
@@ -21,10 +22,10 @@ class CreatorProfilePage extends StatelessWidget {
 
   /// Color of a verification status.
   static Color verificationColor(CreatorVerification status) => switch (status) {
-    CreatorVerification.allowed => const Color(0xFF6BD68A),
-    CreatorVerification.conditional => const Color(0xFFFFB74D),
-    CreatorVerification.pending => const Color(0xFFFFD54F),
-    CreatorVerification.declined => const Color(0xFFFF8A80),
+    CreatorVerification.allowed => SignalColors.good,
+    CreatorVerification.conditional => SignalColors.orange,
+    CreatorVerification.pending => SignalColors.gold,
+    CreatorVerification.declined => SignalColors.bad,
   };
 
   @override

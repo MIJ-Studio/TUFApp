@@ -7,6 +7,7 @@ import '../../core/models/level_detail.dart';
 import 'common.dart';
 import 'hover_tip.dart';
 import 'motion.dart';
+import '../theme.dart';
 
 /// A titled piece of writing on a details page (a curation's or creator's description, a player's comment).
 /// Long ones start folded.
@@ -179,7 +180,7 @@ class _Step extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: Corners.medium,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

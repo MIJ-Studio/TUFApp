@@ -1,25 +1,31 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tufapp/ui/widgets/smooth_scroll.dart';
 
 /// Wheel scrolling glides instead of jumping and continues smoothly across repeated ticks.
 void main() {
   late SmoothScrollController controller;
+  int? tapped;
 
-  Future<void> pump(WidgetTester tester) async {
+  Future<void> pump(WidgetTester tester, {bool toTopButton = false}) async {
     controller = SmoothScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
       MaterialApp(
         home: SmoothScrollbar(
           controller: controller,
+          toTopButton: toTopButton,
           builder: (context, behavior) => ScrollConfiguration(
             behavior: behavior,
             child: ListView.builder(
               controller: controller,
               itemCount: 200,
-              itemBuilder: (context, index) => SizedBox(height: 50, child: Text('$index')),
+              itemBuilder: (context, index) => SizedBox(
+                height: 50,
+                child: GestureDetector(onTap: () => tapped = index, child: Text('$index')),
+              ),
             ),
           ),
         ),
@@ -65,5 +71,102 @@ void main() {
     await wheel(tester, -300);
     await tester.pumpAndSettle();
     expect(controller.offset, 0);
+  });
+
+  group('휠 버튼 스크롤', () {
+    const center = Offset(400, 300);
+    final marker = find.byIcon(Icons.unfold_more);
+
+    Future<TestPointer> press(WidgetTester tester) async {
+      final mouse = TestPointer(1, PointerDeviceKind.mouse, null, kMiddleMouseButton);
+      tester.binding.handlePointerEvent(mouse.hover(center));
+      tester.binding.handlePointerEvent(mouse.down(center));
+      await tester.pump();
+      expect(marker, findsOneWidget);
+      return mouse;
+    }
+
+    Future<double> distanceIn(WidgetTester tester, int frames) async {
+      final from = controller.offset;
+      for (var i = 0; i < frames; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      return controller.offset - from;
+    }
+
+    testWidgets('클릭하면 포인터가 멀수록 빠르게 움직이고 다음 클릭에 멈춘다', (tester) async {
+      await pump(tester);
+      tapped = null;
+      final mouse = await press(tester);
+      tester.binding.handlePointerEvent(mouse.up());
+      expect(await distanceIn(tester, 10), 0, reason: '누른 자리에서는 움직이지 않는다');
+
+      tester.binding.handlePointerEvent(mouse.hover(center + const Offset(0, 100)));
+      final near = await distanceIn(tester, 10);
+      tester.binding.handlePointerEvent(mouse.hover(center + const Offset(0, 250)));
+      final far = await distanceIn(tester, 10);
+      expect(near, greaterThan(0));
+      expect(far, greaterThan(near * 3));
+
+      tester.binding.handlePointerEvent(mouse.hover(center - const Offset(0, 200)));
+      expect(await distanceIn(tester, 10), lessThan(0), reason: '위로도 움직인다');
+
+      await tester.tapAt(center);
+      await tester.pumpAndSettle();
+      expect(marker, findsNothing);
+      expect(tapped, isNull, reason: '멈추는 클릭은 아래 항목을 누르지 않는다');
+      expect(await distanceIn(tester, 5), 0);
+    });
+
+    testWidgets('누른 채 움직이면 놓을 때 멈춘다', (tester) async {
+      await pump(tester);
+      final mouse = await press(tester);
+      tester.binding.handlePointerEvent(mouse.move(center + const Offset(0, 150)));
+      expect(await distanceIn(tester, 10), greaterThan(0));
+      tester.binding.handlePointerEvent(mouse.up());
+      await tester.pumpAndSettle();
+      expect(marker, findsNothing);
+      expect(await distanceIn(tester, 5), 0);
+    });
+
+    testWidgets('Esc나 휠로 멈추고, 끝을 넘지 않으며, 목록이 사라져도 괜찮다', (tester) async {
+      await pump(tester);
+      var mouse = await press(tester);
+      tester.binding.handlePointerEvent(mouse.up());
+      tester.binding.handlePointerEvent(mouse.hover(center - const Offset(0, 200)));
+      await distanceIn(tester, 10);
+      expect(controller.offset, 0);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(marker, findsNothing);
+
+      mouse = await press(tester);
+      tester.binding.handlePointerEvent(mouse.up());
+      controller.glideBy(100);
+      await tester.pumpAndSettle();
+      expect(marker, findsNothing);
+      expect(controller.offset, 100);
+
+      await press(tester);
+      await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+      await tester.pumpAndSettle();
+      expect(marker, findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('한 화면 넘게 내려가면 맨 위로 버튼이 나온다', (tester) async {
+    await pump(tester, toTopButton: true);
+    final button = find.byType(FloatingActionButton);
+    controller.jumpTo(500);
+    await tester.pumpAndSettle();
+    expect(button, findsNothing);
+
+    controller.jumpTo(5000);
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(controller.offset, 0);
+    expect(button, findsNothing);
   });
 }

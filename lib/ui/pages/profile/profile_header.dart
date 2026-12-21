@@ -13,6 +13,7 @@ import '../../widgets/slide_overflow.dart';
 import '../../widgets/smooth_scroll.dart';
 import 'profile_section.dart';
 import '../../widgets/profile_avatar.dart';
+import '../../theme.dart';
 
 /// Top card of player and creator pages, a larger version of the person card on the passes page:
 /// avatar, name and account, icon slots (top difficulties / curation types), rank, three stats and "All stats".
@@ -231,14 +232,6 @@ class ProfileAction {
   final VoidCallback onPressed;
 }
 
-/// Rank colors: gold, silver and bronze for 1–3, otherwise null (default text color).
-Color? medalColor(int rank) => switch (rank) {
-  1 => const Color(0xFFF2D06B),
-  2 => const Color(0xFFDADADA),
-  3 => const Color(0xFFF4A259),
-  _ => null,
-};
-
 /// "#1" rank chip (same look as on the passes page). Medal colors for 1–3; hovering shows the highest rank.
 class _RankChip extends StatelessWidget {
   const _RankChip({required this.rank, this.highest});
@@ -261,7 +254,7 @@ class _RankChip extends StatelessWidget {
         child: Text(
           rank > 0 ? '#${formatNumber(rank)}' : l10n.unranked,
           style: theme.textTheme.titleLarge?.copyWith(
-            color: medalColor(rank) ?? theme.colorScheme.onSecondaryContainer,
+            color: SignalColors.medal(rank) ?? theme.colorScheme.onSecondaryContainer,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -310,10 +303,7 @@ class IconSlotView extends StatelessWidget {
               bottom: 0,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.secondaryContainer,
-                  borderRadius: BorderRadius.circular(8),
-                ),
+                decoration: BoxDecoration(color: theme.colorScheme.secondaryContainer, borderRadius: Corners.small),
                 child: Text(
                   '${slot.badge}',
                   style: theme.textTheme.labelSmall?.copyWith(

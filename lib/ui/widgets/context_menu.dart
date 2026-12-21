@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'motion.dart';
+import '../theme.dart';
 
 /// One line of a [ContextMenuHost] menu: an action, a title or a divider.
 sealed class ContextMenuEntry {
@@ -236,7 +237,7 @@ class ContextMenuHostState extends State<ContextMenuHost> with SingleTickerProvi
                   color: colors.surfaceContainerHigh,
                   elevation: 3,
                   shadowColor: colors.shadow,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: Corners.medium,
                   clipBehavior: Clip.antiAlias,
                   child: SingleChildScrollView(
                     controller: _scroll,

@@ -6,6 +6,7 @@ import '../../../core/l10n.dart';
 import '../../../core/profile_stats.dart';
 import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
+import '../../theme.dart';
 
 /// Chart colors, taken from the app theme.
 class _ChartColors {
@@ -26,10 +27,13 @@ class _ChartColors {
 /// Small tooltip box over a chart (same background as other floating boxes in the app).
 BoxDecoration _tooltipBox(ThemeData theme) => BoxDecoration(
   color: theme.colorScheme.surfaceContainerHigh,
-  borderRadius: BorderRadius.circular(12),
+  borderRadius: Corners.medium,
   border: Border.all(color: theme.colorScheme.outlineVariant),
   boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 16, offset: Offset(0, 4))],
 );
+
+/// Bars of difficulties without a color of their own.
+const _unknownColor = Color(0xFFFF2AD1);
 
 /// Picks a tick step of 1, 2 or 5 × 10ⁿ.
 double _niceStep(double range, int count) {
@@ -115,7 +119,7 @@ class _DifficultyBarChartState extends State<DifficultyBarChart> {
     final theme = Theme.of(context);
     final bar = layout.bars[index];
     final rect = layout.barRect(index, 1);
-    final color = _hex(bar.difficulty.color, const Color(0xFFFF2AD1));
+    final color = _hex(bar.difficulty.color, _unknownColor);
     const width = 190.0;
     final left = (rect.center.dx + 12).clamp(0.0, layout.size.width - width);
     return Positioned(
@@ -230,7 +234,7 @@ class _BarPainter extends CustomPainter {
           topLeft: const Radius.circular(4),
           topRight: const Radius.circular(4),
         ),
-        Paint()..color = _hex(bar.difficulty.color, const Color(0xFFFF2AD1)),
+        Paint()..color = _hex(bar.difficulty.color, _unknownColor),
       );
     }
 

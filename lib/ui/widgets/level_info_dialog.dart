@@ -8,6 +8,7 @@ import '../pages/profile/profile_navigation.dart';
 import 'hover_tip.dart';
 import 'slide_overflow.dart';
 import 'smooth_scroll.dart';
+import '../theme.dart';
 
 /// All of a level's info in one dialog (the website's "Full info"):
 /// values like difficulty, score and length, the charters and VFX artists, and aliases.
@@ -217,9 +218,9 @@ class _People extends StatelessWidget {
               // Tapping opens the creator page.
               child: Material(
                 color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: Corners.small,
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: Corners.small,
                   onTap: switch (credit.creatorId) {
                     final id? => () {
                       // This dialog's context is unusable once it closes, so grab the navigator first.

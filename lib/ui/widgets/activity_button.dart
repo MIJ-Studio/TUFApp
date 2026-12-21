@@ -6,6 +6,7 @@ import 'common.dart';
 import 'motion.dart';
 import 'smooth_scroll.dart';
 import 'pack_progress.dart';
+import '../theme.dart';
 
 /// App bar button for work in the background (downloads, pack downloads, changes to the whole library). It shows the
 /// overall progress; clicking it lists what is running, waiting, finished and failed.
@@ -28,7 +29,7 @@ class ActivityButton extends StatelessWidget {
       alignmentOffset: const Offset(_buttonWidth - _panelWidth, 4),
       style: const MenuStyle(
         padding: WidgetStatePropertyAll(EdgeInsets.zero),
-        shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(12)))),
+        shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: Corners.medium)),
       ),
       menuChildren: const [_ActivityPanel()],
       builder: (context, menu, _) => ListenableBuilder(

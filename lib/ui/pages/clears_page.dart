@@ -15,6 +15,7 @@ import '../widgets/slide_overflow.dart';
 import 'browse_page.dart';
 import 'profile/profile_navigation.dart';
 import '../widgets/profile_avatar.dart';
+import '../theme.dart';
 
 /// Passes page: every pass on TUF (the website's pass list).
 class ClearsPage extends StatelessWidget {
@@ -269,7 +270,7 @@ class _Player extends StatelessWidget {
         child: HoverTip(
           message: l10n.viewPlayerProfile,
           child: InkWell(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: Corners.small,
             onTap: () => ProfileNavigation.openPlayer(context, pass.playerId),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),

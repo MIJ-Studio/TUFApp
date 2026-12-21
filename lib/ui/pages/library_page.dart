@@ -18,6 +18,7 @@ import '../widgets/slide_overflow.dart';
 import '../widgets/smooth_scroll.dart';
 import '../app_shortcuts.dart';
 import 'profile/profile_navigation.dart';
+import '../theme.dart';
 
 /// Manages downloaded levels by folder, like Windows Explorer.
 ///
@@ -209,6 +210,7 @@ class _LibraryPageState extends State<LibraryPage> {
                   children: [
                     SmoothScrollbar(
                       controller: _scroll,
+                      toTopButton: true,
                       builder: (context, behavior) => CustomScrollView(
                         controller: _scroll,
                         scrollBehavior: behavior,
@@ -479,7 +481,7 @@ class _DragFeedback extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             color: theme.colorScheme.secondaryContainer,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: Corners.small,
             boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.4), blurRadius: 8)],
           ),
           child: Row(
@@ -539,7 +541,7 @@ class _EntryCard extends StatelessWidget {
             : selected
             ? colors.primaryContainer.withValues(alpha: 0.45)
             : colors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: Corners.medium,
         border: Border.all(
           width: _border,
           color: highlighted
@@ -586,7 +588,7 @@ class _FolderContent extends StatelessWidget {
           if (folder.iconUrl case final icon?)
             SizedBox.square(
               dimension: 36,
-              child: ClipRRect(borderRadius: BorderRadius.circular(8), child: NetworkIcon(icon, size: 36)),
+              child: ClipRRect(borderRadius: Corners.small, child: NetworkIcon(icon, size: 36)),
             )
           else
             Icon(Icons.folder, size: 36, color: theme.colorScheme.secondary),
@@ -967,7 +969,7 @@ class _UpdateRow extends StatelessWidget {
     final folder = LibraryController.folderOf(installed);
 
     return InkWell(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: Corners.small,
       onTap: () => library.reveal(remote.id),
       child: SizedBox(
         height: 48,
@@ -1144,7 +1146,7 @@ class _CrumbTargetState extends State<_CrumbTarget> {
         duration: Motion.fast,
         decoration: BoxDecoration(
           color: _hovered ? theme.colorScheme.secondaryContainer : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: Corners.small,
         ),
         child: TextButton(
           onPressed: widget.isCurrent ? null : () => widget.library.openPath(widget.path),

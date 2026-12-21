@@ -3,13 +3,14 @@ import 'package:flutter/material.dart';
 import '../../core/l10n.dart';
 import '../../core/models/pass.dart';
 import 'labels.dart';
+import '../theme.dart';
 
 /// Judgement colors. Early and late sides share colors, getting greener toward the center (same layout as the website).
 abstract final class JudgementColors {
-  static const perfect = Color(0xFF6BD68A);
-  static const near = Color(0xFFF2D06B);
-  static const far = Color(0xFFF4A259);
-  static const worst = Color(0xFFF2545B);
+  static const perfect = SignalColors.good;
+  static const near = SignalColors.gold;
+  static const far = SignalColors.orange;
+  static const worst = SignalColors.bad;
 
   /// Center Perfect of X-Perfect passes, white to stand apart from Perfect−/Perfect+ (green).
   static const xPerfect = Color(0xFFFFFFFF);

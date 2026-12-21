@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/l10n.dart';
 import '../../widgets/motion.dart';
+import '../../theme.dart';
 
 /// One profile module: title on the left, buttons on the right, collapsible (like the level page's "Leaderboard").
 class ProfileSection extends StatefulWidget {
@@ -98,7 +99,7 @@ class ProfileTile extends StatelessWidget {
     padding: padding,
     decoration: BoxDecoration(
       color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: Corners.medium,
     ),
     child: child,
   );

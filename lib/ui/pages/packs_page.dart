@@ -20,6 +20,7 @@ import '../widgets/smooth_scroll.dart';
 import '../widgets/pack_progress.dart';
 import '../widgets/page_layout.dart';
 import '../widgets/profile_avatar.dart';
+import '../theme.dart';
 
 /// Same width as [PageWidth], for slivers like the grid.
 Widget _centeredSliver(Widget sliver) => SliverLayoutBuilder(
@@ -120,6 +121,7 @@ class _PackListState extends State<_PackList> {
       commands: () => PageCommands(scroll: _scroll, refresh: packs.search),
       child: SmoothScrollbar(
         controller: _scroll,
+        toTopButton: true,
         builder: (context, behavior) => CustomScrollView(
           controller: _scroll,
           scrollBehavior: behavior,
@@ -733,7 +735,7 @@ class _PreviewRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: Corners.small,
       ),
       child: Row(
         children: [
@@ -759,7 +761,7 @@ class _PackIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(size >= 96 ? 16 : 8),
+      borderRadius: size >= 96 ? Corners.large : Corners.small,
       child: Container(
         width: size,
         height: size,
@@ -1024,6 +1026,7 @@ class _PackDetailViewState extends State<_PackDetailView> with TickerProviderSta
             color: Theme.of(context).scaffoldBackgroundColor,
             child: SmoothScrollbar(
               controller: _scroll,
+              toTopButton: true,
               builder: (context, behavior) => CustomScrollView(
                 controller: _scroll,
                 scrollBehavior: behavior,
@@ -1082,7 +1085,7 @@ class _DetailHeader extends StatelessWidget {
 
     // A rounded box can't have a border on one side only, so the top accent bar is drawn on top.
     return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: Corners.large,
       child: Container(
         color: theme.colorScheme.surfaceContainerLow,
         foregroundDecoration: BoxDecoration(

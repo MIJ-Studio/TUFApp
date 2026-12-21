@@ -90,6 +90,7 @@ class _LevelsPageState extends State<LevelsPage> {
 
   Widget _buildContent(LevelsController levels, DifficultyCatalog catalog) => SmoothScrollbar(
     controller: _scroll,
+    toTopButton: true,
     builder: (context, behavior) => CustomScrollView(
       controller: _scroll,
       scrollBehavior: behavior,

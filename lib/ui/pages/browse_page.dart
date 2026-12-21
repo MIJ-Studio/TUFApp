@@ -112,6 +112,7 @@ class _BrowsePageState<T> extends State<BrowsePage<T>> {
 
           return SmoothScrollbar(
             controller: _scroll,
+            toTopButton: true,
             builder: (context, behavior) => CustomScrollView(
               controller: _scroll,
               scrollBehavior: behavior,

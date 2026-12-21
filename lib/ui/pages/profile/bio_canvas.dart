@@ -14,6 +14,7 @@ import '../../widgets/motion.dart';
 import '../../widgets/smooth_scroll.dart';
 import '../../widgets/level_card.dart';
 import 'profile_modules.dart';
+import '../../theme.dart';
 
 /// A supporter's bio canvas, drawn like the website's BioCanvasRenderer.
 ///
@@ -344,7 +345,7 @@ class _SocialButtonState extends State<_SocialButton> {
     final fontSize = (size * 0.5).roundToDouble();
     final label = link.label?.trim().isNotEmpty == true ? link.label!.trim() : link.platform;
     final radius = switch (block.shape) {
-      'rounded' => BorderRadius.circular(8),
+      'rounded' => Corners.small,
       'square' => BorderRadius.zero,
       _ => BorderRadius.circular(size),
     };
@@ -436,7 +437,7 @@ class _ImageBlock extends StatelessWidget {
       ),
     );
     return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: Corners.small,
       child: block.alt == null || block.alt!.isEmpty ? image : HoverTip(message: block.alt!, child: image),
     );
   }
@@ -473,7 +474,7 @@ class _EmbedBlockState extends State<_EmbedBlock> {
           ),
         Expanded(
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: Corners.small,
             child: ColoredBox(
               color: _BioColors.surface,
               child: _playable

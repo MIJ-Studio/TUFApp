@@ -21,6 +21,7 @@ import 'level_viewer_page.dart' show sideGap, videoKey;
 import '../app_shortcuts.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/page_layout.dart';
+import '../theme.dart';
 
 /// Pass details: level, player, score and judgements, video.
 /// Opens when a row of a level's leaderboard is tapped.
@@ -115,6 +116,7 @@ class _PassViewerPageState extends State<PassViewerPage> {
         ),
         body: SmoothScrollbar(
           controller: _scroll,
+          toTopButton: true,
           builder: (context, behavior) => CustomScrollView(
             controller: _scroll,
             scrollBehavior: behavior,
@@ -430,7 +432,7 @@ class _JudgementBox extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: Corners.medium,
       ),
       child: Column(
         children: [
@@ -512,7 +514,7 @@ class _PassVideoState extends State<_PassVideo> {
 
     // The player already shows the video title. Sized by the parent's box.
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: Corners.medium,
       child: SizedBox.expand(
         child: embed
             ? ColoredBox(

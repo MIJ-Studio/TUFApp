@@ -27,6 +27,7 @@ import '../widgets/smooth_scroll.dart';
 import '../app_shortcuts.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/page_layout.dart';
+import '../theme.dart';
 
 /// Level details: card, pass summary, video and leaderboard.
 /// Opens on top when a level card is tapped in a list or pack.
@@ -135,6 +136,7 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
         ),
         body: SmoothScrollbar(
           controller: _scroll,
+          toTopButton: true,
           builder: (context, behavior) => CustomScrollView(
             controller: _scroll,
             scrollBehavior: behavior,
@@ -425,7 +427,7 @@ class _VideoPreviewState extends State<_VideoPreview> {
 
     // Sized by the parent's 16:9 box.
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: Corners.medium,
       child: SizedBox.expand(
         child: embed
             ? ColoredBox(
@@ -513,7 +515,7 @@ class _PassRow extends StatelessWidget {
       leading: HoverTip(
         message: l10n.viewPlayerProfile,
         child: InkWell(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: Corners.small,
           onTap: openPlayer,
           child: Center(child: ProfileAvatar(avatar: pass.avatar, size: 48)),
         ),
@@ -522,7 +524,7 @@ class _PassRow extends StatelessWidget {
       title: HoverTip(
         message: l10n.viewPlayerProfile,
         child: InkWell(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: Corners.small,
           onTap: openPlayer,
           child: Row(
             mainAxisSize: MainAxisSize.min,
