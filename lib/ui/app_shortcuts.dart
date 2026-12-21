@@ -31,8 +31,12 @@ class AppNavigatorObserver extends NavigatorObserver {
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
     if (_isPage(route) && route is MaterialPageRoute) {
       final builder = route.builder;
+      final settings = route.settings;
       history.recordBack(() async {
-        if (navigator case final navigator?) unawaited(navigator.push(MaterialPageRoute<void>(builder: builder)));
+        if (navigator case final navigator?) {
+          // The name too: it tells that this page is already open.
+          unawaited(navigator.push(MaterialPageRoute<void>(builder: builder, settings: settings)));
+        }
       });
     }
     _routes.remove(route);
