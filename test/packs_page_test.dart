@@ -134,13 +134,14 @@ void main() {
     expect(find.byType(LinearProgressIndicator), findsNothing);
   });
 
-  test('진행률은 지금 받는 레벨의 진행까지 더한다', () {
+  test('진행률은 지금 받는 레벨들의 진행까지 더한다', () {
     final items = [for (final entry in detail.allLevels) (level: entry.level, folder: '')];
     final job = PackDownload(scope: 'abc', label: 'AWC', items: items)
       ..finishedIds.add(items[0].level.id)
-      ..currentLevelId = items[1].level.id;
-    expect(job.progress(0.5), closeTo(1.5 / 3, 1e-9));
-    expect(job.progress(0), closeTo(1 / 3, 1e-9));
+      ..runningIds.addAll([items[1].level.id, items[2].level.id]);
+    expect(job.progress((_) => 0.5), closeTo(2 / 3, 1e-9));
+    expect(job.progress((_) => 0), closeTo(1 / 3, 1e-9));
+    expect(job.progress((_) => 0.5, levels: [items[1].level.id]), closeTo(0.5, 1e-9));
   });
 
   testWidgets('팩 내용: 폴더를 펼치고 접는다', (tester) async {

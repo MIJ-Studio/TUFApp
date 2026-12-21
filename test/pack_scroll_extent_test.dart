@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tufapp/app/controllers.dart';
 import 'package:tufapp/core/models/pack.dart';
 import 'package:tufapp/ui/pages/packs_page.dart';
-import 'package:tufapp/ui/widgets/motion.dart';
 
 /// The scrollbar of a pack's contents must stay steady: the scroll length may not jump while scrolling.
 void main() {
@@ -76,13 +75,16 @@ void main() {
   testWidgets('폴더를 펼치면 펼쳐지는 애니메이션이 나오고, 접으면 끝난 뒤 행이 빠진다', (tester) async {
     final (app, _) = await pump(tester);
 
+    double topOf(String text) => tester.getTopLeft(find.text(text)).dy;
+    final nextFolder = topOf('Folder 1');
+
     app.packs.toggleFolder(1000);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-    final opening = tester.getSize(find.ancestor(of: find.text('Song 1'), matching: find.byType(Reveal)).last).height;
+    await tester.pump(const Duration(milliseconds: 20));
+    final opening = topOf('Song 2') - topOf('Song 1');
     await tester.pumpAndSettle();
-    final open = tester.getSize(find.ancestor(of: find.text('Song 1'), matching: find.byType(Reveal)).last).height;
-    expect(opening, lessThan(open), reason: '한 번에 나타나지 않고 펼쳐진다');
+    final open = topOf('Song 2') - topOf('Song 1');
+    expect(opening, inExclusiveRange(0, open), reason: '한 번에 나타나지 않고 펼쳐진다');
 
     app.packs.toggleFolder(1000);
     await tester.pump();
@@ -90,7 +92,7 @@ void main() {
     expect(find.text('Song 1'), findsOneWidget, reason: '접히는 동안에는 아직 보인다');
     await tester.pumpAndSettle();
     expect(find.text('Song 1'), findsNothing);
-    expect(find.byType(Reveal).evaluate().length, lessThan(40), reason: '접힌 뒤에는 행이 빠진다');
+    expect(topOf('Folder 1'), nextFolder);
   });
 }
 

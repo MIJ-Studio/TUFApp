@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../app/controllers.dart';
 import '../../core/l10n.dart';
 import '../../core/models/pack.dart';
+import '../../core/models/pass.dart';
 import '../widgets/common.dart';
 import '../widgets/hover_tip.dart';
 import '../widgets/labels.dart';
@@ -16,30 +17,14 @@ import '../widgets/raster_snapshot.dart';
 import '../widgets/slide_overflow.dart';
 import '../app_shortcuts.dart';
 import '../widgets/smooth_scroll.dart';
+import '../widgets/pack_progress.dart';
+import '../widgets/page_layout.dart';
+import '../widgets/profile_avatar.dart';
 
-/// Same centered width as the other pages.
-const _maxWidth = pageMaxWidth;
-const _gutter = 24.0;
-
-Widget _constrain(Widget child) => Center(
-  child: ConstrainedBox(
-    constraints: const BoxConstraints(maxWidth: _maxWidth),
-    child: SizedBox(
-      width: double.infinity,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: _gutter),
-        child: child,
-      ),
-    ),
-  ),
-);
-
-Widget _section(Widget child) => SliverToBoxAdapter(child: _constrain(child));
-
-/// Centers a sliver within [_maxWidth] (for slivers like the grid that _constrain can't wrap).
+/// Same width as [PageWidth], for slivers like the grid.
 Widget _centeredSliver(Widget sliver) => SliverLayoutBuilder(
   builder: (context, constraints) {
-    final side = max(_gutter, (constraints.crossAxisExtent - _maxWidth) / 2 + _gutter);
+    final side = max(PageWidth.gutter, (constraints.crossAxisExtent - pageMaxWidth) / 2 + PageWidth.gutter);
     return SliverPadding(
       padding: EdgeInsets.symmetric(horizontal: side),
       sliver: sliver,
@@ -139,15 +124,17 @@ class _PackListState extends State<_PackList> {
           controller: _scroll,
           scrollBehavior: behavior,
           slivers: [
-            _section(const Padding(padding: EdgeInsets.only(top: 24), child: _ListHeader())),
-            _section(
-              Padding(
+            PageSection(
+              child: const Padding(padding: EdgeInsets.only(top: 24), child: _ListHeader()),
+            ),
+            PageSection(
+              child: Padding(
                 padding: const EdgeInsets.only(top: 16),
                 child: _ListToolbar(packs: packs, searchController: _search),
               ),
             ),
-            _section(
-              Padding(
+            PageSection(
+              child: Padding(
                 padding: const EdgeInsets.only(top: 16, bottom: 12),
                 child: _ListResultsHeader(packs: packs),
               ),
@@ -171,7 +158,7 @@ class _PackListState extends State<_PackList> {
                 ),
               ),
             ),
-            _section(_ListFooter(packs: packs)),
+            PageSection(child: _ListFooter(packs: packs)),
           ],
         ),
       ),
@@ -275,7 +262,7 @@ class _ListResultsHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final text = packs.hasSearched ? l10n.packCount(packs.total) : '';
+    final text = packs.hasSearched && packs.error == null ? l10n.packCount(packs.total) : '';
 
     return Row(
       children: [
@@ -420,7 +407,7 @@ class _PackCard extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: PackOwnerLink(
                 owner: pack.owner,
-                avatar: _Avatar(url: pack.owner?.avatarUrl, size: 26),
+                avatar: ProfileAvatar(avatar: AvatarUrls(primary: pack.owner?.avatarUrl), size: 26),
               ),
             ),
             const SizedBox(height: 10),
@@ -544,27 +531,18 @@ class _PackCardBar extends StatelessWidget {
       );
     }
 
-    // Listen to the current level's progress again when the current level changes.
-    // A level's download job is created after it starts, so also listen to the downloads list.
-    return ListenableBuilder(
-      listenable: Listenable.merge([download, app.installs]),
-      builder: (context, _) {
-        final current = download.currentLevelId;
-        final job = current == null ? null : app.installs.jobFor(current);
-        return ListenableBuilder(
-          listenable: job ?? download,
-          builder: (context, _) => TweenAnimationBuilder<double>(
-            tween: Tween(end: download.progress(job?.fraction ?? 0)),
-            duration: Durations.short4,
-            builder: (context, value, _) => LinearProgressIndicator(
-              value: value,
-              minHeight: _activeHeight,
-              color: color,
-              backgroundColor: color.withValues(alpha: 0.2),
-            ),
-          ),
-        );
-      },
+    return PackProgress(
+      download: download,
+      builder: (context, value, _) => TweenAnimationBuilder<double>(
+        tween: Tween(end: value),
+        duration: Durations.short4,
+        builder: (context, value, _) => LinearProgressIndicator(
+          value: value,
+          minHeight: _activeHeight,
+          color: color,
+          backgroundColor: color.withValues(alpha: 0.2),
+        ),
+      ),
     );
   }
 }
@@ -794,125 +772,120 @@ class _PackIcon extends StatelessWidget {
   }
 }
 
-class _Avatar extends StatelessWidget {
-  const _Avatar({required this.url, required this.size});
-
-  final String? url;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return ClipOval(
-      child: Container(
-        width: size,
-        height: size,
-        color: colors.surfaceContainerHighest,
-        child: url == null
-            ? Icon(Icons.person, size: size * 0.7, color: colors.onSurfaceVariant)
-            : NetworkIcon(url, size: size),
-      ),
-    );
-  }
-}
-
 // ───────────────────────── Pack contents ─────────────────────────
 
-/// The folder tree flattened into rows.
-///
-/// Rows of a collapsed folder are only in the list while they animate closed ([closing]); keeping
-/// thousands of empty rows would make the list guess its length wrong and the scrollbar jump.
-/// Rows of a folder that just opened ([opening]) start hidden for one frame so they animate open.
+/// The folder tree flattened into rows. Rows of a closed folder are only in the list while it animates closed.
 sealed class _Row {
-  const _Row(this.depth, {required this.visible});
+  const _Row(this.depth, this.folds);
 
   final int depth;
-  final bool visible;
+
+  /// The folders around this row that are opening or closing right now, from outside in.
+  final List<_Fold> folds;
+
+  Object get key;
+
+  /// How much of the row shows (0 to 1).
+  double get openness => folds.fold(1, (least, fold) => min(least, fold.openness.value));
 }
 
 class _FolderRow extends _Row {
-  const _FolderRow(this.folder, super.depth, {required super.visible});
+  const _FolderRow(this.folder, super.depth, super.folds);
 
   final PackFolder folder;
+
+  @override
+  Object get key => ('folder', folder.id);
 }
 
 class _LevelRow extends _Row {
-  const _LevelRow(this.entry, super.depth, {required super.visible});
+  const _LevelRow(this.entry, super.depth, super.folds);
 
   final PackLevelEntry entry;
+
+  @override
+  Object get key => ('level', entry.id);
 }
 
-/// Only the first [_animatedRows] rows inside folders that are opening ([growing]) or closing animate, counted
-/// across all of them (Expand all opens dozens at once); the rest are left out until they have opened, and
-/// dropped as soon as they start closing. Animating them all would build every one of them in a single frame:
-/// rows start at zero height, so the list keeps building rows to fill the screen.
-List<_Row> _flatten(
-  List<PackNode> nodes, {
-  required Set<int> expanded,
-  required Set<int> closing,
-  required Set<int> opening,
-  required Set<int> growing,
-}) => _flattenInto(
-  [],
-  nodes,
-  expanded: expanded,
-  closing: closing,
-  opening: opening,
-  growing: growing,
-  budget: _AnimatedRows(),
-  depth: 0,
-  visible: true,
-  animating: false,
-);
+/// A folder's opening or closing animation.
+class _Fold {
+  _Fold(TickerProvider vsync, {required bool open})
+    : _controller = AnimationController(vsync: vsync, duration: Motion.medium, value: open ? 1 : 0);
 
-List<_Row> _flattenInto(
-  List<_Row> rows,
-  List<PackNode> nodes, {
-  required Set<int> expanded,
-  required Set<int> closing,
-  required Set<int> opening,
-  required Set<int> growing,
-  required _AnimatedRows budget,
-  required int depth,
-  required bool visible,
-  required bool animating,
-}) {
-  for (final node in nodes) {
-    if (animating) {
-      if (budget.left == 0) break;
-      budget.left--;
-    }
-    switch (node) {
-      case PackLevelEntry():
-        rows.add(_LevelRow(node, depth, visible: visible));
-      case PackFolder():
-        rows.add(_FolderRow(node, depth, visible: visible));
-        final open = expanded.contains(node.id);
-        final closes = closing.contains(node.id);
-        if (!open && !closes) continue;
-        _flattenInto(
-          rows,
-          node.children,
-          expanded: expanded,
-          closing: closing,
-          opening: opening,
-          growing: growing,
-          budget: budget,
-          depth: depth + 1,
-          visible: visible && open && !opening.contains(node.id),
-          animating: animating || closes || growing.contains(node.id),
-        );
+  final AnimationController _controller;
+
+  late final CurvedAnimation openness = CurvedAnimation(
+    parent: _controller,
+    curve: Motion.enter,
+    reverseCurve: Motion.exitReversed,
+  );
+
+  /// [onDone] is not called if the folder turns around on the way.
+  void run({required bool open, required VoidCallback onDone}) {
+    final ticker = open ? _controller.forward() : _controller.reverse();
+    ticker.whenComplete(onDone);
+  }
+
+  void dispose() {
+    openness.dispose();
+    _controller.dispose();
+  }
+}
+
+class _RowBuilder {
+  _RowBuilder({required this.expanded, required this.folds, required this.heightOf, required this.room});
+
+  final Set<int> expanded;
+  final Map<int, _Fold> folds;
+  final double Function(PackNode node) heightOf;
+
+  /// Height left for rows inside opening or closing folders, counted across all of them (Expand all opens dozens
+  /// at once). One screen of them animates; the rest would be out of sight, so they are left out until the folder
+  /// has opened. Without this limit every row would be built in one frame, because they all start at zero height.
+  double room;
+
+  final rows = <_Row>[];
+
+  void add(List<PackNode> nodes, {int depth = 0, List<_Fold> around = const []}) {
+    for (final node in nodes) {
+      if (around.isNotEmpty) {
+        if (room <= 0) return;
+        room -= heightOf(node);
+      }
+      switch (node) {
+        case PackLevelEntry():
+          rows.add(_LevelRow(node, depth, around));
+        case PackFolder():
+          rows.add(_FolderRow(node, depth, around));
+          final fold = folds[node.id];
+          if (expanded.contains(node.id) || fold != null) {
+            add(node.children, depth: depth + 1, around: fold == null ? around : [...around, fold]);
+          }
+      }
     }
   }
-  return rows;
 }
 
-/// How many rows animate when folders open or close. More than fit on screen.
-const _animatedRows = 24;
+/// A row of the pack contents. While its folder opens or closes, the list gives it less height than it needs:
+/// it keeps its size, faded, and the rest is cut off.
+class _FoldingRow extends StatelessWidget {
+  const _FoldingRow({super.key, required this.row, required this.height, required this.child});
 
-/// Rows left to animate in the folders being opened or closed.
-class _AnimatedRows {
-  int left = _animatedRows;
+  final _Row row;
+  final double height;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ClipRect(
+    // Glows and labels may extend outside an open row.
+    clipBehavior: row.folds.isEmpty ? Clip.none : Clip.hardEdge,
+    child: OverflowBox(
+      alignment: Alignment.topCenter,
+      minHeight: height,
+      maxHeight: height,
+      child: FadeTransition(opacity: row.folds.lastOrNull?.openness ?? kAlwaysCompleteAnimation, child: child),
+    ),
+  );
 }
 
 class _PackDetailView extends StatefulWidget {
@@ -924,7 +897,7 @@ class _PackDetailView extends StatefulWidget {
   State<_PackDetailView> createState() => _PackDetailViewState();
 }
 
-class _PackDetailViewState extends State<_PackDetailView> {
+class _PackDetailViewState extends State<_PackDetailView> with TickerProviderStateMixin {
   /// Indent per folder level.
   static const _indent = 28.0;
 
@@ -933,11 +906,8 @@ class _PackDetailViewState extends State<_PackDetailView> {
   /// Expanded folders as of the last change, to tell which folders just opened or closed.
   late Set<int> _expanded;
 
-  /// Folders whose rows are still animating closed, folders whose rows wait one frame before animating open,
-  /// and folders still animating open.
-  final _closing = <int>{};
-  final _opening = <int>{};
-  final _growing = <int>{};
+  /// Folders that are opening or closing.
+  final _folds = <int, _Fold>{};
 
   @override
   void initState() {
@@ -950,6 +920,9 @@ class _PackDetailViewState extends State<_PackDetailView> {
   @override
   void dispose() {
     widget.packs.removeListener(_onPacksChanged);
+    for (final fold in _folds.values) {
+      fold.dispose();
+    }
     _scroll.dispose();
     super.dispose();
   }
@@ -962,31 +935,76 @@ class _PackDetailViewState extends State<_PackDetailView> {
     if (opened.isEmpty && closed.isEmpty) return;
 
     setState(() {
-      _opening
-        ..addAll(opened)
-        ..removeAll(closed);
-      _growing
-        ..addAll(opened)
-        ..removeAll(closed);
-      _closing
-        ..addAll(closed)
-        ..removeAll(opened);
+      for (final id in opened.followedBy(closed)) {
+        final open = opened.contains(id);
+        final fold = _folds[id] ??= _Fold(this, open: !open);
+        fold.run(open: open, onDone: () => _endFold(id, fold));
+      }
     });
-    if (opened.isNotEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) setState(() => _opening.removeAll(opened));
-      });
-    }
-    // A little longer than the animation, which starts on the next frame.
-    Timer(Motion.medium + const Duration(milliseconds: 50), () {
-      if (!mounted) return;
-      setState(() {
-        // Then the rest of an opened folder's rows join, and a closed folder's rows leave
-        // (unless it was toggled again meanwhile).
-        _growing.removeAll(opened.intersection(widget.packs.expanded));
-        _closing.removeAll(closed.difference(widget.packs.expanded));
-      });
-    });
+  }
+
+  /// The rest of an opened folder's rows join, and a closed folder's rows leave.
+  void _endFold(int id, _Fold fold) {
+    if (!mounted || _folds[id] != fold) return;
+    setState(() => _folds.remove(id));
+    // The rows let go of it in this frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) => fold.dispose());
+  }
+
+  double _heightOf(PackNode node) => switch (node) {
+    PackLevelEntry() => LevelCard.heightOf(compact: AppScope.of(context).levels.compact),
+    PackFolder() => _FolderHeader.heightOf(context),
+  };
+
+  Widget _contents(LevelPack pack, List<PackNode> items) {
+    final builder = _RowBuilder(
+      expanded: widget.packs.expanded,
+      folds: _folds,
+      heightOf: _heightOf,
+      // Folders only move once the page is on screen.
+      room: _folds.isEmpty ? 0 : _scroll.position.viewportDimension,
+    )..add(items);
+    final rows = builder.rows;
+    final compact = AppScope.of(context).levels.compact;
+    double height(int index) =>
+        PageRows.gap +
+        _heightOf(switch (rows[index]) {
+          _FolderRow(:final folder) => folder,
+          _LevelRow(:final entry) => entry,
+        });
+
+    final indexes = {for (final (index, row) in rows.indexed) row.key: index};
+    final delegate = SliverChildBuilderDelegate(
+      childCount: rows.length,
+      // Rows keep their state when a folder above opens or closes.
+      findChildIndexCallback: (key) => indexes[(key as ValueKey<Object>).value],
+      (context, index) {
+        final row = rows[index];
+        return _FoldingRow(
+          key: ValueKey(row.key),
+          row: row,
+          height: height(index),
+          child: PageRows.row(
+            Padding(
+              padding: EdgeInsets.only(left: row.depth * _indent),
+              child: switch (row) {
+                _FolderRow(:final folder) => _FolderHeader(packs: widget.packs, pack: pack, folder: folder),
+                _LevelRow(:final entry) => LevelCard(level: entry.level, compact: compact, inPack: true),
+              },
+            ),
+          ),
+        );
+      },
+    );
+    // Only the heights change while folders move; the delegate stays, so no row is rebuilt.
+    return ListenableBuilder(
+      listenable: Listenable.merge([for (final fold in _folds.values) fold.openness]),
+      builder: (context, _) => KnownExtentList(
+        count: rows.length,
+        extentOf: (index) => height(index) * rows[index].openness,
+        delegate: delegate,
+      ),
+    );
   }
 
   @override
@@ -1002,16 +1020,6 @@ class _PackDetailViewState extends State<_PackDetailView> {
         // The count on the Download button changes when downloaded levels change.
         listenable: app.installs,
         builder: (context, _) {
-          final rows = detail == null
-              ? const <_Row>[]
-              : _flatten(
-                  detail.items,
-                  expanded: packs.expanded,
-                  closing: _closing,
-                  opening: _opening,
-                  growing: _growing,
-                );
-
           return ColoredBox(
             color: Theme.of(context).scaffoldBackgroundColor,
             child: SmoothScrollbar(
@@ -1020,8 +1028,8 @@ class _PackDetailViewState extends State<_PackDetailView> {
                 controller: _scroll,
                 scrollBehavior: behavior,
                 slivers: [
-                  _section(
-                    Padding(
+                  PageSection(
+                    child: Padding(
                       padding: const EdgeInsets.only(top: 20),
                       child: Align(
                         alignment: Alignment.centerLeft,
@@ -1033,44 +1041,21 @@ class _PackDetailViewState extends State<_PackDetailView> {
                       ),
                     ),
                   ),
-                  _section(
-                    Padding(
+                  PageSection(
+                    child: Padding(
                       padding: const EdgeInsets.only(top: 16),
                       child: _DetailHeader(packs: packs, pack: pack, detail: detail),
                     ),
                   ),
                   if (detail != null)
-                    _section(
-                      Padding(
+                    PageSection(
+                      child: Padding(
                         padding: const EdgeInsets.only(top: 24, bottom: 12),
                         child: _ItemsHeader(packs: packs, detail: detail),
                       ),
                     ),
-                  SliverList.builder(
-                    itemCount: rows.length,
-                    itemBuilder: (context, index) {
-                      final row = rows[index];
-                      return Reveal(
-                        key: ValueKey(_keyOf(row)),
-                        visible: row.visible,
-                        duration: Motion.medium,
-                        child: _constrain(
-                          Padding(
-                            padding: EdgeInsets.only(left: row.depth * _indent, bottom: 8),
-                            child: switch (row) {
-                              _FolderRow(:final folder) => _FolderHeader(packs: packs, pack: pack, folder: folder),
-                              _LevelRow(:final entry) => LevelCard(
-                                level: entry.level,
-                                compact: app.levels.compact,
-                                inPack: true,
-                              ),
-                            },
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                  _section(_DetailFooter(packs: packs)),
+                  if (detail != null) _contents(pack, detail.items),
+                  PageSection(child: _DetailFooter(packs: packs)),
                 ],
               ),
             ),
@@ -1079,11 +1064,6 @@ class _PackDetailViewState extends State<_PackDetailView> {
       ),
     );
   }
-
-  static Object _keyOf(_Row row) => switch (row) {
-    _FolderRow(:final folder) => ('folder', folder.id),
-    _LevelRow(:final entry) => ('level', entry.id),
-  };
 }
 
 class _DetailHeader extends StatelessWidget {
@@ -1137,7 +1117,7 @@ class _DetailHeader extends StatelessWidget {
                       Flexible(
                         child: PackOwnerLink(
                           owner: pack.owner,
-                          avatar: _Avatar(url: pack.owner?.avatarUrl, size: 24),
+                          avatar: ProfileAvatar(avatar: AvatarUrls(primary: pack.owner?.avatarUrl), size: 24),
                         ),
                       ),
                       const SizedBox(width: 16),
@@ -1213,6 +1193,18 @@ class _FolderHeader extends StatelessWidget {
   final LevelPack pack;
   final PackFolder folder;
 
+  static const _padding = 10.0;
+
+  /// Height of the download button; two lines of text need more with large system text.
+  static const _minContentHeight = 40.0;
+
+  /// Height of the whole row.
+  static double heightOf(BuildContext context) {
+    final theme = Theme.of(context).textTheme;
+    final text = lineHeightOf(context, theme.titleMedium!) + lineHeightOf(context, theme.bodySmall!);
+    return max(_minContentHeight, text) + _padding * 2;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -1223,7 +1215,7 @@ class _FolderHeader extends StatelessWidget {
 
     return HoverCard(
       onTap: () => packs.toggleFolder(folder.id),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: _padding),
       child: Row(
         children: [
           AnimatedRotation(
@@ -1237,12 +1229,19 @@ class _FolderHeader extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SlideOverflow(child: slidingText(folder.name, style: theme.textTheme.titleMedium)),
-                Text(
-                  l10n.itemAndLevelCount(folder.children.length, levelCount),
-                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                FixedLine(
+                  style: theme.textTheme.titleMedium!,
+                  child: SlideOverflow(child: slidingText(folder.name, style: theme.textTheme.titleMedium)),
+                ),
+                FixedLine(
+                  style: theme.textTheme.bodySmall!,
+                  child: Text(
+                    l10n.itemAndLevelCount(folder.children.length, levelCount),
+                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                  ),
                 ),
               ],
             ),
@@ -1345,24 +1344,19 @@ class _PackDownloadButton extends StatelessWidget {
 
   Widget _progress(BuildContext context, PackDownload download) {
     final theme = Theme.of(context);
-    final job = download.currentLevelId == null ? null : AppScope.of(context).installs.jobFor(download.currentLevelId!);
+    // Count only this button's levels (for a folder button, those inside it).
+    final ids = download.levelsFor(scope) ?? const <int>[];
 
-    return ListenableBuilder(
+    return PackProgress(
       key: const ValueKey('progress'),
-      listenable: Listenable.merge([download, ?job]),
-      builder: (context, _) {
-        // Count only this button's levels (for a folder button, those inside it).
-        final ids = download.levelsFor(scope) ?? const <int>[];
-        final total = max(1, ids.length);
+      download: download,
+      levels: ids,
+      builder: (context, value, running) {
         final finished = ids.where(download.finishedIds.contains).length;
         final failedCount = ids.where(download.failedIds.contains).length;
-        final isCurrent = ids.contains(download.currentLevelId);
-
-        // Include the current level's progress so the bar doesn't jump in steps.
-        final current = isCurrent ? (job?.fraction ?? 0) : 0.0;
-        final value = ((finished + current) / total).clamp(0.0, 1.0);
         final failed = failedCount > 0 ? l10n.failedCountSuffix(failedCount) : '';
-        final state = isCurrent ? job?.shortText ?? l10n.preparing : l10n.waiting;
+        final state =
+            running.firstOrNull?.shortText ?? (ids.any(download.runningIds.contains) ? l10n.preparing : l10n.waiting);
 
         return Row(
           children: [

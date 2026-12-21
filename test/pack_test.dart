@@ -148,8 +148,8 @@ void main() {
       <int>{}, // start
       {1}, // expand AWC 2023
       {1, 12}, // also expand the subfolder to download level 4
-      <int>{}, // subfolder and AWC 2023 done, both collapse
-      {2}, // AWC 2024
+      {1, 12, 2}, // three at a time, so AWC 2024 starts too
+      {2}, // subfolder and AWC 2023 done, both collapse
       <int>{},
     ]);
   });

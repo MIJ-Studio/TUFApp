@@ -5,6 +5,7 @@ import '../../core/l10n.dart';
 import 'common.dart';
 import 'motion.dart';
 import 'smooth_scroll.dart';
+import 'pack_progress.dart';
 
 /// App bar button for work in the background (downloads, pack downloads, changes to the whole library). It shows the
 /// overall progress; clicking it lists what is running, waiting, finished and failed.
@@ -69,13 +70,9 @@ class ActivityButton extends StatelessWidget {
     );
   }
 
-  /// Levels of a pack start one after another, so the ones still to come aren't among the running downloads yet.
-  static int _waitingInPack(PackDownload? download) {
-    if (download == null) return 0;
-    final current = download.currentLevelId;
-    final running = current != null && !download.finishedIds.contains(current) ? 1 : 0;
-    return download.total - download.finishedIds.length - running;
-  }
+  /// Levels of a pack start a few at a time, so the ones still to come aren't among the running downloads yet.
+  static int _waitingInPack(PackDownload? download) =>
+      download == null ? 0 : download.total - download.finishedIds.length - download.runningIds.length;
 }
 
 /// A download arrow inside a ring that fills up with the overall progress.
@@ -117,10 +114,8 @@ class _ProgressRing extends StatelessWidget {
   }
 }
 
-double _packProgress(AppController app, PackDownload download) {
-  final current = download.currentLevelId;
-  return download.progress(current == null ? 0 : app.installs.jobFor(current)?.fraction ?? 0);
-}
+double _packProgress(AppController app, PackDownload download) =>
+    download.progress((id) => app.installs.jobFor(id)?.fraction ?? 0);
 
 class _ActivityPanel extends StatefulWidget {
   const _ActivityPanel();
@@ -337,16 +332,15 @@ class _PackRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final job = download.currentLevelId == null ? null : app.installs.jobFor(download.currentLevelId!);
-    return ListenableBuilder(
-      listenable: Listenable.merge([download, ?job]),
-      builder: (context, _) {
+    return PackProgress(
+      download: download,
+      builder: (context, value, _) {
         final failed = download.failed > 0 ? l10n.failedCountSuffix(download.failed) : '';
         return _ActivityRow(
           leading: const Icon(Icons.inventory_2_outlined),
           title: download.label,
           detail: download.cancelled ? l10n.stopping : '${download.finishedIds.length}/${download.total}$failed',
-          progress: _packProgress(app, download),
+          progress: value,
           action: IconButton(
             tooltip: l10n.stop,
             visualDensity: VisualDensity.compact,

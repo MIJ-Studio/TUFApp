@@ -48,16 +48,21 @@ class PackDownload extends ChangeNotifier {
   final Set<int> finishedIds = {};
   final Set<int> failedIds = {};
 
-  int? currentLevelId;
+  /// Levels being downloaded right now.
+  final Set<int> runningIds = {};
 
   int get total => items.length;
   double get fraction => total == 0 ? 1 : (done + failed) / total;
 
-  /// Overall progress, including the current level's progress ([current], 0–1) so the bar doesn't jump in steps.
-  double progress(double current) {
-    if (total == 0) return 1;
-    final running = currentLevelId != null && !finishedIds.contains(currentLevelId) ? current : 0.0;
-    return ((finishedIds.length + running) / total).clamp(0.0, 1.0);
+  /// Progress (0-1) of all levels, or of some [levels]. Counts how far the running ones are ([fractionOf], 0-1), so
+  /// the bar doesn't jump in steps.
+  double progress(double Function(int levelId) fractionOf, {List<int>? levels}) {
+    final count = levels?.length ?? total;
+    if (count == 0) return 1;
+    bool counts(int id) => levels == null || levels.contains(id);
+    final finished = finishedIds.where(counts).length;
+    final running = runningIds.where(counts).fold(0.0, (sum, id) => sum + fractionOf(id));
+    return ((finished + running) / count).clamp(0.0, 1.0);
   }
 
   /// Levels handled by the [scope] button, or null if it isn't part of this job.
@@ -73,11 +78,12 @@ class PackDownload extends ChangeNotifier {
   }
 
   void _start(int levelId) {
-    currentLevelId = levelId;
+    runningIds.add(levelId);
     notifyListeners();
   }
 
   void _advance(int levelId, {required bool ok}) {
+    runningIds.remove(levelId);
     finishedIds.add(levelId);
     // Levels interrupted by Stop are not counted as failures.
     if (ok) {
@@ -91,7 +97,6 @@ class PackDownload extends ChangeNotifier {
 
   void _finish() {
     finished = true;
-    currentLevelId = null;
     notifyListeners();
   }
 }
@@ -130,7 +135,7 @@ class PacksController extends ChangeNotifier {
   int _requestId = 0;
   Timer? _searchTimer;
 
-  bool get hasMore => packs.length < total;
+  bool hasMore = false;
 
   /// Loads once, the first time the page is shown.
   void ensureLoaded() {
@@ -170,12 +175,14 @@ class PacksController extends ChangeNotifier {
       if (id != _requestId) return;
       packs = result.packs;
       total = result.total;
+      hasMore = packs.length < total;
     } on Object catch (e) {
       // Unexpected errors too, so the list never stays loading forever.
       if (id != _requestId) return;
-      error = _messageOf(e);
+      error = TufApiException.messageOf(e);
       packs = const [];
       total = 0;
+      hasMore = false;
     }
     isSearching = false;
     hasSearched = true;
@@ -198,10 +205,13 @@ class PacksController extends ChangeNotifier {
       );
       if (id != _requestId) return;
       final known = {for (final pack in packs) pack.id};
-      packs = [...packs, ...result.packs.where((pack) => !known.contains(pack.id))];
+      final added = result.packs.where((pack) => known.add(pack.id)).toList();
+      packs = [...packs, ...added];
       total = result.total;
+      // A page with nothing new would be asked for over and over.
+      hasMore = added.isNotEmpty && packs.length < total;
     } on Object catch (e) {
-      if (id == _requestId) loadMoreError = _messageOf(e);
+      if (id == _requestId) loadMoreError = TufApiException.messageOf(e);
     } finally {
       if (id == _requestId) {
         isLoadingMore = false;
@@ -209,8 +219,6 @@ class PacksController extends ChangeNotifier {
       }
     }
   }
-
-  static String _messageOf(Object error) => error is TufApiException ? error.message : '$error';
 
   /// Retries a failed next page ("Retry" at the bottom of the list).
   Future<void> retryLoadMore() {
@@ -251,7 +259,7 @@ class PacksController extends ChangeNotifier {
       _showDetail(result);
     } on Object catch (e) {
       if (id != _detailRequestId) return;
-      detailError = _messageOf(e);
+      detailError = TufApiException.messageOf(e);
     }
     isLoadingDetail = false;
     notifyListeners();
@@ -299,7 +307,7 @@ class PacksController extends ChangeNotifier {
   Future<LevelPackDetail?> detailFor(String id) => _detailRequests[id] ??= () async {
     try {
       return await _fetchDetail(id);
-    } on TufApiException {
+    } on Object {
       _detailRequests.remove(id);
       return null;
     }
@@ -467,7 +475,7 @@ class PacksController extends ChangeNotifier {
   /// Only one pack download runs at a time.
   bool get isDownloading => download != null;
 
-  /// Downloads in order. The pressed button ([scope]) shows progress and turns back into a button when done.
+  /// Downloads in order, a few at a time. The pressed button ([scope]) shows progress and turns back into a button when done.
   Future<void> startDownload(Object scope, String label, List<PackDownloadItem> items) async {
     if (items.isEmpty || isDownloading) return;
 
@@ -493,10 +501,9 @@ class PacksController extends ChangeNotifier {
     // Mark the pack folder with the pack's icon so it is recognizable in the library.
     if (openedPack case final pack?) await _tagPackFolder(pack);
 
-    for (final item in items) {
-      if (job.cancelled) break;
+    Future<void> install(PackDownloadItem item) async {
       final folders = ancestors[item.level.id] ?? const <int>[];
-      // Expand the folders containing the level being downloaded.
+      // Expand the folders containing the levels being downloaded.
       if (!expanded.containsAll(folders)) {
         expanded.addAll(folders);
         notifyListeners();
@@ -514,6 +521,16 @@ class PacksController extends ChangeNotifier {
         notifyListeners();
       }
     }
+
+    // As many as [InstallCenter] runs at once; starting more would only fill its waiting line.
+    final left = items.iterator;
+    Future<void> work() async {
+      while (!job.cancelled && left.moveNext()) {
+        await install(left.current);
+      }
+    }
+
+    await Future.wait([for (var i = 0; i < InstallCenter.maxParallel; i++) work()]);
     job._finish();
 
     final failed = job.failed > 0 ? l10n.failedSuffix(job.failed) : '';
