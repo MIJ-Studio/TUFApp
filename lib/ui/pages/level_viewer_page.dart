@@ -25,6 +25,8 @@ import '../widgets/pass_row.dart';
 import '../widgets/slide_overflow.dart';
 import '../widgets/smooth_scroll.dart';
 import '../app_shortcuts.dart';
+import '../widgets/profile_avatar.dart';
+import '../widgets/page_layout.dart';
 
 /// Level details: card, pass summary, video and leaderboard.
 /// Opens on top when a level card is tapped in a list or pack.
@@ -41,8 +43,6 @@ class LevelViewerPage extends StatefulWidget {
 }
 
 class _LevelViewerPageState extends State<LevelViewerPage> {
-  static const _maxWidth = pageMaxWidth;
-
   final _scroll = SmoothScrollController();
 
   late Level _level = widget.level;
@@ -89,7 +89,7 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
       // Unexpected errors too, so the leaderboard never stays loading forever.
       if (!mounted) return;
       setState(() {
-        _error = e is TufApiException ? e.message : '$e';
+        _error = TufApiException.messageOf(e);
         _loading = false;
       });
     }
@@ -107,18 +107,6 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
       // The card already has what it needs.
     }
   }
-
-  Widget _section(Widget child) => SliverToBoxAdapter(
-    child: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: _maxWidth),
-        child: SizedBox(
-          width: double.infinity,
-          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: child),
-        ),
-      ),
-    ),
-  );
 
   /// Descriptions and histories, for levels that have them.
   static List<Widget> _notes(LevelDetail? detail) => [
@@ -151,22 +139,24 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
             controller: _scroll,
             scrollBehavior: behavior,
             slivers: [
-              _section(
-                Padding(
+              PageSection(
+                child: Padding(
                   padding: const EdgeInsets.only(top: 16),
                   child: LevelCard(level: _level, compact: false, openable: false),
                 ),
               ),
-              _section(
-                Padding(
+              PageSection(
+                child: Padding(
                   padding: const EdgeInsets.only(top: 16),
                   child: _Overview(level: _level, summary: summary),
                 ),
               ),
               for (final note in _notes(_detail))
-                _section(Padding(padding: const EdgeInsets.only(top: 16), child: note)),
-              _section(
-                Padding(
+                PageSection(
+                  child: Padding(padding: const EdgeInsets.only(top: 16), child: note),
+                ),
+              PageSection(
+                child: Padding(
                   padding: const EdgeInsets.only(top: 24, bottom: 12),
                   child: Row(
                     children: [
@@ -188,19 +178,15 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
                 ),
               ),
               if (summary != null)
-                SliverList.builder(
-                  itemCount: summary.leaderboard.length,
-                  itemBuilder: (context, index) => Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: _maxWidth),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-                        child: _PassRow(level: _level, rank: index + 1, pass: summary.leaderboard[index]),
-                      ),
-                    ),
-                  ),
+                PageRows(
+                  count: summary.leaderboard.length,
+                  extentOf: (_) => PassRow.height,
+                  itemBuilder: (context, index) =>
+                      _PassRow(level: _level, rank: index + 1, pass: summary.leaderboard[index]),
                 ),
-              _section(_Footer(loading: _loading, error: _error, summary: summary, onRetry: _load)),
+              PageSection(
+                child: _Footer(loading: _loading, error: _error, summary: summary, onRetry: _load),
+              ),
             ],
           ),
         ),
@@ -529,9 +515,7 @@ class _PassRow extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(8),
           onTap: openPlayer,
-          child: Center(
-            child: _PlayerAvatar(url: pass.playerAvatar, fallback: pass.playerAvatarFallback, size: 48),
-          ),
+          child: Center(child: ProfileAvatar(avatar: pass.avatar, size: 48)),
         ),
       ),
       top: feeling == null || feeling.isEmpty ? null : l10n.feeling(feeling),
@@ -553,29 +537,6 @@ class _PassRow extends StatelessWidget {
       ),
       showJudgements: true,
       rank: rank,
-    );
-  }
-}
-
-class _PlayerAvatar extends StatelessWidget {
-  const _PlayerAvatar({required this.url, required this.size, this.fallback});
-
-  final String? url;
-  final String? fallback;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return ClipOval(
-      child: Container(
-        width: size,
-        height: size,
-        color: colors.surfaceContainerHighest,
-        child: url == null
-            ? Icon(Icons.person, size: size * 0.7, color: colors.onSurfaceVariant)
-            : NetworkIcon(url, size: size, fallback: fallback),
-      ),
     );
   }
 }

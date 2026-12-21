@@ -88,6 +88,9 @@ class PassRow extends StatelessWidget {
   static const gap = 4.0;
   static const bottomLine = 20.0;
 
+  /// Height of a whole row, the same as a level card.
+  static final height = LevelCard.heightOf(compact: false);
+
   /// Widths of the number columns on the right,
   /// sized for the longest values (score "67,016.00" with its chip, "100.00%", "1.35x") so the gaps look even.
   static const scoreWidth = 108.0;

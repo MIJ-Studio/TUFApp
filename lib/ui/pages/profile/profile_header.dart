@@ -12,6 +12,7 @@ import '../../widgets/motion.dart';
 import '../../widgets/slide_overflow.dart';
 import '../../widgets/smooth_scroll.dart';
 import 'profile_section.dart';
+import '../../widgets/profile_avatar.dart';
 
 /// Top card of player and creator pages, a larger version of the person card on the passes page:
 /// avatar, name and account, icon slots (top difficulties / curation types), rank, three stats and "All stats".
@@ -265,43 +266,6 @@ class _RankChip extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Round avatar. Falls back to the Discord picture if the TUF upload fails, then to a person icon.
-class ProfileAvatar extends StatelessWidget {
-  const ProfileAvatar({super.key, required this.avatar, required this.size});
-
-  final AvatarUrls avatar;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final url = avatar.primary ?? avatar.fallback;
-    final placeholder = Icon(Icons.person, size: size * 0.6, color: colors.onSurfaceVariant);
-    return Container(
-      width: size,
-      height: size,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(shape: BoxShape.circle, color: colors.surfaceContainerHighest),
-      child: url == null
-          ? placeholder
-          : Image(
-              image: DiskCachedImage(url, maxWidth: (size * 2).ceil()),
-              fit: BoxFit.cover,
-              filterQuality: FilterQuality.medium,
-              gaplessPlayback: true,
-              errorBuilder: (context, error, stack) => switch (avatar.fallback) {
-                final fallback? when fallback != url => Image(
-                  image: DiskCachedImage(fallback, maxWidth: (size * 2).ceil()),
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stack) => placeholder,
-                ),
-                _ => placeholder,
-              },
-            ),
     );
   }
 }

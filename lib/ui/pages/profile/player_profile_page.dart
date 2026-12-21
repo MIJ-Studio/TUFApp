@@ -31,19 +31,12 @@ class PlayerProfilePage extends StatelessWidget {
       final passes = list as PlayerPassList;
       final entry = passes.items[index];
       final id = entry.pass.id;
-      // When sorted by score, draw a line below the last pass that counts toward the ranked score.
-      final cutoff =
-          passes.sort == PlayerPassSort.score &&
-          passes.descending &&
-          passes.query.isEmpty &&
-          passes.total > player.topScores.length &&
-          id == _lowestTopScore(player);
       final card = ProfileScoreCard(
         entry: entry,
         impact: player.topScores[id],
         potentialImpact: player.potentialTopScores[id],
       );
-      return cutoff
+      return _endsRankedScore(player, passes, index)
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -53,6 +46,8 @@ class PlayerProfilePage extends StatelessWidget {
             )
           : card;
     },
+    extraItemHeight: (player, list, index) =>
+        _endsRankedScore(player, list as PlayerPassList, index) ? RankedCutoffNote.height : 0,
     builder: (context, player) {
       final app = AppScope.of(context);
       final catalog = app.levels.catalog;
@@ -129,6 +124,15 @@ class PlayerProfilePage extends StatelessWidget {
       ];
     },
   );
+
+  /// Whether a line goes below this pass: sorted by score, it is the last one that counts toward the ranked score.
+  static bool _endsRankedScore(PlayerProfileDetail player, PlayerPassList passes, int index) =>
+      player.topScores.containsKey(passes.items[index].pass.id) &&
+      passes.sort == PlayerPassSort.score &&
+      passes.descending &&
+      passes.query.isEmpty &&
+      passes.total > player.topScores.length &&
+      passes.items[index].pass.id == _lowestTopScore(player);
 
   /// The smallest contribution among passes counted in the ranked score.
   static int? _lowestTopScore(PlayerProfileDetail player) {

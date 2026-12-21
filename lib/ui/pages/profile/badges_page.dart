@@ -15,6 +15,7 @@ import '../../widgets/labels.dart';
 import '../../widgets/smooth_scroll.dart';
 import '../browse_page.dart';
 import 'profile_navigation.dart';
+import '../../widgets/page_layout.dart';
 
 /// Badges of a player or creator, like the website's badge page (/profile/{id}/badges): the equipped ones first,
 /// then every group with each badge's tier and progress. Read only; equipping needs the website.
@@ -50,8 +51,6 @@ enum _Status { all, earned, locked, equipped }
 enum _Tone { all, purple, plain }
 
 class _BadgesPageState extends State<BadgesPage> {
-  static const _maxWidth = pageMaxWidth;
-
   final _scroll = SmoothScrollController();
   BadgeCollection? _badges;
   String? _error;
@@ -128,15 +127,10 @@ class _BadgesPageState extends State<BadgesPage> {
     ];
   }
 
-  Widget _section(Widget child, {double top = 16}) => SliverToBoxAdapter(
-    child: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: _maxWidth),
-        child: SizedBox(
-          width: double.infinity,
-          child: Padding(padding: EdgeInsets.fromLTRB(24, top, 24, 0), child: child),
-        ),
-      ),
+  Widget _section(Widget child, {double top = 16}) => PageSection(
+    child: Padding(
+      padding: EdgeInsets.only(top: top),
+      child: child,
     ),
   );
 

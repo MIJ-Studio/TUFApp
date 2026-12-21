@@ -14,6 +14,7 @@ import 'browse_page.dart';
 import 'profile/creator_profile_page.dart';
 import 'profile/profile_header.dart';
 import 'profile/profile_navigation.dart';
+import '../widgets/profile_avatar.dart';
 
 /// Creators page: people who make levels (the website's /creators).
 class CreatorsPage extends StatelessWidget {
@@ -39,6 +40,7 @@ class CreatorsPage extends StatelessWidget {
         ),
         countText: (total) => l10n.creatorCount(total),
         itemKey: (creator) => creator.id,
+        itemHeight: CreatorRow.heightOf(context),
         itemBuilder: (context, creator, index) => CreatorRow(creator: creator, sort: creators.sort),
         emptyTitle: l10n.noCreatorsFound,
         endText: l10n.allCreatorsLoaded,
@@ -54,8 +56,6 @@ class _Toolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final filterCount = creators.activeFilterCount;
-    const filterIcon = Icon(Icons.tune);
     return Row(
       children: [
         Expanded(
@@ -82,25 +82,10 @@ class _Toolbar extends StatelessWidget {
         const SizedBox(width: 8),
         OrderButton(descending: creators.descending, onPressed: creators.toggleOrder),
         const SizedBox(width: 8),
-        Badge(
-          isLabelVisible: filterCount > 0,
-          label: Text('$filterCount'),
-          child: FadeSwitcher(
-            duration: Motion.fast,
-            child: creators.filterOpen
-                ? FilledButton.tonalIcon(
-                    key: const ValueKey('open'),
-                    onPressed: creators.toggleFilterOpen,
-                    icon: filterIcon,
-                    label: Text(l10n.filter),
-                  )
-                : OutlinedButton.icon(
-                    key: const ValueKey('closed'),
-                    onPressed: creators.toggleFilterOpen,
-                    icon: filterIcon,
-                    label: Text(l10n.filter),
-                  ),
-          ),
+        FilterButton(
+          open: creators.filterOpen,
+          count: creators.activeFilterCount,
+          onPressed: creators.toggleFilterOpen,
         ),
       ],
     );
@@ -224,6 +209,14 @@ class CreatorRow extends StatelessWidget {
   static List<CreatorSort> secondaryFor(CreatorSort sort) =>
       [CreatorSort.totalChartClears, CreatorSort.totalChartLikes].where((key) => key != primaryFor(sort)).toList();
 
+  static const _padding = 10.0;
+
+  /// Height of a whole row.
+  static double heightOf(BuildContext context) => LabeledValue.heightOf(context) + _padding * 2;
+
+  Widget _value(CreatorSort key, {bool emphasized = false}) =>
+      LabeledValue(label: key.label, value: formatNumber(creator.count(key)), emphasized: emphasized);
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -237,7 +230,7 @@ class CreatorRow extends StatelessWidget {
 
     return HoverCard(
       onTap: () => ProfileNavigation.openCreator(context, creator.id),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: _padding),
       // In narrow windows, drop the curation icons so the name column doesn't get too narrow.
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -248,6 +241,7 @@ class CreatorRow extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
@@ -282,59 +276,12 @@ class CreatorRow extends StatelessWidget {
                 ),
               ],
               const SizedBox(width: 12),
-              SizedBox(
-                width: 168,
-                child: _Stat(creator: creator, sort: primaryFor(sort), emphasized: true),
-              ),
-              for (final key in secondaryFor(sort))
-                SizedBox(
-                  width: 132,
-                  child: _Stat(creator: creator, sort: key),
-                ),
+              SizedBox(width: 168, child: _value(primaryFor(sort), emphasized: true)),
+              for (final key in secondaryFor(sort)) SizedBox(width: 132, child: _value(key)),
             ],
           );
         },
       ),
     );
-  }
-}
-
-/// A label and value (same look as the leaderboard). The emphasized one is filled like a rank chip.
-class _Stat extends StatelessWidget {
-  const _Stat({required this.creator, required this.sort, this.emphasized = false});
-
-  final CreatorListEntry creator;
-  final CreatorSort sort;
-  final bool emphasized;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
-    final content = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          sort.label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: emphasized ? theme.colorScheme.onSecondaryContainer.withValues(alpha: 0.8) : muted,
-          ),
-        ),
-        Text(
-          formatNumber(creator.count(sort)),
-          maxLines: 1,
-          softWrap: false,
-          style: emphasized
-              ? theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.onSecondaryContainer)
-              : theme.textTheme.bodyMedium,
-        ),
-      ],
-    );
-
-    if (!emphasized) return Padding(padding: const EdgeInsets.only(left: 12), child: content);
-    return ValueBox(child: content);
   }
 }

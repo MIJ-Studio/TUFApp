@@ -19,6 +19,8 @@ import '../widgets/slide_overflow.dart';
 import '../widgets/smooth_scroll.dart';
 import 'level_viewer_page.dart' show sideGap, videoKey;
 import '../app_shortcuts.dart';
+import '../widgets/profile_avatar.dart';
+import '../widgets/page_layout.dart';
 
 /// Pass details: level, player, score and judgements, video.
 /// Opens when a row of a level's leaderboard is tapped.
@@ -43,8 +45,6 @@ class PassViewerPage extends StatefulWidget {
 }
 
 class _PassViewerPageState extends State<PassViewerPage> {
-  static const _maxWidth = pageMaxWidth;
-
   final _scroll = SmoothScrollController();
   PlayerProfile? _player;
   late PassDetail? _detail = widget.detail;
@@ -95,18 +95,6 @@ class _PassViewerPageState extends State<PassViewerPage> {
     }
   }
 
-  Widget _section(Widget child) => SliverToBoxAdapter(
-    child: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: _maxWidth),
-        child: SizedBox(
-          width: double.infinity,
-          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: child),
-        ),
-      ),
-    ),
-  );
-
   @override
   Widget build(BuildContext context) {
     final pass = widget.pass;
@@ -131,15 +119,15 @@ class _PassViewerPageState extends State<PassViewerPage> {
             controller: _scroll,
             scrollBehavior: behavior,
             slivers: [
-              _section(
-                Padding(
+              PageSection(
+                child: Padding(
                   padding: const EdgeInsets.only(top: 16),
                   // Tapping opens the level details.
                   child: LevelCard(level: widget.level, compact: false),
                 ),
               ),
-              _section(
-                Padding(
+              PageSection(
+                child: Padding(
                   padding: const EdgeInsets.only(top: 16),
                   // Pass on the left, player at the top right with the video below.
                   // The video fills the right column and the pass column on the left stretches to its height.
@@ -172,8 +160,8 @@ class _PassViewerPageState extends State<PassViewerPage> {
                 (Icons.notes, l10n.passComment, full.details),
               ])
                 if (text != null)
-                  _section(
-                    Padding(
+                  PageSection(
+                    child: Padding(
                       padding: const EdgeInsets.only(top: 16),
                       child: NoteCard(icon: icon, title: title, text: text),
                     ),
@@ -213,9 +201,11 @@ class _PlayerCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              _Avatar(
-                url: player?.avatar ?? pass.playerAvatar,
-                fallback: player?.avatarFallback ?? pass.playerAvatarFallback,
+              ProfileAvatar(
+                avatar: AvatarUrls(
+                  primary: player?.avatar ?? pass.playerAvatar,
+                  fallback: player?.avatarFallback ?? pass.playerAvatarFallback,
+                ),
                 size: 56,
               ),
               const SizedBox(width: 16),
@@ -544,29 +534,6 @@ class _PassVideoState extends State<_PassVideo> {
                   ),
                 ),
               ),
-      ),
-    );
-  }
-}
-
-class _Avatar extends StatelessWidget {
-  const _Avatar({required this.url, required this.size, this.fallback});
-
-  final String? url;
-  final String? fallback;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return ClipOval(
-      child: Container(
-        width: size,
-        height: size,
-        color: colors.surfaceContainerHighest,
-        child: url == null
-            ? Icon(Icons.person, size: size * 0.7, color: colors.onSurfaceVariant)
-            : NetworkIcon(url, size: size, fallback: fallback),
       ),
     );
   }

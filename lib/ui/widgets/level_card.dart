@@ -53,11 +53,17 @@ class LevelCard extends StatelessWidget {
   /// Inner card height. Every card keeps the same size regardless of content.
   static const contentHeight = 72.0;
   static const compactContentHeight = 40.0;
+  static const _padding = 12.0;
+  static const _compactPadding = 6.0;
+
+  /// Height of a whole card.
+  static double heightOf({required bool compact}) =>
+      compact ? compactContentHeight + _compactPadding * 2 : contentHeight + _padding * 2;
 
   @override
   Widget build(BuildContext context) => HoverCard(
     onTap: openable ? () => LevelViewerPage.open(context, level) : null,
-    padding: compact ? const EdgeInsets.symmetric(horizontal: 12, vertical: 6) : const EdgeInsets.all(12),
+    padding: EdgeInsets.symmetric(horizontal: 12, vertical: compact ? _compactPadding : _padding),
     background: switch (level.videoLink) {
       final link? => (context, hovered) => VideoBackdrop(videoLink: link, hovered: hovered),
       null => null,

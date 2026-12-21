@@ -17,6 +17,7 @@ import 'bio_canvas.dart';
 import 'profile_header.dart';
 import 'profile_navigation.dart';
 import 'profile_section.dart';
+import '../../widgets/profile_avatar.dart';
 
 /// App card holding module content, filling the width even when the content is short.
 Widget _card(Widget child) => SizedBox(
@@ -437,7 +438,7 @@ class _RankHistoryModuleState extends State<RankHistoryModule> {
       if (mounted && request == _request) setState(() => _points = points);
     } on Object catch (e) {
       // Unexpected errors too, so the chart never stays loading forever.
-      if (mounted && request == _request) setState(() => _error = e is TufApiException ? e.message : '$e');
+      if (mounted && request == _request) setState(() => _error = TufApiException.messageOf(e));
     }
   }
 
@@ -586,11 +587,13 @@ class RankedCutoffNote extends StatelessWidget {
   /// Score of that last pass; a pass must score higher to count.
   final double score;
 
+  static const height = 36.0;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+    return SizedBox(
+      height: height,
       child: Row(
         children: [
           const Expanded(child: Divider()),

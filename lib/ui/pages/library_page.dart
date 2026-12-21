@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import '../../app/controllers.dart';
@@ -12,23 +13,11 @@ import '../widgets/context_menu.dart';
 import '../widgets/hover_tip.dart';
 import '../widgets/labels.dart';
 import '../widgets/motion.dart';
+import '../widgets/page_layout.dart';
 import '../widgets/slide_overflow.dart';
 import '../widgets/smooth_scroll.dart';
 import '../app_shortcuts.dart';
 import 'profile/profile_navigation.dart';
-
-/// Content always fills the width inside the centered max width.
-Widget _constrain(Widget child) => Center(
-  child: ConstrainedBox(
-    constraints: const BoxConstraints(maxWidth: pageMaxWidth),
-    child: SizedBox(
-      width: double.infinity,
-      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: child),
-    ),
-  ),
-);
-
-Widget _section(Widget child) => SliverToBoxAdapter(child: _constrain(child));
 
 /// Manages downloaded levels by folder, like Windows Explorer.
 ///
@@ -76,38 +65,38 @@ class _LibraryPageState extends State<LibraryPage> {
     super.dispose();
   }
 
-  /// Usual row heights including the gap below, to find a row that isn't built yet.
-  static const _folderRowHeight = 82.0;
-  static const _levelRowHeight = 94.0;
-
-  /// Usual height of everything above the first row.
-  static const _aboveRows = 180.0;
+  final _list = GlobalKey();
 
   /// Shows the entry [LibraryController.reveal] asked for. Only rows near the visible part exist, so the position is
-  /// worked out from the usual row heights.
+  /// worked out from the row heights.
   void _scrollToRevealed() {
     final library = _library!;
     if (library.pendingReveal == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final path = library.pendingReveal;
       library.pendingReveal = null;
-      if (!mounted || path == null || !_scroll.hasClients) return;
+      final list = _list.currentContext?.findRenderObject();
+      if (!mounted || path == null || !_scroll.hasClients || list is! RenderSliver) return;
       final entries = library.entries;
       final index = entries.indexWhere((entry) => entry.relativePath == path);
       if (index < 0) return;
+      double height(LibraryEntry entry) => _EntryCard.heightOf(context, entry);
       final top = entries
           .take(index)
-          .fold(_aboveRows, (sum, entry) => sum + (entry is LevelEntry ? _levelRowHeight : _folderRowHeight));
+          .fold(list.constraints.precedingScrollExtent, (sum, entry) => sum + height(entry) + PageRows.gap);
       final position = _scroll.position;
       final bottom = position.pixels + position.viewportDimension;
-      if (top >= position.pixels && top + _levelRowHeight <= bottom) return;
+      if (top >= position.pixels && top + height(entries[index]) <= bottom) return;
       _scroll.jumpTo((top - position.viewportDimension / 3).clamp(0.0, position.maxScrollExtent));
     });
     WidgetsBinding.instance.scheduleFrame();
   }
 
   KeyEventResult _onKey(LibraryController library, KeyEvent event) {
-    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    // Holding an arrow key keeps moving; the rest act once per press.
+    final arrow = event.logicalKey == LogicalKeyboardKey.arrowUp || event.logicalKey == LogicalKeyboardKey.arrowDown;
+    if (event is KeyRepeatEvent && !arrow) return KeyEventResult.ignored;
     final selected = library.selectedEntries;
     final control = HardwareKeyboard.instance.isControlPressed;
 
@@ -224,14 +213,14 @@ class _LibraryPageState extends State<LibraryPage> {
                         controller: _scroll,
                         scrollBehavior: behavior,
                         slivers: [
-                          _section(
-                            Padding(
+                          PageSection(
+                            child: Padding(
                               padding: const EdgeInsets.only(top: 24),
                               child: _Header(library: library),
                             ),
                           ),
-                          _section(
-                            Reveal(
+                          PageSection(
+                            child: Reveal(
                               visible: library.updateCount > 0,
                               child: Padding(
                                 padding: const EdgeInsets.only(top: 16),
@@ -239,15 +228,15 @@ class _LibraryPageState extends State<LibraryPage> {
                               ),
                             ),
                           ),
-                          _section(
-                            Padding(
+                          PageSection(
+                            child: Padding(
                               padding: const EdgeInsets.only(top: 16),
                               child: _Toolbar(library: library),
                             ),
                           ),
-                          _section(const SizedBox(height: 12)),
-                          _section(
-                            Reveal(
+                          PageSection(child: const SizedBox(height: 12)),
+                          PageSection(
+                            child: Reveal(
                               visible: library.contents?.isEmpty ?? false,
                               child: _EmptyFolder(
                                 atRoot: library.currentPath.isEmpty,
@@ -256,31 +245,28 @@ class _LibraryPageState extends State<LibraryPage> {
                               ),
                             ),
                           ),
-                          SliverList.builder(
-                            itemCount: entries.length,
+                          PageRows(
+                            key: _list,
+                            count: entries.length,
+                            extentOf: (index) => _EntryCard.heightOf(context, entries[index]),
                             itemBuilder: (context, index) {
                               final entry = entries[index];
-                              return _constrain(
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 8),
-                                  child: Appear(
-                                    key: ValueKey(entry.relativePath),
-                                    animate: !_shownPaths.contains(entry.relativePath),
-                                    delay: firstShow ? Duration(milliseconds: 30 * index.clamp(0, 10)) : Duration.zero,
-                                    child: _EntryRow(
-                                      entry: entry,
-                                      library: library,
-                                      focus: _focus,
-                                      onOpen: () => _open(library, entry),
-                                      onBecameCursor: _reveal,
-                                    ),
-                                  ),
+                              return Appear(
+                                key: ValueKey(entry.relativePath),
+                                animate: !_shownPaths.contains(entry.relativePath),
+                                delay: firstShow ? Duration(milliseconds: 30 * index.clamp(0, 10)) : Duration.zero,
+                                child: _EntryRow(
+                                  entry: entry,
+                                  library: library,
+                                  focus: _focus,
+                                  onOpen: () => _open(library, entry),
+                                  onBecameCursor: _reveal,
                                 ),
                               );
                             },
                           ),
                           // Leave room so the floating selection bar doesn't cover the last entry.
-                          _section(const SizedBox(height: _selectionBarSpace)),
+                          PageSection(child: const SizedBox(height: _selectionBarSpace)),
                         ],
                       ),
                     ),
@@ -293,7 +279,7 @@ class _LibraryPageState extends State<LibraryPage> {
                         valueListenable: library.selectionRevision,
                         builder: (context, _, _) => _FloatingSelectionBar(
                           visible: library.selection.length > 1,
-                          child: _constrain(_SelectionBar(library: library)),
+                          child: PageWidth(child: _SelectionBar(library: library)),
                         ),
                       ),
                     ),
@@ -527,6 +513,13 @@ class _EntryCard extends StatelessWidget {
   final bool highlighted;
   final LibraryController library;
 
+  static const _padding = 12.0;
+  static const _border = 1.0;
+
+  /// Height of a whole card.
+  static double heightOf(BuildContext context, LibraryEntry entry) =>
+      (entry is LevelEntry ? _LevelContent.heightOf(context) : _FolderContent.height) + (_padding + _border) * 2;
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -539,7 +532,7 @@ class _EntryCard extends StatelessWidget {
     return AnimatedContainer(
       duration: Motion.fast,
       curve: Motion.standard,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(_padding),
       decoration: BoxDecoration(
         color: highlighted
             ? colors.secondaryContainer
@@ -548,6 +541,7 @@ class _EntryCard extends StatelessWidget {
             : colors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
+          width: _border,
           color: highlighted
               ? colors.secondary
               : selected
@@ -571,6 +565,8 @@ class _FolderContent extends StatelessWidget {
   final FolderEntry folder;
   final LibraryController library;
 
+  static const height = 48.0;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -583,7 +579,7 @@ class _FolderContent extends StatelessWidget {
           ].join('  ·  ');
 
     return SizedBox(
-      height: 48,
+      height: height,
       child: Row(
         children: [
           // Folders downloaded as a pack show the pack's icon.
@@ -629,7 +625,7 @@ class _ExternalLevelContent extends StatelessWidget {
     final theme = Theme.of(context);
 
     return SizedBox(
-      height: 48,
+      height: _FolderContent.height,
       child: Row(
         children: [
           Icon(Icons.music_note_outlined, size: 36, color: theme.colorScheme.onSurfaceVariant),
@@ -661,6 +657,12 @@ class _LevelContent extends StatelessWidget {
 
   final LevelEntry entry;
 
+  static const _songLine = 24.0;
+  static const _artistLine = 20.0;
+
+  static double heightOf(BuildContext context) =>
+      _songLine + _artistLine + lineHeightOf(context, Theme.of(context).textTheme.bodySmall!);
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -690,11 +692,11 @@ class _LevelContent extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               SizedBox(
-                height: 24,
+                height: _songLine,
                 child: SlideOverflow(child: slidingText(item.song, style: theme.textTheme.titleMedium)),
               ),
               SizedBox(
-                height: 20,
+                height: _artistLine,
                 child: SlideOverflow(
                   child: slidingText(
                     [
@@ -706,9 +708,12 @@ class _LevelContent extends StatelessWidget {
                   ),
                 ),
               ),
-              Text(
-                l10n.sizeAndDownloadDate(formatBytes(item.sizeBytes), _formatDate(item.installedAt)),
-                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              FixedLine(
+                style: theme.textTheme.bodySmall!,
+                child: Text(
+                  l10n.sizeAndDownloadDate(formatBytes(item.sizeBytes), _formatDate(item.installedAt)),
+                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
               ),
             ],
           ),

@@ -99,7 +99,7 @@ abstract final class ProfileNavigation {
       // Don't wait for the opened page to close; waiting would block opening another page from inside it.
       if (context.mounted) show(context);
     } on Object catch (e) {
-      final text = '$failText: ${e is TufApiException ? e.message : e}';
+      final text = '$failText: ${TufApiException.messageOf(e)}';
       app.setStatus(text);
       messenger?.showSnackBar(SnackBar(content: Text(text)));
     } finally {

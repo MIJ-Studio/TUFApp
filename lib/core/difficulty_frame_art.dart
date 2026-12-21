@@ -49,7 +49,7 @@ class DifficultyFrameArt {
 
   /// A saved lookup older than this is checked again (in the background, the saved one is used meanwhile).
   static const _maxAge = Duration(days: 7);
-  static const _headers = {'User-Agent': 'TUFApp/0.2'};
+  static const _headers = {'User-Agent': 'TUFApp/1.0'};
 
   final http.Client _client;
   final Directory? _directory;

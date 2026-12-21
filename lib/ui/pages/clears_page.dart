@@ -13,8 +13,8 @@ import '../widgets/motion.dart';
 import '../widgets/pass_row.dart';
 import '../widgets/slide_overflow.dart';
 import 'browse_page.dart';
-import 'profile/profile_header.dart';
 import 'profile/profile_navigation.dart';
+import '../widgets/profile_avatar.dart';
 
 /// Passes page: every pass on TUF (the website's pass list).
 class ClearsPage extends StatelessWidget {
@@ -44,6 +44,7 @@ class ClearsPage extends StatelessWidget {
                 ),
           countText: (total) => l10n.passCount(total),
           itemKey: (entry) => entry.pass.id,
+          itemHeight: PassRow.height,
           itemBuilder: (context, entry, index) => ClearRow(entry: entry),
           emptyTitle: l10n.noPassesFound,
           endText: l10n.allPassesLoaded,
@@ -60,8 +61,6 @@ class _Toolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final filterCount = clears.activeFilterCount;
-    const filterIcon = Icon(Icons.tune);
     return Row(
       children: [
         Expanded(
@@ -86,26 +85,7 @@ class _Toolbar extends StatelessWidget {
           onPressed: clears.sort == ClearSort.random ? null : clears.toggleOrder,
         ),
         const SizedBox(width: 8),
-        Badge(
-          isLabelVisible: filterCount > 0,
-          label: Text('$filterCount'),
-          child: FadeSwitcher(
-            duration: Motion.fast,
-            child: clears.filterOpen
-                ? FilledButton.tonalIcon(
-                    key: const ValueKey('open'),
-                    onPressed: clears.toggleFilterOpen,
-                    icon: filterIcon,
-                    label: Text(l10n.filter),
-                  )
-                : OutlinedButton.icon(
-                    key: const ValueKey('closed'),
-                    onPressed: clears.toggleFilterOpen,
-                    icon: filterIcon,
-                    label: Text(l10n.filter),
-                  ),
-          ),
-        ),
+        FilterButton(open: clears.filterOpen, count: clears.activeFilterCount, onPressed: clears.toggleFilterOpen),
       ],
     );
   }
@@ -296,10 +276,7 @@ class _Player extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  ProfileAvatar(
-                    avatar: AvatarUrls(primary: pass.playerAvatar, fallback: pass.playerAvatarFallback),
-                    size: 36,
-                  ),
+                  ProfileAvatar(avatar: pass.avatar, size: 36),
                   const SizedBox(width: 10),
                   // Nothing else goes under the name here, so the flag sits below it.
                   Flexible(

@@ -86,6 +86,8 @@ class LevelPass {
   final String? playerAvatar;
   final String? playerAvatarFallback;
 
+  AvatarUrls get avatar => AvatarUrls(primary: playerAvatar, fallback: playerAvatarFallback);
+
   /// Two-letter country code (e.g. "KR").
   final String? country;
 

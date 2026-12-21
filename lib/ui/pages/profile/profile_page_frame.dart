@@ -5,7 +5,9 @@ import '../../../app/paged_list.dart';
 import '../../../core/l10n.dart';
 import '../../../core/tuf_api_client.dart';
 import '../../widgets/common.dart';
+import '../../widgets/level_card.dart';
 import '../../widgets/motion.dart';
+import '../../widgets/page_layout.dart';
 import '../../widgets/smooth_scroll.dart';
 import 'profile_list_view.dart';
 import '../../app_shortcuts.dart';
@@ -22,6 +24,7 @@ class ProfilePageFrame<T> extends StatefulWidget {
     this.createList,
     this.listHeader,
     this.itemBuilder,
+    this.extraItemHeight,
     this.emptyTitle,
   });
 
@@ -37,11 +40,11 @@ class ProfilePageFrame<T> extends StatefulWidget {
   final Widget Function(BuildContext context, T data, PagedList<Object> list)? listHeader;
   final Widget Function(BuildContext context, T data, PagedList<Object> list, int index)? itemBuilder;
 
+  /// What an item adds below its card (level cards and pass rows are equally tall), 0 if null.
+  final double Function(T data, PagedList<Object> list, int index)? extraItemHeight;
+
   /// Title shown when the list is empty; "Nothing here" if null.
   final String? emptyTitle;
-
-  /// Content width (same on every page).
-  static const maxWidth = pageMaxWidth;
 
   @override
   State<ProfilePageFrame<T>> createState() => _ProfilePageFrameState<T>();
@@ -107,39 +110,33 @@ class _ProfilePageFrameState<T> extends State<ProfilePageFrame<T>> {
     list.loadMore();
   }
 
-  Widget _section(Widget child) => SliverToBoxAdapter(child: _centered(child));
-
-  Widget _centered(Widget child) => Center(
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: ProfilePageFrame.maxWidth),
-      child: SizedBox(
-        width: double.infinity,
-        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: child),
-      ),
-    ),
-  );
-
   Widget _content(BuildContext context, ScrollBehavior behavior, T data) {
     final list = _list;
     final header = widget.listHeader;
     final item = widget.itemBuilder;
+    final extra = widget.extraItemHeight;
     return CustomScrollView(
       controller: _scroll,
       scrollBehavior: behavior,
       slivers: [
         for (final (index, child) in widget.builder(context, data).indexed)
-          _section(index == 0 ? Padding(padding: const EdgeInsets.only(top: 16), child: child) : child),
+          PageSection(
+            child: index == 0 ? Padding(padding: const EdgeInsets.only(top: 16), child: child) : child,
+          ),
         if (list != null) ...[
           if (header != null)
-            _section(Padding(padding: const EdgeInsets.only(top: 12), child: header(context, data, list))),
-          if (item != null)
-            SliverList.builder(
-              itemCount: list.items.length,
-              itemBuilder: (context, index) => _centered(
-                Padding(padding: const EdgeInsets.only(bottom: 8), child: item(context, data, list, index)),
-              ),
+            PageSection(
+              child: Padding(padding: const EdgeInsets.only(top: 12), child: header(context, data, list)),
             ),
-          _section(ProfileListFooter(list: list, emptyTitle: widget.emptyTitle ?? l10n.nothingHere)),
+          if (item != null)
+            PageRows(
+              count: list.items.length,
+              extentOf: (index) => LevelCard.heightOf(compact: false) + (extra?.call(data, list, index) ?? 0),
+              itemBuilder: (context, index) => item(context, data, list, index),
+            ),
+          PageSection(
+            child: ProfileListFooter(list: list, emptyTitle: widget.emptyTitle ?? l10n.nothingHere),
+          ),
         ],
         const SliverPadding(padding: EdgeInsets.only(bottom: 32)),
       ],

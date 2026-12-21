@@ -8,10 +8,10 @@ import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
 import 'profile_lists.dart';
 import 'profile_section.dart';
-import '../../app_shortcuts.dart';
+import '../browse_page.dart';
 
 /// Title and toolbar above a long list, shaped like the levels page toolbar (search, sort, order).
-class _ListToolbar extends StatefulWidget {
+class _ListToolbar extends StatelessWidget {
   const _ListToolbar({
     required this.title,
     required this.subtitle,
@@ -35,70 +35,20 @@ class _ListToolbar extends StatefulWidget {
   final List<Widget> extra;
 
   @override
-  State<_ListToolbar> createState() => _ListToolbarState();
-}
-
-class _ListToolbarState extends State<_ListToolbar> {
-  late final _search = TextEditingController(text: widget.query);
-
-  @override
-  void dispose() {
-    _search.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      ProfileSectionHeader(title: widget.title, subtitle: widget.subtitle),
+      ProfileSectionHeader(title: title, subtitle: subtitle),
       Row(
         children: [
           Expanded(
-            child: SearchBar(
-              controller: _search,
-              focusNode: PageCommandScope.searchFocusOf(context),
-              hintText: widget.hint,
-              leading: const Icon(Icons.search),
-              elevation: const WidgetStatePropertyAll(0),
-              padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 16)),
-              onChanged: widget.onQuery,
-              trailing: [
-                ListenableBuilder(
-                  listenable: _search,
-                  builder: (context, _) => FadeSwitcher(
-                    scale: true,
-                    duration: Motion.fast,
-                    child: _search.text.isNotEmpty
-                        ? IconButton(
-                            key: const ValueKey('clear'),
-                            tooltip: l10n.clearSearch,
-                            icon: const Icon(Icons.close),
-                            onPressed: () {
-                              _search.clear();
-                              widget.onQuery('');
-                            },
-                          )
-                        : const SizedBox.square(key: ValueKey('empty'), dimension: 40),
-                  ),
-                ),
-              ],
-            ),
+            child: BrowseSearchBar(initialText: query, hint: hint, onChanged: onQuery),
           ),
           const SizedBox(width: 12),
-          widget.sort,
+          sort,
           const SizedBox(width: 8),
-          IconButton.filledTonal(
-            tooltip: widget.ascending ? l10n.ascending : l10n.descending,
-            onPressed: widget.onToggleOrder,
-            icon: AnimatedRotation(
-              turns: widget.ascending ? 0.5 : 0,
-              duration: Motion.medium,
-              curve: Motion.curve,
-              child: const Icon(Icons.arrow_downward),
-            ),
-          ),
-          for (final widget in widget.extra) ...[const SizedBox(width: 8), widget],
+          OrderButton(descending: !ascending, onPressed: onToggleOrder),
+          for (final widget in extra) ...[const SizedBox(width: 8), widget],
         ],
       ),
       const SizedBox(height: 12),

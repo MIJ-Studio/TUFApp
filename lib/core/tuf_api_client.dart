@@ -26,6 +26,9 @@ class TufApiException implements Exception {
   final String message;
   final int? statusCode;
 
+  /// What to show the user for any [error] of a request, expected or not.
+  static String messageOf(Object error) => error is TufApiException ? error.message : '$error';
+
   @override
   String toString() => message;
 }
@@ -35,7 +38,7 @@ class TufApiClient {
   TufApiClient({http.Client? client}) : _client = client ?? http.Client();
 
   static final Uri baseUri = Uri.parse('https://api.tuforums.com/');
-  static const _headers = {'User-Agent': 'TUFApp/0.2'};
+  static const _headers = {'User-Agent': 'TUFApp/1.0'};
 
   /// Requests fail after this long without a response, so a stalled connection never leaves a page waiting forever.
   static const requestTimeout = Duration(seconds: 20);
@@ -406,7 +409,8 @@ class TufApiClient {
     }
 
     if (response.statusCode >= 400) {
-      throw TufApiException('${response.statusCode}: $path ${response.body}'.trim(), response.statusCode);
+      final reason = _reasonOf(response) ?? '';
+      throw TufApiException('${response.statusCode}: $path $reason'.trim(), response.statusCode);
     }
 
     final bytes = response.bodyBytes;
@@ -422,6 +426,18 @@ class TufApiClient {
       return result;
     } on FormatException {
       throw TufApiException(l10n.couldNotReadTheResponse(path));
+    }
+  }
+
+  /// The server's own explanation of an error, if it sent one. Never the raw body, which can be a whole web page.
+  static String? _reasonOf(http.Response response) {
+    try {
+      final json = jsonDecode(utf8.decode(response.bodyBytes));
+      if (json is! Map<String, dynamic>) return null;
+      final reason = json['error'] ?? json['message'];
+      return reason is String && reason.length <= 200 ? reason : null;
+    } on FormatException {
+      return null;
     }
   }
 

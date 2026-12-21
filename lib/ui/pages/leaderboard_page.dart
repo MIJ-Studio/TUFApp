@@ -12,6 +12,7 @@ import '../widgets/slide_overflow.dart';
 import 'browse_page.dart';
 import 'profile/profile_header.dart';
 import 'profile/profile_navigation.dart';
+import '../widgets/profile_avatar.dart';
 
 /// Leaderboard page: player rankings (the website's leaderboard).
 class LeaderboardPage extends StatelessWidget {
@@ -29,6 +30,7 @@ class LeaderboardPage extends StatelessWidget {
         toolbar: _Toolbar(leaderboard: leaderboard),
         countText: (total) => l10n.playerCount(total),
         itemKey: (player) => player.id,
+        itemHeight: LeaderboardRow.heightOf(context),
         itemBuilder: (context, player, index) => LeaderboardRow(player: player, sort: leaderboard.sort),
         emptyTitle: l10n.noPlayersFound,
         endText: l10n.allPlayersLoaded,
@@ -100,6 +102,21 @@ class LeaderboardRow extends StatelessWidget {
     return formatPoints(value);
   }
 
+  static const _padding = 10.0;
+
+  /// Height of a whole row.
+  static double heightOf(BuildContext context) => LabeledValue.heightOf(context) + _padding * 2;
+
+  Widget _value(LeaderboardSort key, {bool emphasized = false}) {
+    final difficulty = player.difficulty(key);
+    return LabeledValue(
+      label: key.label,
+      value: key.isDifficulty ? difficulty?.name ?? '-' : formatValue(key, player.value(key)),
+      icon: key.isDifficulty && difficulty != null ? NetworkIcon(difficulty.icon, size: 20) : null,
+      emphasized: emphasized,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -109,7 +126,7 @@ class LeaderboardRow extends StatelessWidget {
 
     return HoverCard(
       onTap: () => ProfileNavigation.openPlayer(context, player.id),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: _padding),
       child: Row(
         children: [
           SizedBox(
@@ -128,6 +145,7 @@ class LeaderboardRow extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
@@ -146,15 +164,8 @@ class LeaderboardRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          SizedBox(
-            width: 168,
-            child: _Stat(player: player, sort: sort, emphasized: true),
-          ),
-          for (final key in secondaryFor(sort))
-            SizedBox(
-              width: 132,
-              child: _Stat(player: player, sort: key),
-            ),
+          SizedBox(width: 168, child: _value(sort, emphasized: true)),
+          for (final key in secondaryFor(sort)) SizedBox(width: 132, child: _value(key)),
           SizedBox(
             width: 48,
             child: top == null
@@ -167,53 +178,5 @@ class LeaderboardRow extends StatelessWidget {
         ],
       ),
     );
-  }
-}
-
-/// A label and value. The sort key is emphasized like the rank chip on the passes page.
-class _Stat extends StatelessWidget {
-  const _Stat({required this.player, required this.sort, this.emphasized = false});
-
-  final LeaderboardPlayer player;
-  final LeaderboardSort sort;
-  final bool emphasized;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
-    final valueStyle = emphasized
-        ? theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.onSecondaryContainer)
-        : theme.textTheme.bodyMedium;
-    final difficulty = player.difficulty(sort);
-
-    final Widget value = sort.isDifficulty
-        ? Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (difficulty != null) ...[NetworkIcon(difficulty.icon, size: 20), const SizedBox(width: 6)],
-              Text(difficulty?.name ?? '-', style: valueStyle),
-            ],
-          )
-        : Text(LeaderboardRow.formatValue(sort, player.value(sort)), maxLines: 1, softWrap: false, style: valueStyle);
-
-    final content = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          sort.label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: emphasized ? theme.colorScheme.onSecondaryContainer.withValues(alpha: 0.8) : muted,
-          ),
-        ),
-        value,
-      ],
-    );
-
-    if (!emphasized) return Padding(padding: const EdgeInsets.only(left: 12), child: content);
-    return ValueBox(child: content);
   }
 }

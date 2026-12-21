@@ -4,21 +4,9 @@ import '../../app/paged_list.dart';
 import '../../core/l10n.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
+import '../widgets/page_layout.dart';
 import '../app_shortcuts.dart';
 import '../widgets/smooth_scroll.dart';
-
-/// Fills the width inside the centered max width (same as the levels page).
-Widget browseConstrain(Widget child) => Center(
-  child: ConstrainedBox(
-    constraints: const BoxConstraints(maxWidth: pageMaxWidth),
-    child: SizedBox(
-      width: double.infinity,
-      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: child),
-    ),
-  ),
-);
-
-Widget _section(Widget child) => SliverToBoxAdapter(child: browseConstrain(child));
 
 /// Scaffold for an infinite list page, shaped like the levels page:
 /// title, toolbar, (filters), result count, list, footer.
@@ -32,6 +20,7 @@ class BrowsePage<T> extends StatefulWidget {
     required this.countText,
     required this.itemBuilder,
     required this.itemKey,
+    required this.itemHeight,
     required this.emptyTitle,
     required this.endText,
     this.filter,
@@ -49,6 +38,9 @@ class BrowsePage<T> extends StatefulWidget {
   final String Function(int total) countText;
   final Widget Function(BuildContext context, T item, int index) itemBuilder;
   final Object Function(T item) itemKey;
+
+  /// Height of one row (all rows are equally tall).
+  final double itemHeight;
   final String emptyTitle;
   final String endText;
 
@@ -114,7 +106,9 @@ class _BrowsePageState<T> extends State<BrowsePage<T>> {
         builder: (context, _) {
           _afterBuild(list);
           final searching = list.loading && list.items.isNotEmpty;
-          final countText = list.loading && list.items.isEmpty ? '' : widget.countText(list.total);
+          final countText = list.error != null || (list.loading && list.items.isEmpty)
+              ? ''
+              : widget.countText(list.total);
 
           return SmoothScrollbar(
             controller: _scroll,
@@ -122,8 +116,8 @@ class _BrowsePageState<T> extends State<BrowsePage<T>> {
               controller: _scroll,
               scrollBehavior: behavior,
               slivers: [
-                _section(
-                  Padding(
+                PageSection(
+                  child: Padding(
                     padding: const EdgeInsets.only(top: 24),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -138,10 +132,12 @@ class _BrowsePageState<T> extends State<BrowsePage<T>> {
                     ),
                   ),
                 ),
-                _section(Padding(padding: const EdgeInsets.only(top: 16), child: widget.toolbar)),
-                if (widget.filter case final filter?) _section(filter),
-                _section(
-                  Padding(
+                PageSection(
+                  child: Padding(padding: const EdgeInsets.only(top: 16), child: widget.toolbar),
+                ),
+                if (widget.filter case final filter?) PageSection(child: filter),
+                PageSection(
+                  child: Padding(
                     padding: const EdgeInsets.only(top: 16, bottom: 8),
                     child: Row(
                       children: [
@@ -168,26 +164,24 @@ class _BrowsePageState<T> extends State<BrowsePage<T>> {
                 SliverAnimatedOpacity(
                   opacity: searching ? 0.45 : 1,
                   duration: Motion.medium,
-                  sliver: SliverList.builder(
-                    itemCount: list.items.length,
+                  sliver: PageRows(
+                    count: list.items.length,
+                    extentOf: (_) => widget.itemHeight,
                     itemBuilder: (context, index) {
                       final item = list.items[index];
                       final isNew = index >= _shownCount;
-                      return browseConstrain(
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Appear(
-                            key: ValueKey((list.generation, widget.itemKey(item))),
-                            animate: isNew,
-                            delay: Duration(milliseconds: 35 * (index - _shownCount).clamp(0, 10)),
-                            child: widget.itemBuilder(context, item, index),
-                          ),
-                        ),
+                      return Appear(
+                        key: ValueKey((list.generation, widget.itemKey(item))),
+                        animate: isNew,
+                        delay: Duration(milliseconds: 35 * (index - _shownCount).clamp(0, 10)),
+                        child: widget.itemBuilder(context, item, index),
                       );
                     },
                   ),
                 ),
-                _section(_Footer(list: list, emptyTitle: widget.emptyTitle, endText: widget.endText)),
+                PageSection(
+                  child: _Footer(list: list, emptyTitle: widget.emptyTitle, endText: widget.endText),
+                ),
               ],
             ),
           );
@@ -257,24 +251,40 @@ class _Footer extends StatelessWidget {
   }
 }
 
-/// Search box, the same as on the levels and packs pages.
+/// Search box of a list page.
 class BrowseSearchBar extends StatefulWidget {
-  const BrowseSearchBar({super.key, required this.initialText, required this.hint, required this.onChanged});
+  const BrowseSearchBar({
+    super.key,
+    this.initialText = '',
+    this.controller,
+    required this.hint,
+    required this.onChanged,
+    this.onSubmitted,
+  });
 
   final String initialText;
+
+  /// For pages that also change the text from outside.
+  final TextEditingController? controller;
   final String hint;
   final ValueChanged<String> onChanged;
+
+  /// Enter, or clearing the text: search now instead of waiting for the typing to pause.
+  final VoidCallback? onSubmitted;
 
   @override
   State<BrowseSearchBar> createState() => _BrowseSearchBarState();
 }
 
 class _BrowseSearchBarState extends State<BrowseSearchBar> {
-  late final _controller = TextEditingController(text: widget.initialText);
+  TextEditingController? _own;
+
+  TextEditingController get _controller =>
+      widget.controller ?? (_own ??= TextEditingController(text: widget.initialText));
 
   @override
   void dispose() {
-    _controller.dispose();
+    _own?.dispose();
     super.dispose();
   }
 
@@ -287,6 +297,7 @@ class _BrowseSearchBarState extends State<BrowseSearchBar> {
     elevation: const WidgetStatePropertyAll(0),
     padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 16)),
     onChanged: widget.onChanged,
+    onSubmitted: (_) => widget.onSubmitted?.call(),
     trailing: [
       ListenableBuilder(
         listenable: _controller,
@@ -301,6 +312,7 @@ class _BrowseSearchBarState extends State<BrowseSearchBar> {
                   onPressed: () {
                     _controller.clear();
                     widget.onChanged('');
+                    widget.onSubmitted?.call();
                   },
                 )
               : const SizedBox.square(key: ValueKey('empty'), dimension: 40),
@@ -328,4 +340,29 @@ class OrderButton extends StatelessWidget {
       child: const Icon(Icons.arrow_downward),
     ),
   );
+}
+
+/// Opens and closes the filter card; the badge counts the filters in use.
+class FilterButton extends StatelessWidget {
+  const FilterButton({super.key, required this.open, required this.count, required this.onPressed});
+
+  final bool open;
+  final int count;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    const icon = Icon(Icons.tune);
+    final label = Text(l10n.filter);
+    return Badge(
+      isLabelVisible: count > 0,
+      label: Text('$count'),
+      child: FadeSwitcher(
+        duration: Motion.fast,
+        child: open
+            ? FilledButton.tonalIcon(key: const ValueKey('open'), onPressed: onPressed, icon: icon, label: label)
+            : OutlinedButton.icon(key: const ValueKey('closed'), onPressed: onPressed, icon: icon, label: label),
+      ),
+    );
+  }
 }
