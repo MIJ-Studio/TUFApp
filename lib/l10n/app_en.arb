@@ -731,7 +731,6 @@
   "leaderboard": "Leaderboard",
   "creators": "Creators",
   "library": "Library",
-  "downloading": "Downloading",
   "language": "Language",
   "systemLanguage": "System ({language})",
   "@systemLanguage": {
@@ -903,7 +902,6 @@
     }
   },
   "addedManuallyNotIn": "Added manually (not in the app's list)",
-  "updateAvailable": "Update available",
   "sizeAndDownloadDate": "{size}  ·  downloaded {date}",
   "@sizeAndDownloadDate": {
     "placeholders": {
@@ -930,7 +928,6 @@
       }
     }
   },
-  "checking": "Checking...",
   "checkForUpdates": "Check for updates",
   "updateAll": "Update all ({count})",
   "@updateAll": {
@@ -1744,5 +1741,70 @@
         "type": "int"
       }
     }
-  }
+  },
+  "viewLevelInfo": "View level info",
+  "cancelDownload": "Cancel download",
+  "updateCount": "{count} {count, plural, =1{update} other{updates}}",
+  "@updateCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "checkingCount": "Checking {done}/{total}",
+  "@checkingCount": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "levelsNotChecked": " {count} {count, plural, =1{level} other{levels}} could not be checked.",
+  "@levelsNotChecked": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "levelsToUpdate": "{count} {count, plural, =1{level has} other{levels have}} an update",
+  "@levelsToUpdate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "levelsToUpdateHint": "A new file was uploaded to TUF. Updating replaces the files in the level folder.",
+  "showList": "Show list",
+  "updating": "Updating",
+  "andMoreLevels": "and {count} more",
+  "@andMoreLevels": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "upToDateAt": "Up to date (checked at {time})",
+  "@upToDateAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "showInLibrary": "Show in library",
+  "activityTitle": "Activity",
+  "showActivity": "Show activity",
+  "downloadHistory": "Download history",
+  "noActivity": "Nothing is running",
+  "cancelAll": "Cancel all",
+  "recentDownloads": "Recent",
+  "clearHistory": "Clear",
+  "updateDone": "Updated"
 }

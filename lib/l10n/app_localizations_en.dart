@@ -652,9 +652,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get library => 'Library';
 
   @override
-  String get downloading => 'Downloading';
-
-  @override
   String get language => 'Language';
 
   @override
@@ -966,9 +963,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addedManuallyNotIn => 'Added manually (not in the app\'s list)';
 
   @override
-  String get updateAvailable => 'Update available';
-
-  @override
   String sizeAndDownloadDate(Object size, Object date) {
     return '$size  ·  downloaded $date';
   }
@@ -990,9 +984,6 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'levels', one: 'level');
     return '$countString $_temp0  ·  $size';
   }
-
-  @override
-  String get checking => 'Checking...';
 
   @override
   String get checkForUpdates => 'Check for updates';
@@ -2253,4 +2244,79 @@ class AppLocalizationsEn extends AppLocalizations {
   String midspins(int count) {
     return '$count midspin';
   }
+
+  @override
+  String get viewLevelInfo => 'View level info';
+
+  @override
+  String get cancelDownload => 'Cancel download';
+
+  @override
+  String updateCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'updates', one: 'update');
+    return '$count $_temp0';
+  }
+
+  @override
+  String checkingCount(int done, int total) {
+    return 'Checking $done/$total';
+  }
+
+  @override
+  String levelsNotChecked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'levels', one: 'level');
+    return ' $count $_temp0 could not be checked.';
+  }
+
+  @override
+  String levelsToUpdate(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'levels have', one: 'level has');
+    return '$count $_temp0 an update';
+  }
+
+  @override
+  String get levelsToUpdateHint => 'A new file was uploaded to TUF. Updating replaces the files in the level folder.';
+
+  @override
+  String get showList => 'Show list';
+
+  @override
+  String get updating => 'Updating';
+
+  @override
+  String andMoreLevels(int count) {
+    return 'and $count more';
+  }
+
+  @override
+  String upToDateAt(String time) {
+    return 'Up to date (checked at $time)';
+  }
+
+  @override
+  String get showInLibrary => 'Show in library';
+
+  @override
+  String get activityTitle => 'Activity';
+
+  @override
+  String get showActivity => 'Show activity';
+
+  @override
+  String get downloadHistory => 'Download history';
+
+  @override
+  String get noActivity => 'Nothing is running';
+
+  @override
+  String get cancelAll => 'Cancel all';
+
+  @override
+  String get recentDownloads => 'Recent';
+
+  @override
+  String get clearHistory => 'Clear';
+
+  @override
+  String get updateDone => 'Updated';
 }

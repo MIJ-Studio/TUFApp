@@ -10,6 +10,7 @@ import 'pages/levels_page.dart';
 import 'pages/library_page.dart';
 import 'pages/packs_page.dart';
 import 'pages/settings_page.dart';
+import 'widgets/activity_button.dart';
 import 'widgets/motion.dart';
 
 /// App bar and tabs. All pages stay alive and are stacked, so scroll positions and input survive switching tabs.
@@ -178,40 +179,14 @@ class _AppShellState extends State<AppShell> with SingleTickerProviderStateMixin
           ),
         ),
         actions: [
-          ListenableBuilder(
-            listenable: Listenable.merge([app, app.installs]),
-            builder: (context, _) => Row(
-              children: [
-                AnimatedSize(
-                  duration: Motion.medium,
-                  curve: Motion.curve,
-                  child: FadeSwitcher(
-                    scale: true,
-                    child: app.installs.activeCount > 0
-                        ? Padding(
-                            key: const ValueKey('downloading'),
-                            padding: const EdgeInsets.only(left: 16),
-                            child: Tooltip(
-                              message: l10n.downloading,
-                              child: Badge(
-                                label: Text('${app.installs.activeCount}'),
-                                child: const Icon(Icons.downloading),
-                              ),
-                            ),
-                          )
-                        : const SizedBox.shrink(key: ValueKey('idle')),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                IconButton(
-                  tooltip: l10n.settings,
-                  onPressed: () => SettingsPage.open(context),
-                  icon: const Icon(Icons.settings_outlined),
-                ),
-                const SizedBox(width: 8),
-              ],
-            ),
+          const ActivityButton(),
+          const SizedBox(width: 8),
+          IconButton(
+            tooltip: l10n.settings,
+            onPressed: () => SettingsPage.open(context),
+            icon: const Icon(Icons.settings_outlined),
           ),
+          const SizedBox(width: 8),
         ],
       ),
       body: ListenableBuilder(

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:io';
 import 'dart:math';
 
@@ -96,7 +97,9 @@ class AppController extends ChangeNotifier {
         leaderboard.ensureLoaded();
       case AppPage.creators:
         creators.ensureLoaded();
-      case AppPage.levels || AppPage.library:
+      case AppPage.library:
+        unawaited(library.checkUpdatesOnce());
+      case AppPage.levels:
         break;
     }
     notifyListeners();
@@ -273,57 +276,178 @@ class AppController extends ChangeNotifier {
 
 // ───────────────────────── Downloads ─────────────────────────
 
-/// Progress of downloading a single level.
-class InstallJob extends ChangeNotifier {
-  InstallJob(this.levelId);
+enum InstallPhase { queued, preparing, downloading, extracting, done, failed, cancelled }
 
-  final int levelId;
+/// Downloading a single level: waiting, running or finished.
+class InstallJob extends ChangeNotifier {
+  InstallJob(this.level, {this.parentFolder, this.isUpdate = false});
+
+  final Level level;
+  final String? parentFolder;
+
+  /// Whether this replaces a level already in the library.
+  final bool isUpdate;
+
   final CancelToken cancelToken = CancelToken();
 
+  int get levelId => level.id;
+
+  InstallPhase phase = InstallPhase.queued;
+
   /// null when progress is unknown (preparing or extracting).
-  double? fraction;
+  double? fraction = 0;
+
+  int bytesReceived = 0;
+  int? totalBytes;
+
+  /// Bytes per second over about the last second, or null until it is known.
+  double? speed;
+
+  /// Why it failed.
+  String? error;
+
+  /// Size on disk once downloaded.
+  int? installedBytes;
+
+  bool get isCancelling => cancelToken.isCancelled;
 
   /// Short status for the narrow button, e.g. "42%" or "Extracting".
-  String shortText = l10n.preparing;
+  String get shortText => isCancelling
+      ? l10n.cancelling
+      : switch (phase) {
+          InstallPhase.queued => l10n.waiting,
+          InstallPhase.preparing => l10n.preparing,
+          InstallPhase.downloading => switch (fraction) {
+            final fraction? => '${(fraction * 100).round()}%',
+            null => formatBytes(bytesReceived),
+          },
+          InstallPhase.extracting => l10n.extracting,
+          InstallPhase.done => l10n.done,
+          InstallPhase.failed => error ?? '',
+          InstallPhase.cancelled => l10n.cancelled,
+        };
+
+  final _clock = Stopwatch();
+  Duration _sampledAt = Duration.zero;
+  int _sampledBytes = 0;
 
   void report(InstallProgress progress) {
     switch (progress.stage) {
       case InstallStage.fetchingInfo:
+        phase = InstallPhase.preparing;
         fraction = null;
-        shortText = l10n.preparing;
       case InstallStage.downloading:
-        final download = progress.download;
-        fraction = download?.fraction;
-        shortText = fraction != null ? '${(fraction! * 100).round()}%' : formatBytes(download?.bytesReceived ?? 0);
+        phase = InstallPhase.downloading;
+        fraction = progress.download?.fraction;
+        bytesReceived = progress.download?.bytesReceived ?? 0;
+        totalBytes = progress.download?.totalBytes;
+        _measureSpeed();
       case InstallStage.extracting:
+        phase = InstallPhase.extracting;
         fraction = null;
-        shortText = l10n.extracting;
       case InstallStage.completed:
         fraction = 1;
-        shortText = l10n.done;
     }
+    notifyListeners();
+  }
+
+  void _measureSpeed() {
+    _clock.start();
+    final passed = _clock.elapsed - _sampledAt;
+    if (passed < const Duration(seconds: 1)) return;
+    speed = (bytesReceived - _sampledBytes) * Duration.microsecondsPerSecond / passed.inMicroseconds;
+    _sampledAt = _clock.elapsed;
+    _sampledBytes = bytesReceived;
+  }
+
+  void _finish(InstallPhase result, {String? error, int? installedBytes}) {
+    phase = result;
+    this.error = error;
+    this.installedBytes = installedBytes;
     notifyListeners();
   }
 
   void cancel() {
     cancelToken.cancel();
-    shortText = l10n.cancelling;
     notifyListeners();
   }
 }
 
-/// Running downloads. A level is never downloaded twice at once, and every page shows the same progress.
+/// Running, waiting and recently finished downloads. A level is never downloaded twice at once, and every page shows
+/// the same progress.
 class InstallCenter extends ChangeNotifier {
   InstallCenter({required this.onStatus});
+
+  /// Downloads beyond this many wait for their turn.
+  static const maxParallel = 3;
+
+  static const _maxRecent = 30;
 
   final void Function(String message) onStatus;
   LevelManager? manager;
 
   final Map<int, InstallJob> _jobs = {};
+  final List<InstallJob> _recent = [];
 
   InstallJob? jobFor(int levelId) => _jobs[levelId];
 
+  /// Running and waiting downloads, in the order they were started.
+  Iterable<InstallJob> get jobs => _jobs.values;
+
+  /// Downloaded and failed levels of this session, newest first. A level started again leaves this list.
+  List<InstallJob> get recent => List.unmodifiable(_recent);
+
   int get activeCount => _jobs.length;
+
+  int get failedCount => _recent.where((job) => job.phase == InstallPhase.failed).length;
+
+  /// Goes up whenever a download ends, so listeners can tell finished files from other changes.
+  int finishedCount = 0;
+
+  /// Downloads started since nothing was running, for the overall [progress].
+  int _batchTotal = 0;
+
+  /// Overall progress (0-1) of everything started since nothing was running.
+  double get progress {
+    if (_jobs.isEmpty) return 1;
+    final running = _jobs.values.fold(
+      0.0,
+      (sum, job) => sum + (job.phase == InstallPhase.extracting ? 1 : job.fraction ?? 0),
+    );
+    return ((_batchTotal - _jobs.length + running) / _batchTotal).clamp(0.0, 1.0);
+  }
+
+  void clearRecent() {
+    _recent.clear();
+    notifyListeners();
+  }
+
+  void cancelAll() {
+    for (final job in _jobs.values.toList()) {
+      job.cancel();
+    }
+  }
+
+  int _running = 0;
+  final _waiting = Queue<Completer<void>>();
+
+  /// Waits until fewer than [maxParallel] downloads run. Every return needs a [_releaseSlot].
+  Future<void> _takeSlot(CancelToken token) async {
+    if (_running < maxParallel) {
+      _running++;
+      return;
+    }
+    final turn = Completer<void>();
+    _waiting.add(turn);
+    await Future.any([turn.future, token.whenCancelled]);
+    if (token.isCancelled) {
+      // Not in the queue anymore: the turn came at the same moment, so hand it on.
+      if (!_waiting.remove(turn)) _releaseSlot();
+      throw const OperationCancelledException();
+    }
+  }
+
+  void _releaseSlot() => _waiting.isEmpty ? _running-- : _waiting.removeFirst().complete();
 
   /// Redraws download buttons after the library changes (delete, folder change).
   void refresh() => notifyListeners();
@@ -346,31 +470,64 @@ class InstallCenter extends ChangeNotifier {
     final current = manager;
     if (current == null || _jobs.containsKey(level.id)) return false;
 
-    final job = InstallJob(level.id);
+    final job = InstallJob(level, parentFolder: parentFolder, isUpdate: current.library.get(level.id) != null);
+    if (_jobs.isEmpty) _batchTotal = 0;
+    _batchTotal++;
     _jobs[level.id] = job;
+    _recent.removeWhere((old) => old.levelId == level.id);
     notifyListeners();
 
+    void fail(String reason, String status) {
+      job._finish(InstallPhase.failed, error: reason);
+      onStatus(status);
+    }
+
     try {
-      await current.install(level, onProgress: job.report, cancelToken: job.cancelToken, parentFolder: parentFolder);
+      await _takeSlot(job.cancelToken);
+      try {
+        final installed = await current.install(
+          level,
+          onProgress: job.report,
+          cancelToken: job.cancelToken,
+          parentFolder: parentFolder,
+        );
+        job._finish(InstallPhase.done, installedBytes: installed.sizeBytes);
+      } finally {
+        _releaseSlot();
+      }
       onStatus(l10n.downloadedSong(level.song));
       return true;
     } on OperationCancelledException {
+      job._finish(InstallPhase.cancelled);
       onStatus(l10n.downloadCancelled(level.song));
     } on LevelNotDownloadableException catch (e) {
       final link = e.alternativeLink;
-      onStatus(link == null ? e.toString() : l10n.tryThisLinkInstead(e, link));
+      final text = link == null ? e.toString() : l10n.tryThisLinkInstead(e, link);
+      fail(text, text);
     } on TufApiException catch (e) {
-      onStatus(l10n.downloadFailed(level.song, e.message));
+      fail(e.message, l10n.downloadFailed(level.song, e.message));
     } on FileSystemException catch (e) {
-      onStatus(l10n.downloadFailed(level.song, e.message));
+      fail(e.message, l10n.downloadFailed(level.song, e.message));
     } on FormatException catch (e) {
-      onStatus(l10n.downloadFailed(level.song, e.message));
+      fail(e.message, l10n.downloadFailed(level.song, e.message));
+    } on Object catch (e) {
+      // Anything else (a broken zip, ...) must show up as a failed download too, not just disappear.
+      fail('$e', l10n.downloadFailed(level.song, '$e'));
     } finally {
       _jobs.remove(level.id);
+      finishedCount++;
+      // The user knows about downloads they cancelled.
+      if (job.phase != InstallPhase.cancelled) {
+        _recent.insert(0, job);
+        if (_recent.length > _maxRecent) _recent.removeLast();
+      }
       notifyListeners();
     }
     return false;
   }
+
+  /// Starts a failed download again, into the same folder.
+  Future<bool> retry(InstallJob job) => install(job.level, parentFolder: job.parentFolder);
 }
 
 // ───────────────────────── Levels ─────────────────────────
@@ -923,6 +1080,52 @@ class LibraryController extends ChangeNotifier {
 
   Level? updateFor(int levelId) => _pendingUpdates[levelId];
 
+  /// Downloaded levels with an update, by song, wherever they are in the library.
+  List<({InstalledLevel installed, Level remote})> get pendingUpdates => [
+    for (final MapEntry(key: id, value: remote) in _pendingUpdates.entries)
+      if (library?.get(id) case final installed?) (installed: installed, remote: remote),
+  ];
+
+  /// Updates of levels anywhere inside [folderPath].
+  List<Level> updatesInside(String folderPath) => [
+    for (final update in pendingUpdates)
+      if (_pathOf(update.installed).startsWith('$folderPath/')) update.remote,
+  ];
+
+  /// Updates of [entries]: the levels themselves and the ones inside folders.
+  List<Level> updatesOf(Iterable<LibraryEntry> entries) => [
+    for (final entry in entries)
+      ...switch (entry) {
+        LevelEntry(:final level) => [?updateFor(level.levelId)],
+        FolderEntry(:final relativePath) => updatesInside(relativePath),
+        ExternalLevelEntry() => const <Level>[],
+      },
+  ];
+
+  static String _pathOf(InstalledLevel level) => level.folderName.replaceAll(r'\', '/');
+
+  /// The folder a level is in, relative to the library root (empty for the root).
+  static String folderOf(InstalledLevel level) {
+    final path = _pathOf(level);
+    final index = path.lastIndexOf('/');
+    return index < 0 ? '' : path.substring(0, index);
+  }
+
+  /// The entry [reveal] wants on screen; the library page scrolls to it and clears this.
+  String? pendingReveal;
+
+  /// Opens the folder a level is in and selects the level.
+  Future<void> reveal(int levelId) async {
+    final level = library?.get(levelId);
+    if (level == null) return;
+    final folder = folderOf(level);
+    if (folder != currentPath) await openPath(folder);
+    final entry = entries.where((entry) => entry is LevelEntry && entry.level.levelId == levelId).firstOrNull;
+    if (entry == null) return;
+    pendingReveal = entry.relativePath;
+    select(entry);
+  }
+
   Future<void> open(String path) async {
     final opened = await LevelLibrary.open(path);
     recovery = opened.recovery;
@@ -931,6 +1134,7 @@ class LibraryController extends ChangeNotifier {
     organizer = LibraryOrganizer(opened);
     installs.manager = LevelManager(api, opened, settings: () => settings);
     _pendingUpdates.clear();
+    lastUpdateCheck = null;
     currentPath = '';
 
     // Renames folders the game cannot load (names with '+'), including ones added by hand.
@@ -1085,9 +1289,15 @@ class LibraryController extends ChangeNotifier {
     await refreshContents();
   }
 
+  int _seenFinished = 0;
+
   /// Called when downloads change; clears update marks of levels that now have the new version.
   void onInstallsChanged() {
-    unawaited(refreshContents());
+    // Only a finished download changes the folder; many waiting ones would read it over and over.
+    if (_seenFinished != installs.finishedCount) {
+      _seenFinished = installs.finishedCount;
+      unawaited(refreshContents());
+    }
     final current = library;
     _pendingUpdates.removeWhere((id, remote) {
       final item = current?.get(id);
@@ -1096,37 +1306,67 @@ class LibraryController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> checkUpdates() async {
+  /// When updates were last checked, or null if not yet.
+  DateTime? lastUpdateCheck;
+
+  /// Levels checked so far while [isCheckingUpdates].
+  ({int done, int total}) updateCheckProgress = (done: 0, total: 0);
+
+  /// Checks for updates the first time the library is shown, without a message unless there are some.
+  Future<void> checkUpdatesOnce() async {
+    if (lastUpdateCheck == null && installedCount > 0) await checkUpdates(quiet: true);
+  }
+
+  Future<void> checkUpdates({bool quiet = false}) async {
     final manager = installs.manager;
     if (manager == null || isCheckingUpdates) return;
 
     isCheckingUpdates = true;
-    onStatus(l10n.checkingForUpdates);
+    updateCheckProgress = (done: 0, total: installedCount);
+    if (!quiet) onStatus(l10n.checkingForUpdates);
     notifyListeners();
 
     try {
       final missing = await manager.library.pruneMissing();
-      final updates = await manager.checkUpdates();
+      final result = await manager.checkUpdates(
+        onProgress: (done, total) {
+          updateCheckProgress = (done: done, total: total);
+          notifyListeners();
+        },
+      );
+      // Another library folder was opened meanwhile.
+      if (installs.manager != manager) return;
+
+      if (result.total > 0 && result.unchecked == result.total) {
+        if (!quiet) onStatus(l10n.couldNotCheckForUpdates(result.error ?? ''));
+        return;
+      }
       _pendingUpdates
         ..clear()
-        ..addEntries(updates.map((u) => MapEntry(u.installed.levelId, u.remote)));
+        ..addEntries(result.updates.map((u) => MapEntry(u.installed.levelId, u.remote)));
+      lastUpdateCheck = DateTime.now();
 
-      final missingText = missing.isEmpty ? '' : l10n.removedMissingLevels(missing.length);
-      final updateText = updates.isEmpty ? l10n.everythingIsUpTo : l10n.updatesAvailable(updates.length);
-      onStatus(updateText + missingText);
+      if (quiet && result.updates.isEmpty && missing.isEmpty) return;
+      final updates = result.updates.length;
+      onStatus(
+        [
+          updates == 0 ? l10n.everythingIsUpTo : l10n.updatesAvailable(updates),
+          if (missing.isNotEmpty) l10n.removedMissingLevels(missing.length),
+          if (result.unchecked > 0) l10n.levelsNotChecked(result.unchecked),
+        ].join(),
+      );
     } on FileSystemException catch (e) {
-      onStatus(l10n.couldNotCheckForUpdates(e.message));
+      if (!quiet) onStatus(l10n.couldNotCheckForUpdates(e.message));
     } finally {
       isCheckingUpdates = false;
       notifyListeners();
     }
   }
 
-  Future<void> updateAll() async {
-    for (final remote in _pendingUpdates.values.toList()) {
-      await installs.install(remote);
-    }
-  }
+  Future<void> updateAll() => update(_pendingUpdates.values.toList());
+
+  /// Queues every level at once, so each one shows that it is waiting.
+  Future<void> update(List<Level> levels) => Future.wait(levels.map(installs.install));
 
   Future<void> uninstall(InstalledLevel level) async {
     final manager = installs.manager;

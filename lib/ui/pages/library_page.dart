@@ -4,14 +4,18 @@ import 'package:flutter/services.dart';
 
 import '../../app/controllers.dart';
 import '../../core/l10n.dart';
+import '../../core/level_library.dart';
 import '../../core/library_organizer.dart';
+import '../../core/models/level.dart';
 import '../widgets/common.dart';
+import '../widgets/context_menu.dart';
 import '../widgets/hover_tip.dart';
 import '../widgets/labels.dart';
 import '../widgets/motion.dart';
 import '../widgets/slide_overflow.dart';
 import '../widgets/smooth_scroll.dart';
 import '../app_shortcuts.dart';
+import 'profile/profile_navigation.dart';
 
 /// Content always fills the width inside the centered max width.
 Widget _constrain(Widget child) => Center(
@@ -42,15 +46,64 @@ class LibraryPage extends StatefulWidget {
 class _LibraryPageState extends State<LibraryPage> {
   final _scroll = SmoothScrollController();
   final _focus = FocusNode(debugLabel: 'library');
+  final _menu = GlobalKey<ContextMenuHostState>();
+  LibraryController? _library;
 
   /// Entries already shown; only new ones get the entrance animation.
   final _shownPaths = <String>{};
 
   @override
+  void initState() {
+    super.initState();
+    // The menu belongs to the row it was opened on, so it doesn't stay behind when the list scrolls.
+    _scroll.addListener(() => _menu.currentState?.hide());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final library = AppScope.of(context).library;
+    if (identical(library, _library)) return;
+    _library?.selectionRevision.removeListener(_scrollToRevealed);
+    _library = library..selectionRevision.addListener(_scrollToRevealed);
+  }
+
+  @override
   void dispose() {
+    _library?.selectionRevision.removeListener(_scrollToRevealed);
     _scroll.dispose();
     _focus.dispose();
     super.dispose();
+  }
+
+  /// Usual row heights including the gap below, to find a row that isn't built yet.
+  static const _folderRowHeight = 82.0;
+  static const _levelRowHeight = 94.0;
+
+  /// Usual height of everything above the first row.
+  static const _aboveRows = 180.0;
+
+  /// Shows the entry [LibraryController.reveal] asked for. Only rows near the visible part exist, so the position is
+  /// worked out from the usual row heights.
+  void _scrollToRevealed() {
+    final library = _library!;
+    if (library.pendingReveal == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final path = library.pendingReveal;
+      library.pendingReveal = null;
+      if (!mounted || path == null || !_scroll.hasClients) return;
+      final entries = library.entries;
+      final index = entries.indexWhere((entry) => entry.relativePath == path);
+      if (index < 0) return;
+      final top = entries
+          .take(index)
+          .fold(_aboveRows, (sum, entry) => sum + (entry is LevelEntry ? _levelRowHeight : _folderRowHeight));
+      final position = _scroll.position;
+      final bottom = position.pixels + position.viewportDimension;
+      if (top >= position.pixels && top + _levelRowHeight <= bottom) return;
+      _scroll.jumpTo((top - position.viewportDimension / 3).clamp(0.0, position.maxScrollExtent));
+    });
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   KeyEventResult _onKey(LibraryController library, KeyEvent event) {
@@ -134,106 +187,122 @@ class _LibraryPageState extends State<LibraryPage> {
 
     return PageCommandScope(
       commands: () => PageCommands(scroll: _scroll, refresh: library.refreshContents, searchable: false),
-      child: ListenableBuilder(
-        // app.levels notifies on every search, so it isn't listened to here.
-        listenable: Listenable.merge([library, app.installs]),
-        builder: (context, _) {
-          final entries = library.entries;
-          final firstShow = _shownPaths.isEmpty;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            _shownPaths
-              ..clear()
-              ..addAll(entries.map((entry) => entry.relativePath));
-          });
+      child: ContextMenuHost(
+        key: _menu,
+        child: ListenableBuilder(
+          // app.levels notifies on every search, so it isn't listened to here.
+          listenable: Listenable.merge([library, app.installs]),
+          builder: (context, _) {
+            final entries = library.entries;
+            final firstShow = _shownPaths.isEmpty;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              _shownPaths
+                ..clear()
+                ..addAll(entries.map((entry) => entry.relativePath));
+            });
 
-          return Focus(
-            focusNode: _focus,
-            onKeyEvent: (node, event) => _onKey(library, event),
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              // Clicking empty space clears the selection and gives this page keyboard focus.
-              onTap: () {
-                _focus.requestFocus();
-                library.clearSelection();
-              },
-              onSecondaryTapUp: (details) => _showFolderMenu(context, library, details.globalPosition),
-              child: Stack(
-                children: [
-                  SmoothScrollbar(
-                    controller: _scroll,
-                    builder: (context, behavior) => CustomScrollView(
+            return Focus(
+              focusNode: _focus,
+              onKeyEvent: (node, event) => _onKey(library, event),
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                // Clicking empty space clears the selection and gives this page keyboard focus.
+                onTap: () {
+                  _focus.requestFocus();
+                  library.clearSelection();
+                },
+                onSecondaryTapUp: (details) {
+                  _focus.requestFocus();
+                  library.clearSelection();
+                  _menu.currentState?.show(details.globalPosition, _folderMenu(context, library));
+                },
+                child: Stack(
+                  children: [
+                    SmoothScrollbar(
                       controller: _scroll,
-                      scrollBehavior: behavior,
-                      slivers: [
-                        _section(
-                          Padding(
-                            padding: const EdgeInsets.only(top: 24),
-                            child: _Header(library: library),
-                          ),
-                        ),
-                        _section(
-                          Padding(
-                            padding: const EdgeInsets.only(top: 16),
-                            child: _Toolbar(library: library),
-                          ),
-                        ),
-                        _section(const SizedBox(height: 12)),
-                        _section(
-                          Reveal(
-                            visible: library.contents?.isEmpty ?? false,
-                            child: _EmptyFolder(
-                              atRoot: library.currentPath.isEmpty,
-                              onBrowse: () => app.setPage(AppPage.levels),
-                              onCreateFolder: () => _createFolder(context, library),
+                      builder: (context, behavior) => CustomScrollView(
+                        controller: _scroll,
+                        scrollBehavior: behavior,
+                        slivers: [
+                          _section(
+                            Padding(
+                              padding: const EdgeInsets.only(top: 24),
+                              child: _Header(library: library),
                             ),
                           ),
-                        ),
-                        SliverList.builder(
-                          itemCount: entries.length,
-                          itemBuilder: (context, index) {
-                            final entry = entries[index];
-                            return _constrain(
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 8),
-                                child: Appear(
-                                  key: ValueKey(entry.relativePath),
-                                  animate: !_shownPaths.contains(entry.relativePath),
-                                  delay: firstShow ? Duration(milliseconds: 30 * index.clamp(0, 10)) : Duration.zero,
-                                  child: _EntryRow(
-                                    entry: entry,
-                                    library: library,
-                                    focus: _focus,
-                                    onOpen: () => _open(library, entry),
-                                    onBecameCursor: _reveal,
+                          _section(
+                            Reveal(
+                              visible: library.updateCount > 0,
+                              child: Padding(
+                                padding: const EdgeInsets.only(top: 16),
+                                child: _UpdatePanel(library: library),
+                              ),
+                            ),
+                          ),
+                          _section(
+                            Padding(
+                              padding: const EdgeInsets.only(top: 16),
+                              child: _Toolbar(library: library),
+                            ),
+                          ),
+                          _section(const SizedBox(height: 12)),
+                          _section(
+                            Reveal(
+                              visible: library.contents?.isEmpty ?? false,
+                              child: _EmptyFolder(
+                                atRoot: library.currentPath.isEmpty,
+                                onBrowse: () => app.setPage(AppPage.levels),
+                                onCreateFolder: () => _createFolder(context, library),
+                              ),
+                            ),
+                          ),
+                          SliverList.builder(
+                            itemCount: entries.length,
+                            itemBuilder: (context, index) {
+                              final entry = entries[index];
+                              return _constrain(
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 8),
+                                  child: Appear(
+                                    key: ValueKey(entry.relativePath),
+                                    animate: !_shownPaths.contains(entry.relativePath),
+                                    delay: firstShow ? Duration(milliseconds: 30 * index.clamp(0, 10)) : Duration.zero,
+                                    child: _EntryRow(
+                                      entry: entry,
+                                      library: library,
+                                      focus: _focus,
+                                      onOpen: () => _open(library, entry),
+                                      onBecameCursor: _reveal,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            );
-                          },
-                        ),
-                        // Leave room so the floating selection bar doesn't cover the last entry.
-                        _section(const SizedBox(height: _selectionBarSpace)),
-                      ],
-                    ),
-                  ),
-                  // Floats over the list so entries don't shift when it appears or disappears.
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 16,
-                    child: ValueListenableBuilder(
-                      valueListenable: library.selectionRevision,
-                      builder: (context, _, _) => _FloatingSelectionBar(
-                        visible: library.selection.isNotEmpty,
-                        child: _constrain(_SelectionBar(library: library)),
+                              );
+                            },
+                          ),
+                          // Leave room so the floating selection bar doesn't cover the last entry.
+                          _section(const SizedBox(height: _selectionBarSpace)),
+                        ],
                       ),
                     ),
-                  ),
-                ],
+                    // Floats over the list so entries don't shift when it appears or disappears.
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 16,
+                      child: ValueListenableBuilder(
+                        valueListenable: library.selectionRevision,
+                        builder: (context, _, _) => _FloatingSelectionBar(
+                          visible: library.selection.length > 1,
+                          child: _constrain(_SelectionBar(library: library)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
@@ -326,6 +395,12 @@ class _EntryRowState extends State<_EntryRow> {
   /// Selects on press, like Explorer
   /// (onTap fires late because it waits to rule out a double tap).
   void _handlePointerDown(PointerDownEvent event) {
+    // A right click selects the entry its menu is about, unless it is part of the selection already.
+    if (event.buttons == kSecondaryButton) {
+      widget.focus.requestFocus();
+      if (!_selected) widget.library.select(widget.entry);
+      return;
+    }
     if (event.buttons != kPrimaryButton) return;
     final modified = HardwareKeyboard.instance.isControlPressed || HardwareKeyboard.instance.isShiftPressed;
     // Pressing inside the selection waits for release so the whole selection can be dragged.
@@ -367,10 +442,8 @@ class _EntryRowState extends State<_EntryRow> {
           _collapseOnTap = false;
           widget.onOpen();
         },
-        onSecondaryTapUp: (details) {
-          if (!_selected) _handleTap();
-          _showEntryMenu(context, widget.library, widget.entry, details.globalPosition);
-        },
+        onSecondaryTapUp: (details) =>
+            ContextMenuHost.of(context).show(details.globalPosition, _entryMenu(context, widget.library, widget.entry)),
         child: _EntryCard(entry: widget.entry, selected: selected, highlighted: _dropTarget, library: widget.library),
       ),
     );
@@ -458,7 +531,7 @@ class _EntryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final content = switch (entry) {
-      FolderEntry() => _FolderContent(folder: entry as FolderEntry),
+      FolderEntry() => _FolderContent(folder: entry as FolderEntry, library: library),
       LevelEntry() => _LevelContent(entry: entry as LevelEntry),
       ExternalLevelEntry() => _ExternalLevelContent(entry: entry as ExternalLevelEntry),
     };
@@ -493,13 +566,15 @@ class _EntryCard extends StatelessWidget {
 }
 
 class _FolderContent extends StatelessWidget {
-  const _FolderContent({required this.folder});
+  const _FolderContent({required this.folder, required this.library});
 
   final FolderEntry folder;
+  final LibraryController library;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final updates = library.updatesInside(folder.relativePath).length;
     final summary = folder.isEmpty
         ? l10n.empty
         : [
@@ -533,6 +608,11 @@ class _FolderContent extends StatelessWidget {
               ],
             ),
           ),
+          if (updates > 0)
+            Padding(
+              padding: const EdgeInsets.only(left: 16, right: 8),
+              child: InfoChip(icon: Icons.update, label: l10n.updateCount(updates), color: theme.colorScheme.primary),
+            ),
         ],
       ),
     );
@@ -609,30 +689,9 @@ class _LevelContent extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Row(
-                children: [
-                  Flexible(
-                    child: SizedBox(
-                      height: 24,
-                      child: SlideOverflow(child: slidingText(item.song, style: theme.textTheme.titleMedium)),
-                    ),
-                  ),
-                  AnimatedSize(
-                    duration: Motion.medium,
-                    curve: Motion.curve,
-                    child: update != null
-                        ? Appear(
-                            child: Padding(
-                              padding: const EdgeInsets.only(left: 8),
-                              child: InfoChip(
-                                label: l10n.updateAvailable,
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
-                            ),
-                          )
-                        : const SizedBox.shrink(),
-                  ),
-                ],
+              SizedBox(
+                height: 24,
+                child: SlideOverflow(child: slidingText(item.song, style: theme.textTheme.titleMedium)),
               ),
               SizedBox(
                 height: 20,
@@ -668,10 +727,14 @@ class _LevelContent extends StatelessWidget {
                     child: JobProgressIndicator(job: job),
                   )
                 : update != null
-                ? FilledButton.tonal(
+                ? HoverTip(
                     key: const ValueKey('update'),
-                    onPressed: () => app.installs.install(update),
-                    child: Text(l10n.update),
+                    message: l10n.updateToTheNew,
+                    child: FilledButton.tonalIcon(
+                      onPressed: () => app.installs.install(update),
+                      icon: const Icon(Icons.update),
+                      label: Text(l10n.update),
+                    ),
                   )
                 : const SizedBox.shrink(key: ValueKey('none')),
           ),
@@ -699,9 +762,13 @@ class _EntryMenuButton extends StatelessWidget {
     child: Builder(
       builder: (context) => IconButton(
         onPressed: () {
-          final box = context.findRenderObject() as RenderBox?;
-          final position = box == null ? Offset.zero : box.localToGlobal(box.size.center(Offset.zero));
-          _showEntryMenu(context, library, entry, position);
+          final box = context.findRenderObject()! as RenderBox;
+          ContextMenuHost.of(context).show(
+            box.localToGlobal(box.size.bottomRight(Offset.zero)),
+            _entryMenu(context, library, entry),
+            alignEnd: true,
+            button: entry.relativePath,
+          );
         },
         icon: const Icon(Icons.more_vert),
       ),
@@ -721,9 +788,14 @@ class _Header extends StatelessWidget {
     final theme = Theme.of(context);
     final count = library.installedCount;
     final checking = library.isCheckingUpdates;
+    final checked = library.lastUpdateCheck;
     final summary = count == 0
         ? l10n.organizeYourDownloadedLevels
-        : l10n.levelCountAndSize(count, formatBytes(library.totalSize));
+        : [
+            l10n.levelCountAndSize(count, formatBytes(library.totalSize)),
+            if (checked != null && library.updateCount == 0) l10n.upToDateAt(_clockTime(checked)),
+          ].join('  ·  ');
+    final (:done, :total) = library.updateCheckProgress;
 
     return Row(
       children: [
@@ -763,18 +835,164 @@ class _Header extends StatelessWidget {
                         )
                       : const Icon(Icons.refresh, key: ValueKey('idle')),
                 ),
-                label: Text(checking ? l10n.checking : l10n.checkForUpdates),
+                label: Text(checking ? l10n.checkingCount(done, total) : l10n.checkForUpdates),
               ),
-              if (library.updateCount > 0) ...[
-                const SizedBox(width: 8),
-                Appear(
-                  child: FilledButton(onPressed: library.updateAll, child: Text(l10n.updateAll(library.updateCount))),
-                ),
-              ],
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+String _clockTime(DateTime time) => '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+
+/// Tells how many levels have an update, wherever they are in the library, and lists them.
+class _UpdatePanel extends StatefulWidget {
+  const _UpdatePanel({required this.library});
+
+  final LibraryController library;
+
+  @override
+  State<_UpdatePanel> createState() => _UpdatePanelState();
+}
+
+class _UpdatePanelState extends State<_UpdatePanel> {
+  /// More than this are only counted; "Update all" still includes them.
+  static const _maxRows = 20;
+
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final library = widget.library;
+    final updates = library.pendingUpdates;
+    final idle = updates.where((update) => library.installs.jobFor(update.remote.id) == null).length;
+    final muted = theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant);
+
+    return Card(
+      margin: EdgeInsets.zero,
+      color: colors.surfaceContainerHigh,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                // Without updates only while the panel closes after the last one.
+                Icon(updates.isEmpty ? Icons.check_circle_outline : Icons.update, color: colors.primary),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        updates.isEmpty ? l10n.everythingIsUpTo : l10n.levelsToUpdate(updates.length),
+                        style: theme.textTheme.titleSmall,
+                      ),
+                      Text(l10n.levelsToUpdateHint, style: muted),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 16),
+                TextButton.icon(
+                  onPressed: () => setState(() => _expanded = !_expanded),
+                  iconAlignment: IconAlignment.end,
+                  icon: AnimatedRotation(
+                    turns: _expanded ? 0.5 : 0,
+                    duration: Motion.medium,
+                    curve: Motion.curve,
+                    child: const Icon(Icons.expand_more),
+                  ),
+                  label: Text(_expanded ? l10n.showLess : l10n.showList),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: idle == 0 ? null : library.updateAll,
+                  child: Text(idle == 0 ? l10n.updating : l10n.updateAll(idle)),
+                ),
+              ],
+            ),
+            Reveal(
+              visible: _expanded,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final update in updates.take(_maxRows))
+                      _UpdateRow(
+                        key: ValueKey(update.remote.id),
+                        installed: update.installed,
+                        remote: update.remote,
+                        library: library,
+                      ),
+                    if (updates.length > _maxRows)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 40, top: 8),
+                        child: Text(l10n.andMoreLevels(updates.length - _maxRows), style: muted),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A level with an update. Clicking it goes to the level in its folder.
+class _UpdateRow extends StatelessWidget {
+  const _UpdateRow({super.key, required this.installed, required this.remote, required this.library});
+
+  final InstalledLevel installed;
+  final Level remote;
+  final LibraryController library;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final app = AppScope.of(context);
+    final job = app.installs.jobFor(remote.id);
+    final folder = LibraryController.folderOf(installed);
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: () => library.reveal(remote.id),
+      child: SizedBox(
+        height: 48,
+        child: Row(
+          children: [
+            NetworkIcon(app.difficultyNamed(installed.difficulty)?.icon ?? remote.difficulty?.icon, size: 28),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(installed.song, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium),
+                  Text(
+                    [installed.artist, folder.isEmpty ? l10n.root : folder].where((s) => s.isNotEmpty).join('  ·  '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 16),
+            if (job != null)
+              SizedBox(width: 160, child: JobProgressIndicator(job: job))
+            else
+              TextButton(onPressed: () => app.installs.install(remote), child: Text(l10n.update)),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -1012,128 +1230,103 @@ class _SelectionBar extends StatelessWidget {
 
 // ───────────────────────── Menus ─────────────────────────
 
-Future<void> _showEntryMenu(
-  BuildContext context,
-  LibraryController library,
-  LibraryEntry entry,
-  Offset position,
-) async {
+/// Actions for [entry], or for the whole selection when it is one of several selected entries.
+List<ContextMenuEntry> _entryMenu(BuildContext context, LibraryController library, LibraryEntry entry) {
   final selected = library.selectedEntries;
   final many = selected.length > 1 && library.selection.contains(entry.relativePath);
   final targets = many ? selected : [entry];
+  final updates = library.updatesOf(targets).where((level) => library.installs.jobFor(level.id) == null).toList();
+  final jobs = [
+    for (final target in targets)
+      if (target is LevelEntry) ?library.installs.jobFor(target.level.levelId),
+  ];
 
-  final action = await _showMenuAt(context, position, [
+  return [
+    if (many) ContextMenuTitle(l10n.selected(targets.length)),
+    if (!many && entry is FolderEntry)
+      ContextMenuAction(
+        icon: Icons.folder_open,
+        label: l10n.open,
+        shortcut: 'Enter',
+        onSelected: () => library.openPath(entry.relativePath),
+      ),
+    if (!many && entry is LevelEntry)
+      ContextMenuAction(
+        icon: Icons.info_outline,
+        label: l10n.viewLevelInfo,
+        onSelected: () => ProfileNavigation.openLevel(context, entry.level.levelId),
+      ),
     if (!many)
-      PopupMenuItem(
-        value: 'open',
-        child: ListTile(
-          leading: Icon(entry is FolderEntry ? Icons.folder_open : Icons.open_in_new),
-          title: Text(entry is FolderEntry ? l10n.open : l10n.openInExplorer),
-          contentPadding: EdgeInsets.zero,
-        ),
+      ContextMenuAction(
+        icon: Icons.open_in_new,
+        label: l10n.openInExplorer,
+        shortcut: entry is FolderEntry ? null : 'Enter',
+        onSelected: () => library.openFolderPath(entry.relativePath),
       ),
-    if (!many)
-      PopupMenuItem(
-        value: 'rename',
-        child: ListTile(
-          leading: const Icon(Icons.drive_file_rename_outline),
-          title: Text(l10n.rename),
-          subtitle: const Text('F2'),
-          contentPadding: EdgeInsets.zero,
-        ),
+    if (updates.isNotEmpty)
+      ContextMenuAction(
+        icon: Icons.update,
+        label: !many && entry is LevelEntry ? l10n.update : l10n.updateCount(updates.length),
+        onSelected: () => library.update(updates),
       ),
-    PopupMenuItem(
-      value: 'move',
-      child: ListTile(
-        leading: const Icon(Icons.drive_file_move_outline),
-        title: Text(l10n.moveToFolder),
-        contentPadding: EdgeInsets.zero,
+    if (jobs.isNotEmpty)
+      ContextMenuAction(
+        icon: Icons.close,
+        label: l10n.cancelDownload,
+        onSelected: () {
+          for (final job in jobs) {
+            job.cancel();
+          }
+        },
       ),
+    if (!many) ...[
+      const ContextMenuDivider(),
+      ContextMenuAction(
+        icon: Icons.drive_file_rename_outline,
+        label: l10n.rename,
+        shortcut: 'F2',
+        onSelected: () => _rename(context, library, entry),
+      ),
+    ],
+    ContextMenuAction(
+      icon: Icons.drive_file_move_outline,
+      label: l10n.moveToFolder,
+      onSelected: () => _moveMany(context, library, targets),
     ),
-    PopupMenuItem(
-      value: 'delete',
-      child: ListTile(
-        leading: const Icon(Icons.delete_outline),
-        title: Text(l10n.delete),
-        subtitle: const Text('Delete'),
-        contentPadding: EdgeInsets.zero,
-      ),
+    const ContextMenuDivider(),
+    ContextMenuAction(
+      icon: Icons.delete_outline,
+      label: l10n.delete,
+      shortcut: 'Delete',
+      destructive: true,
+      onSelected: () => _deleteMany(context, library, targets),
     ),
-  ]);
-  if (action == null || !context.mounted) return;
-
-  switch (action) {
-    case 'open':
-      entry is FolderEntry ? library.openPath(entry.relativePath) : library.openFolderPath(entry.relativePath);
-    case 'rename':
-      await _rename(context, library, entry);
-    case 'move':
-      await _moveMany(context, library, targets);
-    case 'delete':
-      await _deleteMany(context, library, targets);
-  }
+  ];
 }
 
-Future<void> _showFolderMenu(BuildContext context, LibraryController library, Offset position) async {
-  final action = await _showMenuAt(context, position, [
-    PopupMenuItem(
-      value: 'new',
-      child: ListTile(
-        leading: const Icon(Icons.create_new_folder_outlined),
-        title: Text(l10n.newFolder),
-        contentPadding: EdgeInsets.zero,
-      ),
+/// Actions for the folder being viewed (right-clicking empty space).
+List<ContextMenuEntry> _folderMenu(BuildContext context, LibraryController library) => [
+  ContextMenuAction(
+    icon: Icons.create_new_folder_outlined,
+    label: l10n.newFolder,
+    onSelected: () => _createFolder(context, library),
+  ),
+  if (library.entries.isNotEmpty)
+    ContextMenuAction(
+      icon: Icons.select_all,
+      label: l10n.selectAllItems,
+      shortcut: 'Ctrl+A',
+      onSelected: library.selectAll,
     ),
-    PopupMenuItem(
-      value: 'selectAll',
-      child: ListTile(
-        leading: const Icon(Icons.select_all),
-        title: Text(l10n.selectAllItems),
-        subtitle: const Text('Ctrl+A'),
-        contentPadding: EdgeInsets.zero,
-      ),
-    ),
-    PopupMenuItem(
-      value: 'explorer',
-      child: ListTile(
-        leading: const Icon(Icons.open_in_new),
-        title: Text(l10n.openInExplorer),
-        contentPadding: EdgeInsets.zero,
-      ),
-    ),
-    PopupMenuItem(
-      value: 'refresh',
-      child: ListTile(
-        leading: const Icon(Icons.refresh),
-        title: Text(l10n.refreshLibrary),
-        contentPadding: EdgeInsets.zero,
-      ),
-    ),
-  ]);
-  if (action == null || !context.mounted) return;
-
-  switch (action) {
-    case 'new':
-      await _createFolder(context, library);
-    case 'selectAll':
-      library.selectAll();
-    case 'explorer':
-      await library.openFolderPath();
-    case 'refresh':
-      await library.refreshContents();
-  }
-}
-
-Future<String?> _showMenuAt(BuildContext context, Offset position, List<PopupMenuEntry<String>> items) {
-  final overlay = Overlay.of(context).context.findRenderObject() as RenderBox?;
-  final size = overlay?.size ?? MediaQuery.sizeOf(context);
-
-  return showMenu<String>(
-    context: context,
-    position: RelativeRect.fromLTRB(position.dx, position.dy, size.width - position.dx, size.height - position.dy),
-    items: items,
-  );
-}
+  const ContextMenuDivider(),
+  ContextMenuAction(icon: Icons.open_in_new, label: l10n.openInExplorer, onSelected: library.openFolderPath),
+  ContextMenuAction(
+    icon: Icons.refresh,
+    label: l10n.refreshLibrary,
+    shortcut: 'F5',
+    onSelected: library.refreshContents,
+  ),
+];
 
 // ───────────────────────── Dialogs ─────────────────────────
 

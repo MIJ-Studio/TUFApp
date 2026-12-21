@@ -1094,12 +1094,6 @@ abstract class AppLocalizations {
   /// **'Library'**
   String get library;
 
-  /// No description provided for @downloading.
-  ///
-  /// In en, this message translates to:
-  /// **'Downloading'**
-  String get downloading;
-
   /// No description provided for @language.
   ///
   /// In en, this message translates to:
@@ -1622,12 +1616,6 @@ abstract class AppLocalizations {
   /// **'Added manually (not in the app\'s list)'**
   String get addedManuallyNotIn;
 
-  /// No description provided for @updateAvailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Update available'**
-  String get updateAvailable;
-
   /// No description provided for @sizeAndDownloadDate.
   ///
   /// In en, this message translates to:
@@ -1657,12 +1645,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} {count, plural, =1{level} other{levels}}  ·  {size}'**
   String levelCountAndSize(int count, Object size);
-
-  /// No description provided for @checking.
-  ///
-  /// In en, this message translates to:
-  /// **'Checking...'**
-  String get checking;
 
   /// No description provided for @checkForUpdates.
   ///
@@ -3829,6 +3811,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} midspin'**
   String midspins(int count);
+
+  /// No description provided for @viewLevelInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'View level info'**
+  String get viewLevelInfo;
+
+  /// No description provided for @cancelDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel download'**
+  String get cancelDownload;
+
+  /// No description provided for @updateCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} {count, plural, =1{update} other{updates}}'**
+  String updateCount(int count);
+
+  /// No description provided for @checkingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking {done}/{total}'**
+  String checkingCount(int done, int total);
+
+  /// No description provided for @levelsNotChecked.
+  ///
+  /// In en, this message translates to:
+  /// **' {count} {count, plural, =1{level} other{levels}} could not be checked.'**
+  String levelsNotChecked(int count);
+
+  /// No description provided for @levelsToUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} {count, plural, =1{level has} other{levels have}} an update'**
+  String levelsToUpdate(int count);
+
+  /// No description provided for @levelsToUpdateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A new file was uploaded to TUF. Updating replaces the files in the level folder.'**
+  String get levelsToUpdateHint;
+
+  /// No description provided for @showList.
+  ///
+  /// In en, this message translates to:
+  /// **'Show list'**
+  String get showList;
+
+  /// No description provided for @updating.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating'**
+  String get updating;
+
+  /// No description provided for @andMoreLevels.
+  ///
+  /// In en, this message translates to:
+  /// **'and {count} more'**
+  String andMoreLevels(int count);
+
+  /// No description provided for @upToDateAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to date (checked at {time})'**
+  String upToDateAt(String time);
+
+  /// No description provided for @showInLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Show in library'**
+  String get showInLibrary;
+
+  /// No description provided for @activityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get activityTitle;
+
+  /// No description provided for @showActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Show activity'**
+  String get showActivity;
+
+  /// No description provided for @downloadHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Download history'**
+  String get downloadHistory;
+
+  /// No description provided for @noActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is running'**
+  String get noActivity;
+
+  /// No description provided for @cancelAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel all'**
+  String get cancelAll;
+
+  /// No description provided for @recentDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get recentDownloads;
+
+  /// No description provided for @clearHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clearHistory;
+
+  /// No description provided for @updateDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated'**
+  String get updateDone;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

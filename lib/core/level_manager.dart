@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
@@ -45,6 +46,18 @@ class LevelUpdateInfo {
   final Level remote;
 }
 
+/// Result of [LevelManager.checkUpdates].
+class LevelUpdateCheck {
+  const LevelUpdateCheck({required this.updates, required this.total, this.unchecked = 0, this.error});
+
+  final List<LevelUpdateInfo> updates;
+  final int total;
+
+  /// Levels that couldn't be checked, and why.
+  final int unchecked;
+  final String? error;
+}
+
 /// Entry point for downloading, updating and deleting levels.
 class LevelManager {
   /// [settings] gives the current settings (folder name template, filling in level info); read on every download.
@@ -52,7 +65,7 @@ class LevelManager {
     : _downloader = LevelDownloader(_api),
       _settings = settings ?? _noSettings;
 
-  static const _updateCheckConcurrency = 4;
+  static const _updateCheckConcurrency = 3;
 
   /// Longest name of one folder. Long paths break the game, so names are kept short.
   static const maxFolderNameLength = 80;
@@ -153,30 +166,41 @@ class LevelManager {
     return library.remove(levelId);
   }
 
-  /// Finds downloaded levels whose file changed on the server (different fileId). Levels that fail to load are skipped.
-  Future<List<LevelUpdateInfo>> checkUpdates() async {
-    final installed = library.getAll();
+  /// Finds downloaded levels whose file changed on the server (different fileId).
+  ///
+  /// Levels are asked for in batches, so a library of hundreds takes a few requests. Levels deleted from TUF have no
+  /// update; levels in a failed batch are counted in [LevelUpdateCheck.unchecked].
+  Future<LevelUpdateCheck> checkUpdates({void Function(int done, int total)? onProgress}) async {
+    final installed = {for (final item in library.getAll()) item.levelId: item};
+    final batches = Queue.of(TufApiClient.idBatches(installed.keys.toList()));
     final updates = <LevelUpdateInfo>[];
+    var done = 0;
+    var unchecked = 0;
+    String? error;
 
-    for (var i = 0; i < installed.length; i += _updateCheckConcurrency) {
-      final batch = installed.skip(i).take(_updateCheckConcurrency);
-      final results = await Future.wait(
-        batch.map((item) async {
-          try {
-            final remote = await _api.getLevel(item.levelId);
+    Future<void> work() async {
+      while (batches.isNotEmpty) {
+        final batch = batches.removeFirst();
+        try {
+          for (final remote in await _api.getLevelsByIds(batch)) {
+            final item = installed[remote.id];
             final remoteFileId = remote.fileId;
-            if (remote.isDeleted || remoteFileId == null) return null;
-            if (remoteFileId.toLowerCase() == item.fileId.toLowerCase()) return null;
-            return LevelUpdateInfo(item, remote);
-          } on TufApiException {
-            return null;
+            if (item == null || remote.isDeleted || remoteFileId == null) continue;
+            if (remoteFileId.toLowerCase() != item.fileId.toLowerCase()) updates.add(LevelUpdateInfo(item, remote));
           }
-        }),
-      );
-      updates.addAll(results.whereType<LevelUpdateInfo>());
+        } on TufApiException catch (e) {
+          unchecked += batch.length;
+          error = e.message;
+        }
+        done += batch.length;
+        onProgress?.call(done, installed.length);
+      }
     }
 
-    return updates..sort((a, b) => a.installed.levelId.compareTo(b.installed.levelId));
+    onProgress?.call(0, installed.length);
+    await Future.wait([for (var i = 0; i < _updateCheckConcurrency; i++) work()]);
+    updates.sort((a, b) => a.installed.song.toLowerCase().compareTo(b.installed.song.toLowerCase()));
+    return LevelUpdateCheck(updates: updates, total: installed.length, unchecked: unchecked, error: error);
   }
 
   /// Extracts the zip in a separate isolate.

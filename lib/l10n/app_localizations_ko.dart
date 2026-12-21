@@ -643,9 +643,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get library => '레벨 관리';
 
   @override
-  String get downloading => '받는 중';
-
-  @override
   String get language => '언어';
 
   @override
@@ -950,9 +947,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get addedManuallyNotIn => '직접 넣은 레벨 (앱 목록에는 없어요)';
 
   @override
-  String get updateAvailable => '업데이트 있음';
-
-  @override
   String sizeAndDownloadDate(Object size, Object date) {
     return '$size  ·  $date에 받음';
   }
@@ -973,9 +967,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
     return '레벨 $countString개  ·  $size';
   }
-
-  @override
-  String get checking => '확인 중...';
 
   @override
   String get checkForUpdates => '업데이트 확인';
@@ -2208,4 +2199,76 @@ class AppLocalizationsKo extends AppLocalizations {
   String midspins(int count) {
     return '미드스핀 $count';
   }
+
+  @override
+  String get viewLevelInfo => '레벨 정보 보기';
+
+  @override
+  String get cancelDownload => '받기 취소';
+
+  @override
+  String updateCount(int count) {
+    return '업데이트 $count개';
+  }
+
+  @override
+  String checkingCount(int done, int total) {
+    return '확인 중 $done/$total';
+  }
+
+  @override
+  String levelsNotChecked(int count) {
+    return ' 레벨 $count개는 확인하지 못했습니다.';
+  }
+
+  @override
+  String levelsToUpdate(int count) {
+    return '업데이트할 레벨 $count개';
+  }
+
+  @override
+  String get levelsToUpdateHint => 'TUF에 새 파일이 올라온 레벨입니다. 업데이트하면 레벨 폴더의 파일이 새 파일로 바뀝니다.';
+
+  @override
+  String get showList => '목록 보기';
+
+  @override
+  String get updating => '업데이트하는 중';
+
+  @override
+  String andMoreLevels(int count) {
+    return '외 $count개';
+  }
+
+  @override
+  String upToDateAt(String time) {
+    return '모두 최신 ($time 확인)';
+  }
+
+  @override
+  String get showInLibrary => '레벨 관리에서 보기';
+
+  @override
+  String get activityTitle => '작업';
+
+  @override
+  String get showActivity => '진행 중인 작업 보기';
+
+  @override
+  String get downloadHistory => '받은 기록 보기';
+
+  @override
+  String get noActivity => '진행 중인 작업이 없습니다';
+
+  @override
+  String get cancelAll => '모두 취소';
+
+  @override
+  String get recentDownloads => '최근 기록';
+
+  @override
+  String get clearHistory => '기록 지우기';
+
+  @override
+  String get updateDone => '업데이트 완료';
 }
