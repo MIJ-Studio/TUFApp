@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:collection';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
@@ -27,11 +28,13 @@ import '../core/video_thumbnails.dart';
 import 'browse_controllers.dart';
 import 'navigation_history.dart';
 import 'packs_controller.dart';
+import 'view_state.dart';
 
 export '../core/library_maintenance.dart' show FolderRename, LibraryApplyPlan;
 export 'browse_controllers.dart';
 export 'navigation_history.dart';
 export 'packs_controller.dart';
+export 'view_state.dart';
 
 enum AppPage { levels, packs, clears, leaderboard, creators, library }
 
@@ -53,10 +56,16 @@ class AppScope extends InheritedWidget {
 class AppController extends ChangeNotifier {
   /// [api] is only passed by tests to plug in a fake server.
   AppController({TufApiClient? api}) : api = api ?? TufApiClient() {
-    installs = InstallCenter(onStatus: setStatus);
+    installs = InstallCenter(onStatus: setStatus, onError: reportError);
     levels = LevelsController(api: this.api, onStatus: setStatus);
-    library = LibraryController(api: this.api, installs: installs, onStatus: setStatus);
-    packs = PacksController(api: this.api, levels: levels, installs: installs, onStatus: setStatus);
+    library = LibraryController(api: this.api, installs: installs, onStatus: setStatus, onError: reportError);
+    packs = PacksController(
+      api: this.api,
+      levels: levels,
+      installs: installs,
+      onStatus: setStatus,
+      onError: reportError,
+    );
     clears = ClearsController(this.api, catalog: () => levels.catalog);
     leaderboard = LeaderboardController(this.api);
     creators = CreatorsController(this.api);
@@ -108,6 +117,17 @@ class AppController extends ChangeNotifier {
   void setStatus(String message) {
     status = message;
     notifyListeners();
+  }
+
+  final _errors = StreamController<String>.broadcast();
+
+  /// Failures that the page itself doesn't show. TufApp pops them up, since the status line is easy to miss and
+  /// other pages cover it.
+  Stream<String> get errors => _errors.stream;
+
+  void reportError(String message) {
+    setStatus(message);
+    _errors.add(message);
   }
 
   /// The chosen UI language. null follows the system language.
@@ -190,9 +210,38 @@ class AppController extends ChangeNotifier {
       try {
         await settings.save();
       } on FileSystemException catch (e) {
-        setStatus(l10n.couldNotSaveSettings(e.message));
+        reportError(l10n.couldNotSaveSettings(e.message));
       }
     });
+  }
+
+  // ── Remembering how pages were left ──
+
+  final _rememberedViews = <String, RemembersView>{};
+  Timer? _viewSaveTimer;
+
+  /// Restores the saved view of [page] and saves it from now on.
+  void _rememberView(String key, RemembersView page) {
+    if (_rememberedViews.containsKey(key)) return;
+    if (library.settings?.views[key] case final saved?) page.restoreView(saved);
+    _rememberedViews[key] = page;
+    page.addListener(_onViewChanged);
+  }
+
+  void _onViewChanged() {
+    final views = library.settings?.views;
+    if (views == null) return;
+    var changed = false;
+    for (final MapEntry(:key, value: page) in _rememberedViews.entries) {
+      final view = page.saveView();
+      if (jsonEncode(view) == jsonEncode(views[key] ?? const {})) continue;
+      view.isEmpty ? views.remove(key) : views[key] = view;
+      changed = true;
+    }
+    if (!changed) return;
+    // Dragging a slider changes it many times.
+    _viewSaveTimer?.cancel();
+    _viewSaveTimer = Timer(const Duration(milliseconds: 400), () => _saveSettings((_) {}));
   }
 
   static String get _readyText => l10n.ready;
@@ -208,14 +257,27 @@ class AppController extends ChangeNotifier {
         ..language = languageChoice
         ..zoom = zoom == 1 ? null : zoom;
       library.settings = settings;
+      _rememberView('packs', packs);
+      _rememberView('clears', clears);
+      _rememberView('leaderboard', leaderboard);
+      _rememberView('creators', creators);
+      _rememberView('library', library);
       final tags = _tryList(api.getTags());
       final curations = _tryList(api.getCurationTypes());
       // Wait for both together; awaiting them one by one would leave the second failure unhandled if the first throws.
       final ready = await Future.wait([library.open(settings.libraryPath), api.getDifficulties()]);
       final catalog = DifficultyCatalog(ready[1] as List<Difficulty>);
 
-      setStatus(library.recovery ?? _readyText);
-      await levels.initialize(catalog, tags: FacetCatalog(await tags), curationTypes: FacetCatalog(await curations));
+      if (library.recovery case final message?) {
+        reportError(message);
+      } else {
+        setStatus(_readyText);
+      }
+      final (tagCatalog, curationCatalog) = (FacetCatalog(await tags), FacetCatalog(await curations));
+      levels.setCatalogs(catalog, tags: tagCatalog, curationTypes: curationCatalog);
+      _rememberView('levels', levels);
+      clears.onCatalogLoaded();
+      await levels.search();
     } on TufApiException catch (e) {
       _failStartup(e.message);
     } on FileSystemException catch (e) {
@@ -252,16 +314,18 @@ class AppController extends ChangeNotifier {
     if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) return;
     try {
       if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-        setStatus(l10n.couldNotOpenLink(url ?? ''));
+        reportError(l10n.couldNotOpenLink(url ?? ''));
       }
     } on PlatformException {
-      setStatus(l10n.couldNotOpenLink(url ?? ''));
+      reportError(l10n.couldNotOpenLink(url ?? ''));
     }
   }
 
   @override
   void dispose() {
     installs.removeListener(library.onInstallsChanged);
+    _viewSaveTimer?.cancel();
+    _errors.close();
     levels.dispose();
     library.dispose();
     packs.dispose();
@@ -376,7 +440,7 @@ class InstallJob extends ChangeNotifier {
 /// Running, waiting and recently finished downloads. A level is never downloaded twice at once, and every page shows
 /// the same progress.
 class InstallCenter extends ChangeNotifier {
-  InstallCenter({required this.onStatus});
+  InstallCenter({required this.onStatus, void Function(String message)? onError}) : onError = onError ?? onStatus;
 
   /// Downloads beyond this many wait for their turn.
   static const maxParallel = 3;
@@ -384,6 +448,9 @@ class InstallCenter extends ChangeNotifier {
   static const _maxRecent = 30;
 
   final void Function(String message) onStatus;
+
+  /// Failures, shown more prominently than [onStatus].
+  final void Function(String message) onError;
   LevelManager? manager;
 
   final Map<int, InstallJob> _jobs = {};
@@ -466,7 +533,8 @@ class InstallCenter extends ChangeNotifier {
 
   /// Downloads a level, into [parentFolder] of the library if given ('/'-separated).
   /// Returns true on success.
-  Future<bool> install(Level level, {String? parentFolder}) async {
+  /// With [quiet], a failure is only a status message (the caller sums up several downloads).
+  Future<bool> install(Level level, {String? parentFolder, bool quiet = false}) async {
     final current = manager;
     if (current == null || _jobs.containsKey(level.id)) return false;
 
@@ -479,7 +547,7 @@ class InstallCenter extends ChangeNotifier {
 
     void fail(String reason, String status) {
       job._finish(InstallPhase.failed, error: reason);
-      onStatus(status);
+      (quiet ? onStatus : onError)(status);
     }
 
     try {
@@ -578,7 +646,7 @@ class SpecialDifficultyGroup {
 }
 
 /// Search text, filters, sort and the infinite level list.
-class LevelsController extends ChangeNotifier {
+class LevelsController extends ChangeNotifier implements RemembersView {
   LevelsController({required this.api, required this.onStatus});
 
   static const pageSize = 30;
@@ -600,7 +668,7 @@ class LevelsController extends ChangeNotifier {
   String get searchText => _searchText;
   bool get isSearchPending => _searchText.trim() != _committedQuery;
 
-  bool filterOpen = true;
+  bool filterOpen = false;
 
   // Difficulty
   int pguLower = 0;
@@ -696,7 +764,65 @@ class LevelsController extends ChangeNotifier {
     selectedCurationIds.length > 1 ? search() : notifyListeners();
   }
 
+  @override
+  ViewState saveView() {
+    final (pgu, q) = (catalog?.pgu ?? const [], catalog?.q ?? const []);
+    return {
+      if (sort.key != defaultLevelSort.key) 'sort': sort.key.name,
+      if (ascending) 'ascending': true,
+      if (compact) 'compact': true,
+      if (filterOpen) 'filterOpen': true,
+      if (pgu.isNotEmpty && (pguLower != 0 || pguUpper != pgu.length - 1))
+        'pgu': [pgu[pguLower].name, pgu[pguUpper].name],
+      if (includeQ) 'includeQ': true,
+      if (q.isNotEmpty && (qLower != 0 || qUpper != q.length - 1)) 'q': [q[qLower].name, q[qUpper].name],
+      if (selectedSpecials.isNotEmpty) 'special': [...selectedSpecials],
+      if (selectedTagIds.isNotEmpty) 'tags': [...selectedTagIds],
+      if (tagsMatchAll) 'tagsMatchAll': true,
+      if (selectedCurationIds.isNotEmpty) 'curations': [...selectedCurationIds],
+      if (curationsMatchAll) 'curationsMatchAll': true,
+      if (clearedFilter != FilterState.show) 'cleared': clearedFilter.name,
+      if (availableDlFilter != FilterState.show) 'downloadable': availableDlFilter.name,
+    };
+  }
+
+  /// Needs the catalogs ([setCatalogs]): difficulties are saved by name.
+  @override
+  void restoreView(ViewState saved) {
+    List<String> names(List<Difficulty>? list) => [for (final d in list ?? const <Difficulty>[]) d.name];
+
+    final key = saved.choice('sort', LevelSortKey.values);
+    sort = sortOptions.where((option) => option.key == key).firstOrNull ?? sort;
+    ascending = saved.flag('ascending');
+    compact = saved.flag('compact');
+    filterOpen = saved.flag('filterOpen');
+    if (saved.range('pgu', names(catalog?.pgu)) case (final lower, final upper)) {
+      pguLower = lower;
+      pguUpper = upper;
+    }
+    if (saved.range('q', names(catalog?.q)) case (final lower, final upper)) {
+      qLower = lower;
+      qUpper = upper;
+    }
+    includeQ = saved.flag('includeQ');
+    final specials = names(catalog?.special);
+    selectedSpecials.addAll(saved.items<String>('special').where(specials.contains));
+    selectedTagIds.addAll(saved.items('tags'));
+    tagsMatchAll = saved.flag('tagsMatchAll');
+    selectedCurationIds.addAll(saved.items('curations'));
+    curationsMatchAll = saved.flag('curationsMatchAll');
+    clearedFilter = saved.choice('cleared', FilterState.values) ?? clearedFilter;
+    availableDlFilter = saved.choice('downloadable', FilterState.values) ?? availableDlFilter;
+    notifyListeners();
+  }
+
   Future<void> initialize(DifficultyCatalog value, {FacetCatalog? tags, FacetCatalog? curationTypes}) {
+    setCatalogs(value, tags: tags, curationTypes: curationTypes);
+    return search();
+  }
+
+  /// What the filters choose from. Call before [search].
+  void setCatalogs(DifficultyCatalog value, {FacetCatalog? tags, FacetCatalog? curationTypes}) {
     catalog = value;
     tagCatalog = tags;
     curationCatalog = curationTypes;
@@ -711,7 +837,6 @@ class LevelsController extends ChangeNotifier {
       ),
     ].where((g) => g.items.isNotEmpty).toList();
     _applyDefaultRange();
-    return search();
   }
 
   /// Does not notify on every keystroke: rebuilding the whole list makes typing lag.
@@ -930,12 +1055,20 @@ Map<LibrarySort, String> get librarySortLabels => {
 
 // ───────────────────────── Library ─────────────────────────
 
-class LibraryController extends ChangeNotifier {
-  LibraryController({required this.api, required this.installs, required this.onStatus});
+class LibraryController extends ChangeNotifier implements RemembersView {
+  LibraryController({
+    required this.api,
+    required this.installs,
+    required this.onStatus,
+    void Function(String message)? onError,
+  }) : onError = onError ?? onStatus;
 
   final TufApiClient api;
   final InstallCenter installs;
   final void Function(String message) onStatus;
+
+  /// Failures, shown more prominently than [onStatus].
+  final void Function(String message) onError;
 
   AppSettings? settings;
   LevelLibrary? library;
@@ -967,6 +1100,15 @@ class LibraryController extends ChangeNotifier {
   String? _selectionCursor;
 
   LibrarySort sort = LibrarySort.name;
+
+  @override
+  ViewState saveView() => {if (sort != LibrarySort.name) 'sort': sort.name};
+
+  @override
+  void restoreView(ViewState saved) {
+    sort = saved.choice('sort', LibrarySort.values) ?? sort;
+    notifyListeners();
+  }
 
   /// Entries in the chosen sort order, folders first.
   List<LibraryEntry> get entries {
@@ -1168,9 +1310,9 @@ class LibraryController extends ChangeNotifier {
       selection.removeWhere((path) => !alive.contains(path));
       _selectionChanged();
     } on LibraryOperationException catch (e) {
-      onStatus(e.message);
+      onError(e.message);
     } on FileSystemException catch (e) {
-      onStatus(l10n.couldNotReadFolder(e.message));
+      onError(l10n.couldNotReadFolder(e.message));
     }
     notifyListeners();
   }
@@ -1290,9 +1432,9 @@ class LibraryController extends ChangeNotifier {
     try {
       onStatus(await action(current));
     } on LibraryOperationException catch (e) {
-      onStatus(e.message);
+      onError(e.message);
     } on FileSystemException catch (e) {
-      onStatus(l10n.folderOperationFailed(e.message));
+      onError(l10n.folderOperationFailed(e.message));
     }
     await refreshContents();
   }
@@ -1346,7 +1488,7 @@ class LibraryController extends ChangeNotifier {
       if (installs.manager != manager) return;
 
       if (result.total > 0 && result.unchecked == result.total) {
-        if (!quiet) onStatus(l10n.couldNotCheckForUpdates(result.error ?? ''));
+        if (!quiet) onError(l10n.couldNotCheckForUpdates(result.error ?? ''));
         return;
       }
       _pendingUpdates
@@ -1364,7 +1506,7 @@ class LibraryController extends ChangeNotifier {
         ].join(),
       );
     } on FileSystemException catch (e) {
-      if (!quiet) onStatus(l10n.couldNotCheckForUpdates(e.message));
+      if (!quiet) onError(l10n.couldNotCheckForUpdates(e.message));
     } finally {
       isCheckingUpdates = false;
       notifyListeners();
@@ -1374,7 +1516,14 @@ class LibraryController extends ChangeNotifier {
   Future<void> updateAll() => update(_pendingUpdates.values.toList());
 
   /// Queues every level at once, so each one shows that it is waiting.
-  Future<void> update(List<Level> levels) => Future.wait(levels.map(installs.install));
+  Future<void> update(List<Level> levels) async {
+    final several = levels.length > 1;
+    final running = [for (final level in levels) installs.install(level, quiet: several)];
+    final jobs = [for (final level in levels) ?installs.jobFor(level.id)];
+    await Future.wait(running);
+    final failed = jobs.where((job) => job.phase == InstallPhase.failed).length;
+    if (several && failed > 0) onError(l10n.updatesFailed(failed));
+  }
 
   Future<void> uninstall(InstalledLevel level) async {
     final manager = installs.manager;
@@ -1386,7 +1535,7 @@ class LibraryController extends ChangeNotifier {
       await refreshContents();
       onStatus(l10n.deletedLevel(level.song));
     } on FileSystemException catch (e) {
-      onStatus(l10n.couldNotDelete(e.message));
+      onError(l10n.couldNotDelete(e.message));
     } finally {
       notifyListeners();
       // Also refresh the download buttons on the levels page.
@@ -1412,13 +1561,13 @@ class LibraryController extends ChangeNotifier {
     final current = library;
     if (current == null || isMaintaining) return null;
     if (installs.activeCount > 0) {
-      onStatus(l10n.cantDoThisWhile);
+      onError(l10n.cantDoThisWhile);
       return null;
     }
     try {
       return await work(LibraryMaintenance(api, current));
     } on TufApiException catch (e) {
-      onStatus(l10n.couldNotGetLevelInfo(e.message));
+      onError(l10n.couldNotGetLevelInfo(e.message));
       return null;
     } finally {
       _reportMaintenance(null);
@@ -1476,7 +1625,7 @@ class LibraryController extends ChangeNotifier {
 
   Future<void> changeFolder() async {
     if (installs.activeCount > 0) {
-      onStatus(l10n.cantChangeTheFolder);
+      onError(l10n.cantChangeTheFolder);
       return;
     }
 
@@ -1491,9 +1640,9 @@ class LibraryController extends ChangeNotifier {
       await current.save();
       onStatus(l10n.libraryFolderChanged(library!.rootPath));
       installs.refresh();
-      if (recovery case final message?) onStatus(message);
+      if (recovery case final message?) onError(message);
     } on FileSystemException catch (e) {
-      onStatus(l10n.couldNotOpenFolder(e.message));
+      onError(l10n.couldNotOpenFolder(e.message));
     }
   }
 
@@ -1512,7 +1661,7 @@ class LibraryController extends ChangeNotifier {
       if (!await Directory(path).exists()) return;
       await launchUrl(Uri.directory(path));
     } on LibraryOperationException catch (e) {
-      onStatus(e.message);
+      onError(e.message);
     }
   }
 }

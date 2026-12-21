@@ -102,13 +102,22 @@ class PackDownload extends ChangeNotifier {
 }
 
 /// Packs page: searching packs, opening one, and downloading a pack or folder.
-class PacksController extends ChangeNotifier {
-  PacksController({required this.api, required this.levels, required this.installs, required this.onStatus});
+class PacksController extends ChangeNotifier implements RemembersView {
+  PacksController({
+    required this.api,
+    required this.levels,
+    required this.installs,
+    required this.onStatus,
+    void Function(String message)? onError,
+  }) : onError = onError ?? onStatus;
 
   final TufApiClient api;
   final LevelsController levels;
   final InstallCenter installs;
   final void Function(String message) onStatus;
+
+  /// Failures, shown more prominently than [onStatus].
+  final void Function(String message) onError;
 
   /// Records closed packs so "forward" can reopen them.
   NavigationHistory? history;
@@ -131,6 +140,16 @@ class PacksController extends ChangeNotifier {
   String query = '';
   PackSort sort = PackSort.recent;
   bool descending = true;
+
+  @override
+  ViewState saveView() => {if (sort != PackSort.recent) 'sort': sort.name, if (!descending) 'ascending': true};
+
+  @override
+  void restoreView(ViewState saved) {
+    sort = saved.choice('sort', PackSort.values) ?? sort;
+    descending = !saved.flag('ascending');
+    notifyListeners();
+  }
 
   int _requestId = 0;
   Timer? _searchTimer;
@@ -509,7 +528,7 @@ class PacksController extends ChangeNotifier {
         notifyListeners();
       }
       job._start(item.level.id);
-      final ok = await installs.install(item.level, parentFolder: item.folder);
+      final ok = await installs.install(item.level, parentFolder: item.folder, quiet: true);
       job._advance(item.level.id, ok: ok);
       // Collapse finished folders, innermost first.
       final done = [
@@ -534,7 +553,8 @@ class PacksController extends ChangeNotifier {
     job._finish();
 
     final failed = job.failed > 0 ? l10n.failedSuffix(job.failed) : '';
-    onStatus(
+    // One message for the whole pack instead of one for every level that failed.
+    (job.failed > 0 && !job.cancelled ? onError : onStatus)(
       job.cancelled
           ? l10n.stoppedDownloadingPack(job.label, job.done, job.total, failed)
           : l10n.downloadedPack(job.label, job.done, failed),

@@ -173,10 +173,11 @@ void main() {
     });
 
     testWidgets('플레이어 페이지가 없으면 알려준다', (tester) async {
-      await pumpPack(tester, {'id': 'u1', 'username': 'star4th', 'nickname': 'Star'}, [player(3, 'other')]);
+      final app = await pumpPack(tester, {'id': 'u1', 'username': 'star4th', 'nickname': 'Star'}, [player(3, 'other')]);
+      final error = app.errors.first;
       await tap(tester, find.text('Star'));
       expect(find.byType(PlayerProfilePage), findsNothing);
-      expect(find.textContaining('Star 님은 플레이어 페이지가 없습니다'), findsOneWidget);
+      expect(await error, contains('Star 님은 플레이어 페이지가 없습니다'));
     });
   });
 }

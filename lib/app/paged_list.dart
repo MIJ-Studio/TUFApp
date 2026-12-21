@@ -26,6 +26,9 @@ abstract class PagedList<T> extends ChangeNotifier {
 
   int _request = 0;
   bool _started = false;
+
+  /// Whether the list was loaded or is loading for the first time.
+  bool get isStarted => _started;
   bool _disposed = false;
   Timer? _debounce;
 

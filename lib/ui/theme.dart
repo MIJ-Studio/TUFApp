@@ -8,7 +8,39 @@ ThemeData buildAppTheme() => ThemeData(
   // Like the website, characters missing from Roboto (Korean/Chinese/Japanese song names, ...) use these system fonts
   // in order.
   fontFamilyFallback: const ['Malgun Gothic', 'Microsoft YaHei UI', 'Yu Gothic UI', 'Segoe UI'],
+  // Wide windows would stretch messages over the whole page.
+  snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating, width: 560),
 );
+
+/// Corner radii (the small, medium and large shapes of Material 3).
+abstract final class Corners {
+  /// Chips, thumbnails and other small parts.
+  static const small = BorderRadius.all(Radius.circular(8));
+
+  /// Cards, tiles and floating boxes.
+  static const medium = BorderRadius.all(Radius.circular(12));
+
+  /// Large pictures and page headers.
+  static const large = BorderRadius.all(Radius.circular(16));
+}
+
+/// Colors with a meaning that the color scheme has no role for.
+abstract final class SignalColors {
+  static const good = Color(0xFF6BD68A);
+  static const gold = Color(0xFFF2D06B);
+  static const silver = Color(0xFFDADADA);
+  static const orange = Color(0xFFF4A259);
+  static const bad = Color(0xFFF2545B);
+  static const purple = Color(0xFFC4B5FD);
+
+  /// Gold, silver and bronze for the first three ranks, otherwise null (default text color).
+  static Color? medal(int rank) => switch (rank) {
+    1 => gold,
+    2 => silver,
+    3 => orange,
+    _ => null,
+  };
+}
 
 /// "#613E8C" → Color, or null if malformed.
 Color? parseHexColor(String? hex) {

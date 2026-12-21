@@ -338,7 +338,8 @@ class AppSettings {
     this.zoom,
     this.levelFolderTemplate,
     this.fillChartMetadata = false,
-  });
+    Map<String, Map<String, Object?>>? views,
+  }) : views = views ?? {};
 
   String libraryPath;
 
@@ -353,6 +354,9 @@ class AppSettings {
 
   /// Whether downloads get the song, artist and author from TUF written into the level file ([ChartMetadata]).
   bool fillChartMetadata;
+
+  /// How each page was left, by page (see RemembersView).
+  final Map<String, Map<String, Object?>> views;
 
   /// Where tests keep the settings file, so they never touch the real one.
   @visibleForTesting
@@ -375,6 +379,7 @@ class AppSettings {
     double? zoom;
     String? template;
     var fillChart = false;
+    final views = <String, Map<String, Object?>>{};
     try {
       if (await file.exists()) {
         final json = jsonDecode(await file.readAsString());
@@ -384,6 +389,11 @@ class AppSettings {
           if (json['zoom'] case final num value when value > 0) zoom = value.toDouble();
           if (json['levelFolderTemplate'] case final String value when value.trim().isNotEmpty) template = value;
           fillChart = json['fillChartMetadata'] == true;
+          if (json['views'] case final Map<String, dynamic> saved) {
+            for (final MapEntry(:key, :value) in saved.entries) {
+              if (value is Map<String, dynamic>) views[key] = value;
+            }
+          }
         }
       }
     } on FormatException {
@@ -395,6 +405,7 @@ class AppSettings {
       zoom: zoom,
       levelFolderTemplate: template,
       fillChartMetadata: fillChart,
+      views: views,
     );
   }
 
@@ -416,6 +427,7 @@ class AppSettings {
         'zoom': ?zoom,
         'levelFolderTemplate': ?levelFolderTemplate,
         if (fillChartMetadata) 'fillChartMetadata': true,
+        if (views.isNotEmpty) 'views': views,
       }),
       flush: true,
     );

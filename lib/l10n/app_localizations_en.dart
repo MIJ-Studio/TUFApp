@@ -2324,4 +2324,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateDone => 'Updated';
+
+  @override
+  String get backToTop => 'Back to top';
+
+  @override
+  String updatesFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'levels', one: 'level');
+    return '$count $_temp0 could not be updated.';
+  }
 }

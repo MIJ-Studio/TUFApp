@@ -5,9 +5,10 @@ import '../core/models/facet.dart';
 import '../core/models/profile.dart';
 import '../core/models/search_models.dart';
 import 'paged_list.dart';
+import 'view_state.dart';
 
 /// Passes page: every pass on TUF. Searching, sorting and filtering happen on the server.
-class ClearsController extends PagedList<PlayerPassEntry> {
+class ClearsController extends PagedList<PlayerPassEntry> implements RemembersView {
   ClearsController(super.api, {required this.catalog});
 
   /// Difficulties for the slider (loaded at startup).
@@ -29,6 +30,52 @@ class ClearsController extends PagedList<PlayerPassEntry> {
   GameVersionFilter version = GameVersionFilter.all;
 
   int? _seed;
+
+  /// The saved slider range, until the difficulties it is looked up in are loaded.
+  ViewState? _savedRange;
+
+  @override
+  ViewState saveView() {
+    final pgu = catalog()?.pgu ?? const [];
+    final (lower, upper) = (pguLower ?? 0, pguUpper ?? pgu.length - 1);
+    return {
+      if (sort != ClearSort.recent) 'sort': sort.name,
+      if (!descending) 'ascending': true,
+      if (filterOpen) 'filterOpen': true,
+      if (_savedRange != null)
+        'pgu': _savedRange!['pgu']
+      else if (pgu.isNotEmpty && (lower != 0 || upper != pgu.length - 1))
+        'pgu': [pgu[lower].name, pgu[upper].name],
+      if (specialDifficulties.isNotEmpty) 'special': [...specialDifficulties],
+      if (keyCount != KeyCountFilter.all) 'keyCount': keyCount.name,
+      if (worldsFirst != WorldsFirstFilter.none) 'worldsFirst': worldsFirst.name,
+      if (version != GameVersionFilter.all) 'version': version.name,
+    };
+  }
+
+  @override
+  void restoreView(ViewState saved) {
+    sort = saved.choice('sort', ClearSort.values) ?? sort;
+    descending = !saved.flag('ascending');
+    filterOpen = saved.flag('filterOpen');
+    specialDifficulties.addAll(saved.items('special'));
+    keyCount = saved.choice('keyCount', KeyCountFilter.values) ?? keyCount;
+    worldsFirst = saved.choice('worldsFirst', WorldsFirstFilter.values) ?? worldsFirst;
+    version = saved.choice('version', GameVersionFilter.values) ?? version;
+    if (saved.containsKey('pgu')) _savedRange = saved;
+    notifyListeners();
+  }
+
+  /// Applies the saved slider range once the difficulties are loaded.
+  void onCatalogLoaded() {
+    final range = _savedRange?.range('pgu', [for (final d in catalog()!.pgu) d.name]);
+    _savedRange = null;
+    if (range == null) return;
+    pguLower = range.$1;
+    pguUpper = range.$2;
+    // The page may have been opened before this.
+    isStarted ? reload() : notifyListeners();
+  }
 
   /// Number of filters changed from their defaults (shown as a badge on the filter button).
   int get activeFilterCount {
@@ -137,6 +184,7 @@ class ClearsController extends PagedList<PlayerPassEntry> {
   }
 
   void resetFilters() {
+    _savedRange = null;
     pguLower = null;
     pguUpper = null;
     specialDifficulties.clear();
@@ -148,7 +196,7 @@ class ClearsController extends PagedList<PlayerPassEntry> {
 }
 
 /// Leaderboard page: player rankings.
-class LeaderboardController extends PagedList<LeaderboardPlayer> {
+class LeaderboardController extends PagedList<LeaderboardPlayer> implements RemembersView {
   LeaderboardController(super.api);
 
   static const pageSize = 30;
@@ -156,6 +204,19 @@ class LeaderboardController extends PagedList<LeaderboardPlayer> {
   String query = '';
   LeaderboardSort sort = LeaderboardSort.rankedScore;
   bool descending = true;
+
+  @override
+  ViewState saveView() => {
+    if (sort != LeaderboardSort.rankedScore) 'sort': sort.name,
+    if (!descending) 'ascending': true,
+  };
+
+  @override
+  void restoreView(ViewState saved) {
+    sort = saved.choice('sort', LeaderboardSort.values) ?? sort;
+    descending = !saved.flag('ascending');
+    notifyListeners();
+  }
 
   @override
   Future<({List<LeaderboardPlayer> items, int total, bool hasMore})> fetch(int offset) async {
@@ -191,7 +252,7 @@ class LeaderboardController extends PagedList<LeaderboardPlayer> {
 }
 
 /// Creators page: the creator list (the website's /creators).
-class CreatorsController extends PagedList<CreatorListEntry> {
+class CreatorsController extends PagedList<CreatorListEntry> implements RemembersView {
   CreatorsController(super.api);
 
   static const pageSize = 30;
@@ -207,6 +268,27 @@ class CreatorsController extends PagedList<CreatorListEntry> {
   /// Only creators with levels of these curation types; with [curationsMatchAll], creators with all of them.
   final Set<int> curationTypeIds = {};
   bool curationsMatchAll = false;
+
+  @override
+  ViewState saveView() => {
+    if (sort != CreatorSort.chartsTotal) 'sort': sort.name,
+    if (!descending) 'ascending': true,
+    if (filterOpen) 'filterOpen': true,
+    'verification': ?verification?.name,
+    if (curationTypeIds.isNotEmpty) 'curations': [...curationTypeIds],
+    if (curationsMatchAll) 'curationsMatchAll': true,
+  };
+
+  @override
+  void restoreView(ViewState saved) {
+    sort = saved.choice('sort', CreatorSort.values) ?? sort;
+    descending = !saved.flag('ascending');
+    filterOpen = saved.flag('filterOpen');
+    verification = saved.choice('verification', CreatorVerification.values);
+    curationTypeIds.addAll(saved.items('curations'));
+    curationsMatchAll = saved.flag('curationsMatchAll');
+    notifyListeners();
+  }
 
   int get activeFilterCount => [verification != null, curationTypeIds.isNotEmpty].where((on) => on).length;
 

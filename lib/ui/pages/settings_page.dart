@@ -384,11 +384,8 @@ class _ApplyToDownloadedSettingState extends State<_ApplyToDownloadedSetting> {
     final app = widget.app;
     final fill = app.fillChartMetadata;
     final plan = await app.library.planApply(app.levelFolderTemplate);
-    if (!mounted) return;
-    if (plan == null) {
-      _showResult(context, app.status);
-      return;
-    }
+    // Why it couldn't run was reported already.
+    if (plan == null || !mounted) return;
     if (plan.renames.isEmpty && !fill) {
       _showResult(context, l10n.noFoldersToRename);
       return;

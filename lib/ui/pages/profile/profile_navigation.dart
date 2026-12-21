@@ -72,8 +72,7 @@ abstract final class ProfileNavigation {
   static bool _opening = false;
 
   /// Fetches what's needed with [load], then opens the page with the returned function.
-  /// Shows a progress bar at the top after 0.2 s, and reports failures on the visible page
-  /// (the status line below may be covered by another page).
+  /// Shows a progress bar at the top after 0.2 s, and reports failures.
   static Future<void> _open(
     BuildContext context,
     String failText,
@@ -82,7 +81,6 @@ abstract final class ProfileNavigation {
     if (_opening) return;
     _opening = true;
     final app = AppScope.of(context);
-    final messenger = ScaffoldMessenger.maybeOf(context);
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
     OverlayEntry? progress;
     final showProgress = Timer(const Duration(milliseconds: 200), () {
@@ -99,9 +97,7 @@ abstract final class ProfileNavigation {
       // Don't wait for the opened page to close; waiting would block opening another page from inside it.
       if (context.mounted) show(context);
     } on Object catch (e) {
-      final text = '$failText: ${TufApiException.messageOf(e)}';
-      app.setStatus(text);
-      messenger?.showSnackBar(SnackBar(content: Text(text)));
+      app.reportError('$failText: ${TufApiException.messageOf(e)}');
     } finally {
       showProgress.cancel();
       progress?.remove();
@@ -114,7 +110,7 @@ abstract final class ProfileNavigation {
     final app = AppScope.of(context);
     Navigator.of(context).popUntil((route) => route.isFirst);
     app.setPage(AppPage.packs);
-    if (!await app.packs.openById(packRef)) app.setStatus(l10n.couldntOpenThePack);
+    if (!await app.packs.openById(packRef)) app.reportError(l10n.couldntOpenThePack);
   }
 
   /// Searches the packs page for packs made by this user (the website's "View user's packs").

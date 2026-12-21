@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -51,12 +52,15 @@ class TufApp extends StatefulWidget {
 class _TufAppState extends State<TufApp> {
   late AppLanguage _shown = appLanguage;
   final _navigatorKey = GlobalKey<NavigatorState>();
+  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
+  late StreamSubscription<String> _errors;
   late final _observer = AppNavigatorObserver(widget.controller.history);
 
   @override
   void initState() {
     super.initState();
     widget.controller.addListener(_onAppChanged);
+    _errors = widget.controller.errors.listen(_showError);
   }
 
   @override
@@ -65,13 +69,47 @@ class _TufAppState extends State<TufApp> {
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller.removeListener(_onAppChanged);
       widget.controller.addListener(_onAppChanged);
+      _errors.cancel();
+      _errors = widget.controller.errors.listen(_showError);
     }
   }
 
   @override
   void dispose() {
     widget.controller.removeListener(_onAppChanged);
+    _errors.cancel();
     super.dispose();
+  }
+
+  /// Pops up a failure over whichever page is open. Only the latest one stays.
+  void _showError(String message) {
+    final messenger = _messengerKey.currentState;
+    if (messenger == null) return;
+    final colors = Theme.of(messenger.context).colorScheme;
+    messenger
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 6),
+          showCloseIcon: true,
+          backgroundColor: colors.surfaceContainerHighest,
+          closeIconColor: colors.onSurfaceVariant,
+          content: Row(
+            spacing: 12,
+            children: [
+              Icon(Icons.error_outline, color: colors.error),
+              Expanded(
+                child: Text(
+                  message,
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: colors.onSurface),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
   }
 
   void _onAppChanged() {
@@ -94,6 +132,7 @@ class _TufAppState extends State<TufApp> {
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
       navigatorKey: _navigatorKey,
+      scaffoldMessengerKey: _messengerKey,
       navigatorObservers: [_observer],
       builder: (context, child) =>
           AppShortcuts(app: widget.controller, navigatorKey: _navigatorKey, observer: _observer, child: child!),

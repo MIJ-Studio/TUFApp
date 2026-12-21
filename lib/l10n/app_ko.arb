@@ -640,5 +640,7 @@
   "cancelAll": "모두 취소",
   "recentDownloads": "최근 기록",
   "clearHistory": "기록 지우기",
-  "updateDone": "업데이트 완료"
+  "updateDone": "업데이트 완료",
+  "backToTop": "맨 위로",
+  "updatesFailed": "레벨 {count}개를 업데이트하지 못했습니다."
 }

@@ -1814,5 +1814,14 @@
   "cancelAll": "Cancel all",
   "recentDownloads": "Recent",
   "clearHistory": "Clear",
-  "updateDone": "Updated"
+  "updateDone": "Updated",
+  "backToTop": "Back to top",
+  "updatesFailed": "{count} {count, plural, =1{level} other{levels}} could not be updated.",
+  "@updatesFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

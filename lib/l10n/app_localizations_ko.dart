@@ -2276,4 +2276,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get updateDone => '업데이트 완료';
+
+  @override
+  String get backToTop => '맨 위로';
+
+  @override
+  String updatesFailed(int count) {
+    return '레벨 $count개를 업데이트하지 못했습니다.';
+  }
 }
