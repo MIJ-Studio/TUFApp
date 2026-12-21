@@ -55,7 +55,8 @@ class RenderFadeEdges extends RenderProxyBox {
   /// How much wider the content is than the box; 0 if it fits.
   double get overflow {
     final child = this.child;
-    if (child == null || !hasSize) return 0;
+    // A child that was just swapped in has no size until the next layout.
+    if (child == null || !child.hasSize || !hasSize) return 0;
     return (child.size.width - size.width).clamp(0.0, double.infinity);
   }
 

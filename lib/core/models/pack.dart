@@ -54,15 +54,25 @@ class LevelPack {
 }
 
 class PackOwner {
-  const PackOwner({required this.name, this.avatarUrl});
+  const PackOwner({required this.name, this.avatarUrl, this.userId, this.handle});
 
   factory PackOwner.fromJson(Map<String, dynamic> json) => PackOwner(
     name: asStringOrNull(json['nickname']) ?? asStringOrNull(json['username']) ?? '',
     avatarUrl: asStringOrNull(json['avatarUrl']),
+    userId: asStringOrNull(json['id']),
+    handle: asStringOrNull(json['username']),
   );
 
   final String name;
   final String? avatarUrl;
+
+  /// TUF account id (not a player id; see TufApiClient.findPlayerId).
+  final String? userId;
+
+  /// TUF account name.
+  final String? handle;
+
+  bool get hasAccount => userId != null && handle != null;
 }
 
 /// Level preview for a list card (only id, song and difficulty id).

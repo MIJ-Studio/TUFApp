@@ -267,7 +267,7 @@ class ClearRow extends StatelessWidget {
       title: SlideOverflow(
         child: slidingText(hidden ? l10n.hiddenLevel : level.song, style: theme.textTheme.titleMedium),
       ),
-      bottomText: hidden ? null : level.creatorDisplay,
+      creatorsOf: hidden ? null : level,
       extra: _Player(pass: pass),
     );
   }

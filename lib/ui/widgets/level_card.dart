@@ -14,6 +14,7 @@ import 'common.dart';
 import 'hover_tip.dart';
 import 'labels.dart';
 import 'motion.dart';
+import 'name_link.dart';
 import 'raster_snapshot.dart';
 import 'slide_overflow.dart';
 import 'video_backdrop.dart';
@@ -764,7 +765,9 @@ class _CreatorInfo extends StatelessWidget {
           height: 20,
           child: HoverTip(
             message: creator,
-            child: SlideOverflow(child: slidingText(creator, style: theme.textTheme.bodyMedium)),
+            child: SlideOverflow(
+              child: CreatorLinks(level: level, style: theme.textTheme.bodyMedium, fallback: creator),
+            ),
           ),
         ),
       ],

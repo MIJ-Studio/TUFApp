@@ -199,31 +199,28 @@ class Level {
   /// team → charter/VFX credits ("A & B", "A | B", "A & B | C", "A & 2 more | B") → the creator string from
   /// search results. Each role lists two names before shortening to "& n more".
   String? get creatorDisplay {
-    if (team != null) return team;
+    final parts = creatorParts;
+    return parts.isEmpty ? null : parts.map((part) => part.text).join();
+  }
 
-    final charters = creditedNames('charter');
-    final vfxers = creditedNames('vfxer');
-    final primaryCount = charters.length + vfxers.length;
+  /// [creatorDisplay] cut into names and the separators between them, so each name can link to its creator.
+  List<CreatorPart> get creatorParts {
+    if (team case final team?) return [CreatorPart(team, isGroup: true)];
 
-    String roleList(List<String> names) => switch (names.length) {
-      1 => names[0],
-      2 => '${names[0]} & ${names[1]}',
-      _ => '${names[0]} & ${names.length - 1} more',
-    };
-
-    if (primaryCount >= 3) {
-      return [if (charters.isNotEmpty) roleList(charters), if (vfxers.isNotEmpty) roleList(vfxers)].join(' | ');
+    final parts = <CreatorPart>[];
+    for (final role in const ['charter', 'vfxer']) {
+      final people = _creditsFor(role);
+      if (people.isEmpty) continue;
+      if (parts.isNotEmpty) parts.add(const CreatorPart(' | '));
+      CreatorPart person(LevelCredit credit) => CreatorPart(credit.creatorName!, creatorId: credit.creatorId);
+      parts.add(person(people[0]));
+      if (people.length == 1) continue;
+      parts
+        ..add(const CreatorPart(' & '))
+        ..add(people.length == 2 ? person(people[1]) : CreatorPart('${people.length - 1} more', isGroup: true));
     }
-
-    if (primaryCount == 2) {
-      if (charters.length == 2) return roleList(charters);
-      if (vfxers.length == 2) return roleList(vfxers);
-      if (charters.length == 1 && vfxers.length == 1) return '${charters[0]} | ${vfxers[0]}';
-    }
-
-    if (charters.isNotEmpty) return charters.first;
-    if (vfxers.isNotEmpty) return vfxers.first;
-    return creator;
+    if (parts.isNotEmpty) return parts;
+    return [if (creator case final creator?) CreatorPart(creator)];
   }
 
   /// Every creator without shortening, all joined with " & " ("A & B & C"), for places with room for all names
@@ -238,10 +235,26 @@ class Level {
   }
 
   /// Names credited with [role] ("charter", "vfxer"), in the website's order.
-  List<String> creditedNames(String role) {
+  List<String> creditedNames(String role) => [for (final credit in _creditsFor(role)) credit.creatorName!];
+
+  /// Named credits for [role], in the website's order.
+  List<LevelCredit> _creditsFor(String role) {
     final sorted = [...credits]..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
-    return sorted.where((c) => c.role?.toLowerCase() == role).map((c) => c.creatorName).whereType<String>().toList();
+    return sorted.where((c) => c.role?.toLowerCase() == role && c.creatorName != null).toList();
   }
+}
+
+/// A piece of [Level.creatorDisplay]: a name, several people at once, or a separator.
+class CreatorPart {
+  const CreatorPart(this.text, {this.creatorId, this.isGroup = false});
+
+  final String text;
+
+  /// The creator [text] names. Null for anything else, and when the server sent only a name.
+  final int? creatorId;
+
+  /// Stands for several people (a team, "2 more").
+  final bool isGroup;
 }
 
 /// Another name for a song or artist, e.g. field "artist", alias "cametek".

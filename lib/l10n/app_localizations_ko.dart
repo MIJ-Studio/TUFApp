@@ -1514,6 +1514,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get couldntOpenThePage => '페이지를 열지 못했어요';
 
   @override
+  String noPlayerPage(Object name) {
+    return '$name 님은 플레이어 페이지가 없습니다.';
+  }
+
+  @override
   String get collapse => '접기';
 
   @override

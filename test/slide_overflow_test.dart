@@ -172,4 +172,17 @@ void main() {
     expect(tester.takeException(), isNull, reason: '가로로 넘쳐도 오류가 나면 안 된다');
     expect(edges(tester).overflow, 120, reason: '20 * 10 - 80');
   });
+
+  testWidgets('내용이 다른 종류의 위젯으로 바뀌어도 깨지지 않는다', (tester) async {
+    Future<void> pump(Widget child) => tester.pumpWidget(
+      MaterialApp(
+        home: Center(
+          child: SizedBox(width: 50, child: SlideOverflow(child: child)),
+        ),
+      ),
+    );
+    await pump(slidingText('a long line of text'));
+    await pump(Row(mainAxisSize: MainAxisSize.min, children: [slidingText('a long line of text')]));
+    expect(tester.takeException(), isNull);
+  });
 }

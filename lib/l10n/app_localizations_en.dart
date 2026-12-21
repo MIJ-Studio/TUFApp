@@ -1548,6 +1548,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get couldntOpenThePage => 'Couldn\'t open the page';
 
   @override
+  String noPlayerPage(Object name) {
+    return '$name has no player page.';
+  }
+
+  @override
   String get collapse => 'Collapse';
 
   @override

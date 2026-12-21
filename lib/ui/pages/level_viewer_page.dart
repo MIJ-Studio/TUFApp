@@ -20,6 +20,7 @@ import '../widgets/level_info_dialog.dart';
 import 'pass_viewer_page.dart';
 import 'profile/profile_navigation.dart';
 import '../widgets/motion.dart';
+import '../widgets/name_link.dart';
 import '../widgets/pass_row.dart';
 import '../widgets/slide_overflow.dart';
 import '../widgets/smooth_scroll.dart';
@@ -307,25 +308,25 @@ class _Records extends StatelessWidget {
           children: [
             _RecordRow(
               label: l10n.firstClear,
-              who: summary?.firstClear?.playerName,
+              by: summary?.firstClear,
               value: formatDate(summary?.firstClear?.clearedAt),
               last: true,
             ),
             _RecordRow(
               label: l10n.highestScore,
-              who: best?.playerName,
+              by: best,
               value: best == null ? null : formatScore(best.score),
               last: true,
             ),
             _RecordRow(
               label: l10n.highestSpeed,
-              who: speed?.playerName,
+              by: speed,
               value: speed == null ? null : '${formatSpeed(speed.speed)}x',
               last: true,
             ),
             _RecordRow(
               label: l10n.highestAccuracy,
-              who: accuracy?.playerName,
+              by: accuracy,
               value: accuracy == null ? null : formatAccuracy(accuracy.accuracy),
               last: true,
             ),
@@ -355,10 +356,12 @@ class _Records extends StatelessWidget {
 
 /// One "Highest score  [Jipper | 67016.00]" row, left empty while unknown.
 class _RecordRow extends StatelessWidget {
-  const _RecordRow({required this.label, this.who, this.value, this.last = false});
+  const _RecordRow({required this.label, this.by, this.value, this.last = false});
 
   final String label;
-  final String? who;
+
+  /// The pass that holds the record. The name opens its player.
+  final LevelPass? by;
   final String? value;
   final bool last;
 
@@ -366,7 +369,8 @@ class _RecordRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     // Empty text counts as missing (formatDate gives '' without a date), so no empty box is drawn.
-    final who = this.who?.isEmpty ?? true ? null : this.who;
+    final by = this.by;
+    final who = by == null || by.playerName.isEmpty ? null : by.playerName;
     final value = this.value?.isEmpty ?? true ? null : this.value;
     final style = theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onSecondaryContainer);
 
@@ -392,7 +396,13 @@ class _RecordRow extends StatelessWidget {
                             // Long names scroll on their own; the record (date, score, ...) always stays visible.
                             if (who != null)
                               Flexible(
-                                child: SlideOverflow(child: slidingText(who, style: style)),
+                                child: SlideOverflow(
+                                  child: NameLink(
+                                    who,
+                                    style: style,
+                                    onTap: () => ProfileNavigation.openPlayer(context, by!.playerId),
+                                  ),
+                                ),
                               ),
                             if (who != null && value != null) Text('  |  ', style: style),
                             if (value != null) Text(value, maxLines: 1, softWrap: false, style: style),

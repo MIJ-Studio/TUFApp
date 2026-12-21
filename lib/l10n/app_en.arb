@@ -1337,6 +1337,14 @@
   "notFound": "Not found",
   "nothingHere": "Nothing here",
   "couldntOpenThePage": "Couldn't open the page",
+  "noPlayerPage": "{name} has no player page.",
+  "@noPlayerPage": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
   "collapse": "Collapse",
   "expand": "Expand",
   "couldntLoadMore": "Couldn't load more",

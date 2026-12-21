@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app/controllers.dart';
 import '../../../core/l10n.dart';
+import '../../../core/models/pack.dart';
 import '../../../core/tuf_api_client.dart';
 import '../level_viewer_page.dart';
 import '../pass_viewer_page.dart';
@@ -13,10 +14,42 @@ import 'player_profile_page.dart';
 /// Navigation from profile pages. Targets known only by id are fetched before opening.
 abstract final class ProfileNavigation {
   static Future<void> openPlayer(BuildContext context, int playerId) =>
-      Navigator.of(context).push(MaterialPageRoute(builder: (context) => PlayerProfilePage(playerId: playerId)));
+      _openProfile(Navigator.of(context), '/player/$playerId', PlayerProfilePage(playerId: playerId));
 
   static Future<void> openCreator(BuildContext context, int creatorId) =>
-      Navigator.of(context).push(MaterialPageRoute(builder: (context) => CreatorProfilePage(creatorId: creatorId)));
+      openCreatorIn(Navigator.of(context), creatorId);
+
+  /// For dialogs that close first, after which their own context can't be used.
+  static Future<void> openCreatorIn(NavigatorState navigator, int creatorId) =>
+      _openProfile(navigator, '/creator/$creatorId', CreatorProfilePage(creatorId: creatorId));
+
+  /// Does nothing if that page is already on top (a creator's own name on their levels).
+  static Future<void> _openProfile(NavigatorState navigator, String name, Widget page) async {
+    var isOpen = false;
+    // Only looks at the top route; nothing is popped.
+    navigator.popUntil((route) {
+      isOpen = route.settings.name == name;
+      return true;
+    });
+    if (isOpen) return;
+    await navigator.push(
+      MaterialPageRoute<void>(
+        settings: RouteSettings(name: name),
+        builder: (context) => page,
+      ),
+    );
+  }
+
+  /// Opens the player page of a pack's owner.
+  static Future<void> openPackOwner(BuildContext context, PackOwner owner) =>
+      _open(context, l10n.couldntOpenThePage, () async {
+        final (userId, handle) = (owner.userId, owner.handle);
+        final playerId = userId == null || handle == null
+            ? null
+            : await AppScope.of(context).api.findPlayerId(userId: userId, handle: handle);
+        if (playerId == null) throw TufApiException(l10n.noPlayerPage(owner.name));
+        return (context) => openPlayer(context, playerId);
+      });
 
   static Future<void> openLevel(BuildContext context, int levelId) =>
       _open(context, l10n.couldntOpenTheLevel, () async {

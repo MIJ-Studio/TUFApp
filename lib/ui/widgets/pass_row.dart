@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../../app/controllers.dart';
 import '../../core/l10n.dart';
+import '../../core/models/level.dart';
 import '../../core/models/pass.dart';
 import 'common.dart';
 import 'hover_tip.dart';
 import 'labels.dart';
 import 'level_card.dart';
 import 'motion.dart';
+import 'name_link.dart';
 import 'pass_badges.dart';
 import 'slide_overflow.dart';
 import 'video_backdrop.dart';
@@ -26,7 +28,8 @@ class PassRow extends StatelessWidget {
     required this.title,
     required this.onTap,
     this.top,
-    this.bottomText,
+    this.onTopTap,
+    this.creatorsOf,
     this.showJudgements = false,
     this.extra,
     this.impact,
@@ -45,11 +48,14 @@ class PassRow extends StatelessWidget {
   /// Dim top line.
   final String? top;
 
+  /// Makes the top line a link (the player's name in favorites).
+  final VoidCallback? onTopTap;
+
   /// Middle line (song name, player name, ...).
   final Widget title;
 
-  /// Dim text at the start of the bottom line (level creator, ...).
-  final String? bottomText;
+  /// Level whose creators start the bottom line.
+  final Level? creatorsOf;
 
   /// Whether the bottom line shows the judgements before the flags (when comparing passes on one level, like
   /// leaderboards).
@@ -133,7 +139,11 @@ class PassRow extends StatelessWidget {
                       child: top == null || top.isEmpty
                           ? const SizedBox.shrink()
                           : SlideOverflow(
-                              child: slidingText(top, style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
+                              child: NameLink(
+                                top,
+                                onTap: onTopTap,
+                                style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                              ),
                             ),
                     ),
                   ),
@@ -157,8 +167,11 @@ class PassRow extends StatelessWidget {
                                   mainAxisSize: MainAxisSize.min,
                                   spacing: 6,
                                   children: [
-                                    if (bottomText case final text? when text.isNotEmpty)
-                                      Text(text, style: theme.textTheme.labelMedium?.copyWith(color: muted)),
+                                    if (creatorsOf case final level? when level.creatorParts.isNotEmpty)
+                                      CreatorLinks(
+                                        level: level,
+                                        style: theme.textTheme.labelMedium?.copyWith(color: muted),
+                                      ),
                                     if (showJudgements) JudgementStrip(pass: pass),
                                   ],
                                 ),

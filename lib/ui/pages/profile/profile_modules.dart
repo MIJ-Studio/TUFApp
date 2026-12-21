@@ -566,10 +566,11 @@ class ProfileScoreCard extends StatelessWidget {
           : hidden
           ? null
           : ['#${level.id}', if (level.artist.isNotEmpty) level.artist].join(' - '),
+      onTopTap: featured ? () => ProfileNavigation.openPlayer(context, pass.playerId) : null,
       title: SlideOverflow(
         child: slidingText(hidden ? l10n.hiddenLevel : level.song, style: theme.textTheme.titleMedium),
       ),
-      bottomText: hidden ? null : level.creatorDisplay,
+      creatorsOf: hidden ? null : level,
       impact: impact,
       potentialImpact: impact == null ? potentialImpact : null,
       showDate: !featured,

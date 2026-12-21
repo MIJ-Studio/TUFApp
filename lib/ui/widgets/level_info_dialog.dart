@@ -4,7 +4,7 @@ import '../../app/controllers.dart';
 import '../../core/l10n.dart';
 import '../../core/models/level.dart';
 import 'common.dart';
-import '../pages/profile/creator_profile_page.dart';
+import '../pages/profile/profile_navigation.dart';
 import 'hover_tip.dart';
 import 'slide_overflow.dart';
 import 'smooth_scroll.dart';
@@ -224,7 +224,7 @@ class _People extends StatelessWidget {
                     final id? => () {
                       // This dialog's context is unusable once it closes, so grab the navigator first.
                       final navigator = Navigator.of(context)..pop();
-                      navigator.push(MaterialPageRoute(builder: (context) => CreatorProfilePage(creatorId: id)));
+                      ProfileNavigation.openCreatorIn(navigator, id);
                     },
                     null => null,
                   },

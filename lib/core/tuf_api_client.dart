@@ -108,6 +108,17 @@ class TufApiClient {
     return PlayerProfile.fromJson(json);
   }
 
+  /// The player linked to a TUF account, or null if there is none.
+  /// Packs only name the account, so look it up by [handle] and pick the result with the same [userId].
+  Future<int?> findPlayerId({required String userId, required String handle}) async {
+    final json = await _getJson('v3/players/search', {'query': handle, 'limit': '100'});
+    if (json is! Map<String, dynamic>) throw TufApiException(l10n.unexpectedLeaderboardResponse);
+    for (final player in asObjectList(json['results'])) {
+      if (player['user'] case {'id': final Object id} when '$id' == userId) return asIntOrNull(player['id']);
+    }
+    return null;
+  }
+
   /// Searches all passes (the website's pass list).
   Future<({List<PlayerPassEntry> passes, int total, int? seed})> searchPasses(ClearSearchQuery query) async {
     final json = await _getJson('v2/database/passes', query.toQueryParameters());

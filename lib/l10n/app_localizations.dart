@@ -2552,6 +2552,12 @@ abstract class AppLocalizations {
   /// **'Couldn\'t open the page'**
   String get couldntOpenThePage;
 
+  /// No description provided for @noPlayerPage.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has no player page.'**
+  String noPlayerPage(Object name);
+
   /// No description provided for @collapse.
   ///
   /// In en, this message translates to:

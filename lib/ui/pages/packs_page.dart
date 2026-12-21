@@ -11,6 +11,7 @@ import '../widgets/hover_tip.dart';
 import '../widgets/labels.dart';
 import '../widgets/level_card.dart';
 import '../widgets/motion.dart';
+import '../widgets/name_link.dart';
 import '../widgets/raster_snapshot.dart';
 import '../widgets/slide_overflow.dart';
 import '../app_shortcuts.dart';
@@ -415,7 +416,13 @@ class _PackCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            _OwnerLine(owner: pack.owner),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: PackOwnerLink(
+                owner: pack.owner,
+                avatar: _Avatar(url: pack.owner?.avatarUrl, size: 26),
+              ),
+            ),
             const SizedBox(height: 10),
             Divider(height: 1, color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5)),
             const SizedBox(height: 10),
@@ -731,27 +738,6 @@ class _Likes extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       InfoChip(icon: Icons.favorite_border, label: formatNumber(count), tip: l10n.likeCount(count));
-}
-
-class _OwnerLine extends StatelessWidget {
-  const _OwnerLine({required this.owner});
-
-  final PackOwner? owner;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final name = owner?.name ?? l10n.unknown;
-    return Row(
-      children: [
-        _Avatar(url: owner?.avatarUrl, size: 26),
-        const SizedBox(width: 8),
-        Expanded(
-          child: SlideOverflow(child: slidingText(name, style: theme.textTheme.bodyMedium)),
-        ),
-      ],
-    );
-  }
 }
 
 /// Preview row: difficulty icon and song name.
@@ -1148,11 +1134,10 @@ class _DetailHeader extends StatelessWidget {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      _Avatar(url: pack.owner?.avatarUrl, size: 24),
-                      const SizedBox(width: 8),
                       Flexible(
-                        child: SlideOverflow(
-                          child: slidingText(pack.owner?.name ?? l10n.unknown, style: theme.textTheme.bodyMedium),
+                        child: PackOwnerLink(
+                          owner: pack.owner,
+                          avatar: _Avatar(url: pack.owner?.avatarUrl, size: 24),
                         ),
                       ),
                       const SizedBox(width: 16),
