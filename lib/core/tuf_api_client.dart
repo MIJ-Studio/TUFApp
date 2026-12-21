@@ -14,6 +14,7 @@ import 'models/browse.dart';
 import 'models/difficulty.dart';
 import 'models/facet.dart';
 import 'models/level.dart';
+import 'models/level_detail.dart';
 import 'models/pack.dart';
 import 'models/pass.dart';
 import 'models/profile.dart';
@@ -51,13 +52,15 @@ class TufApiClient {
     return PagedResult.fromJson(json, Level.fromJson);
   }
 
-  Future<Level> getLevel(int id) async {
+  Future<Level> getLevel(int id) async => (await getLevelDetail(id)).level;
+
+  /// A level with its descriptions and its rerate and curation histories.
+  Future<LevelDetail> getLevelDetail(int id) async {
     final json = await _getJson('v2/database/levels/$id');
-    final level = json is Map<String, dynamic> ? json['level'] : null;
-    if (level is! Map<String, dynamic>) {
+    if (json is! Map<String, dynamic> || json['level'] is! Map<String, dynamic>) {
       throw TufApiException(l10n.noLevelField(id));
     }
-    return Level.fromJson(level);
+    return LevelDetail.fromJson(json);
   }
 
   Future<List<Difficulty>> getDifficulties() async {

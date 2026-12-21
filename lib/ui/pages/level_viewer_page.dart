@@ -6,9 +6,11 @@ import '../../app/controllers.dart';
 import '../../core/image_cache_store.dart';
 import '../../core/l10n.dart';
 import '../../core/models/level.dart';
+import '../../core/models/level_detail.dart';
 import '../../core/models/pass.dart';
 import '../../core/tuf_api_client.dart';
 import '../widgets/common.dart';
+import '../widgets/detail_notes.dart';
 import '../widgets/embedded_video.dart';
 import '../widgets/side_by_side.dart';
 import '../widgets/hover_tip.dart';
@@ -43,6 +45,7 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
   final _scroll = SmoothScrollController();
 
   late Level _level = widget.level;
+  LevelDetail? _detail;
   LevelPassSummary? _summary;
   bool _loading = true;
   String? _error;
@@ -93,8 +96,12 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
 
   Future<void> _refreshLevel(TufApiClient api) async {
     try {
-      final full = await api.getLevel(_level.id);
-      if (mounted) setState(() => _level = full);
+      final detail = await api.getLevelDetail(_level.id);
+      if (!mounted) return;
+      setState(() {
+        _level = detail.level;
+        _detail = detail;
+      });
     } on Object {
       // The card already has what it needs.
     }
@@ -111,6 +118,16 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
       ),
     ),
   );
+
+  /// Descriptions and histories, for levels that have them.
+  static List<Widget> _notes(LevelDetail? detail) => [
+    if (detail?.curationDescription case final text?)
+      NoteCard(icon: Icons.auto_awesome_outlined, title: l10n.curationDescription, text: text),
+    if (detail?.creatorDescription case final text?)
+      NoteCard(icon: Icons.handyman_outlined, title: l10n.creatorDescription, text: text),
+    if (detail != null && (detail.rerates.isNotEmpty || detail.curationChanges.isNotEmpty))
+      LevelHistoryCards(detail: detail),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -145,6 +162,8 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
                   child: _Overview(level: _level, summary: summary),
                 ),
               ),
+              for (final note in _notes(_detail))
+                _section(Padding(padding: const EdgeInsets.only(top: 16), child: note)),
               _section(
                 Padding(
                   padding: const EdgeInsets.only(top: 24, bottom: 12),

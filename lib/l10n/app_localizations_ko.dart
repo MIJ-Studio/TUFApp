@@ -2171,4 +2171,41 @@ class AppLocalizationsKo extends AppLocalizations {
   String badgesEarned(int earned, int total) {
     return '$earned/$total 획득';
   }
+
+  @override
+  String get rerateHistory => '난이도 변경 기록';
+
+  @override
+  String get curationHistory => '큐레이션 기록';
+
+  @override
+  String get curationDescription => '큐레이션 설명';
+
+  @override
+  String get creatorDescription => '제작자 설명';
+
+  @override
+  String get noCuration => '없음';
+
+  @override
+  String get showMore => '더 보기';
+
+  @override
+  String get showLess => '접기';
+
+  @override
+  String get feelingExplanation => '체감 설명';
+
+  @override
+  String get passComment => '플레이어의 말';
+
+  @override
+  String autoTiles(int count) {
+    return '자동 $count';
+  }
+
+  @override
+  String midspins(int count) {
+    return '미드스핀 $count';
+  }
 }

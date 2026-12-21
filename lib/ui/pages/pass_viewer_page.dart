@@ -6,6 +6,7 @@ import '../../core/models/level.dart';
 import '../../core/models/pass.dart';
 import '../../core/tuf_api_client.dart';
 import '../widgets/common.dart';
+import '../widgets/detail_notes.dart';
 import '../widgets/embedded_video.dart';
 import '../widgets/side_by_side.dart';
 import '../widgets/hover_tip.dart';
@@ -110,6 +111,8 @@ class _PassViewerPageState extends State<PassViewerPage> {
   Widget build(BuildContext context) {
     final pass = widget.pass;
     final video = pass.videoLink;
+    // Lists may leave out likes and comments, so they come from the fetched details when there.
+    final full = _detail?.pass ?? pass;
 
     return PageCommandScope(
       commands: () => PageCommands(scroll: _scroll, refresh: () => _load(refresh: true), searchable: false),
@@ -137,12 +140,12 @@ class _PassViewerPageState extends State<PassViewerPage> {
               ),
               _section(
                 Padding(
-                  padding: const EdgeInsets.only(top: 16, bottom: 32),
+                  padding: const EdgeInsets.only(top: 16),
                   // Pass on the left, player at the top right with the video below.
                   // The video fills the right column and the pass column on the left stretches to its height.
                   child: SideBySide(
                     gap: sideGap,
-                    left: _PassDetails(pass: pass),
+                    left: _PassDetails(pass: pass, likes: full.likes),
                     right: (context, videoHeight) => Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -163,6 +166,19 @@ class _PassViewerPageState extends State<PassViewerPage> {
                   ),
                 ),
               ),
+              // What the player wrote about the pass.
+              for (final (icon, title, text) in [
+                (Icons.speed, l10n.feelingExplanation, full.feelingExplanation),
+                (Icons.notes, l10n.passComment, full.details),
+              ])
+                if (text != null)
+                  _section(
+                    Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: NoteCard(icon: icon, title: title, text: text),
+                    ),
+                  ),
+              const SliverToBoxAdapter(child: SizedBox(height: 32)),
             ],
           ),
         ),
@@ -305,9 +321,12 @@ class _PlayerCard extends StatelessWidget {
 
 /// Score, accuracy, speed, difficulty and judgements.
 class _PassDetails extends StatelessWidget {
-  const _PassDetails({required this.pass});
+  const _PassDetails({required this.pass, required this.likes});
 
   final LevelPass pass;
+
+  /// null until the details arrive, if the list didn't include it.
+  final int? likes;
 
   @override
   Widget build(BuildContext context) {
@@ -332,16 +351,11 @@ class _PassDetails extends StatelessWidget {
                   ? (JudgementColors.perfect, JudgementColors.perfect)
                   : null,
             ),
-            _StatRow(
-              label: l10n.speed,
-              value: '${formatSpeed(pass.speed)}x',
-              last: pass.feelingRating == null && pass.expectedRating == null,
-            ),
-            // Rows without a rating are left out, and the last row has no bottom padding.
-            if (pass.feelingRating case final feeling?)
-              _StatRow(label: l10n.feelingRating, value: feeling, last: pass.expectedRating == null),
-            if (pass.expectedRating case final expected?)
-              _StatRow(label: l10n.expectedRating, value: expected, last: true),
+            _StatRow(label: l10n.speed, value: '${formatSpeed(pass.speed)}x'),
+            // Rows without a rating are left out.
+            if (pass.feelingRating case final feeling?) _StatRow(label: l10n.feelingRating, value: feeling),
+            if (pass.expectedRating case final expected?) _StatRow(label: l10n.expectedRating, value: expected),
+            _StatRow(label: l10n.likes, value: likes == null ? '-' : formatNumber(likes!), last: true),
             if (flags.isNotEmpty) ...[
               const SizedBox(height: 16),
               Divider(height: 1, color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5)),

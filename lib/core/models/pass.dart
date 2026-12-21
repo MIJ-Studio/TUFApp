@@ -30,6 +30,9 @@ class LevelPass {
     this.isXPerfectMode = false,
     this.isXPerfectCombined = false,
     this.isAutoSubmitted = false,
+    this.likes,
+    this.feelingExplanation,
+    this.details,
   });
 
   factory LevelPass.fromJson(Map<String, dynamic> json) {
@@ -65,6 +68,9 @@ class LevelPass {
       isXPerfectMode: asBool(json['isXPerfectMode']),
       isXPerfectCombined: asBool(json['isXPerfectCombined']),
       isAutoSubmitted: json['submissionSource'] == 'auto_submission',
+      likes: asIntOrNull(json['likes']),
+      feelingExplanation: asStringOrNull(json['feelingExplanation'])?.trim(),
+      details: asStringOrNull(json['details'])?.trim(),
     );
   }
 
@@ -120,6 +126,13 @@ class LevelPass {
 
   /// Submitted straight from the game (not a video submission).
   final bool isAutoSubmitted;
+
+  /// null when the response doesn't say (some lists leave it out).
+  final int? likes;
+
+  /// Why the player rated the difficulty as [feelingRating], and what else they wrote about the pass.
+  final String? feelingExplanation;
+  final String? details;
 
   /// Key count label like "16K", or null if there is nothing to show.
   String? get keyCountLabel => switch (keyCount) {

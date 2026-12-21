@@ -19,6 +19,8 @@ class Level {
     this.videoLink,
     this.bpm,
     this.tilecount,
+    this.autoTileCount = 0,
+    this.midspinCount = 0,
     this.levelLengthInMs,
     this.clears = 0,
     this.uniqueClears = 0,
@@ -56,6 +58,8 @@ class Level {
       videoLink: asStringOrNull(json['videoLink']),
       bpm: asDoubleOrNull(json['bpm']),
       tilecount: asIntOrNull(json['tilecount']),
+      autoTileCount: asInt(json['autoTileCount']),
+      midspinCount: asInt(json['midspinCount']),
       levelLengthInMs: asDoubleOrNull(json['levelLengthInMs']),
       clears: asInt(json['clears']),
       uniqueClears: asInt(json['uniqueClears']),
@@ -94,6 +98,10 @@ class Level {
 
   final double? bpm;
   final int? tilecount;
+
+  /// Tiles in [tilecount] the game plays by itself, and midspins, which aren't counted in it.
+  final int autoTileCount;
+  final int midspinCount;
   final double? levelLengthInMs;
 
   final int clears;
@@ -159,6 +167,8 @@ class Level {
     videoLink: videoLink,
     bpm: bpm,
     tilecount: tilecount,
+    autoTileCount: autoTileCount,
+    midspinCount: midspinCount,
     levelLengthInMs: levelLengthInMs,
     clears: clears,
     uniqueClears: uniqueClears,

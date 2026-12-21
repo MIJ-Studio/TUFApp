@@ -3763,6 +3763,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{earned}/{total} earned'**
   String badgesEarned(int earned, int total);
+
+  /// No description provided for @rerateHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Rerate history'**
+  String get rerateHistory;
+
+  /// No description provided for @curationHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Curation history'**
+  String get curationHistory;
+
+  /// No description provided for @curationDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'About this curation'**
+  String get curationDescription;
+
+  /// No description provided for @creatorDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'From the creator'**
+  String get creatorDescription;
+
+  /// No description provided for @noCuration.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get noCuration;
+
+  /// No description provided for @showMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get showMore;
+
+  /// No description provided for @showLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get showLess;
+
+  /// No description provided for @feelingExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Why this feeling rating'**
+  String get feelingExplanation;
+
+  /// No description provided for @passComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Player\'s comment'**
+  String get passComment;
+
+  /// No description provided for @autoTiles.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} auto'**
+  String autoTiles(int count);
+
+  /// No description provided for @midspins.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} midspin'**
+  String midspins(int count);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

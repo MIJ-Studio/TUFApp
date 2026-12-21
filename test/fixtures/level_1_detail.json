@@ -1,0 +1,124 @@
+{
+ "level": {
+  "id": 1,
+  "song": "multi_arm",
+  "artist": "Frums",
+  "diffId": 45,
+  "difficulty": {
+   "id": 45,
+   "name": "U5",
+   "type": "PGU",
+   "icon": "https://api.tuforums.com/cdn/images/difficulty_icon/b6239172-0e06-4770-b9bd-23e52f044a19/original",
+   "emoji": "<:U5:1213795652413427782>",
+   "color": "#613E8C",
+   "createdAt": "2025-01-11T00:00:27.000Z",
+   "updatedAt": "2026-04-17T14:09:52.000Z",
+   "baseScore": 1000,
+   "sortOrder": 47,
+   "legacy": "21.1",
+   "legacyIcon": "https://api.tuforums.com/cdn/images/difficulty_icon/8ae9a7f3-6164-44f1-a970-c1d4f14146e4/original",
+   "legacyEmoji": "<:211:1452141617229070478>"
+  },
+  "baseScore": 0,
+  "videoLink": null,
+  "bpm": 110,
+  "tilecount": 4830,
+  "autoTileCount": 0,
+  "midspinCount": 182,
+  "description": null,
+  "levelCredits": [
+   {
+    "id": 1,
+    "levelId": 1,
+    "isOwner": false,
+    "creatorId": 1,
+    "role": "charter",
+    "sortOrder": 0,
+    "creator": {
+     "id": 1,
+     "name": "Zagon",
+     "userId": null,
+     "verificationStatus": "pending",
+     "creatorAliases": [
+      {
+       "name": "Zagon)"
+      }
+     ]
+    }
+   }
+  ],
+  "clears": 36,
+  "likes": 30,
+  "curation": {
+   "id": 309,
+   "description": "The catalyst for the most fundamental break of skill ceiling in ADOFAI's history. At Sep 28, 2021, the former top #1 player BWen became the first clearer of the first universal chart ever cleared, completing it after the longest grind at the time, lasting seven months.\n\nWith each part having distinct visuals that precisely match the song's energy, alongside Zagon's insane camera-work, the chart stands out for its extreme technical gameplay and very unique patterning to this day.",
+   "typeIds": [
+    17,
+    21
+   ]
+  }
+ },
+ "rerateHistory": [
+  {
+   "id": 1182,
+   "levelId": 1,
+   "previousDiffId": 44,
+   "newDiffId": 45,
+   "oldLegacyValue": null,
+   "newLegacyValue": null,
+   "previousBaseScore": 0,
+   "newBaseScore": 0,
+   "reratedBy": "3e550a3a-f7a2-4963-bdc3-fd410851b38f",
+   "createdAt": "2025-07-31T07:25:44.000Z"
+  },
+  {
+   "id": 2233,
+   "levelId": 1,
+   "previousDiffId": 43,
+   "newDiffId": 44,
+   "oldLegacyValue": null,
+   "newLegacyValue": null,
+   "previousBaseScore": 0,
+   "newBaseScore": 0,
+   "reratedBy": "d610436c-08a0-43c7-87e0-f25fc44367ad",
+   "createdAt": "2024-03-04T05:18:17.000Z"
+  }
+ ],
+ "curationHistory": [
+  {
+   "previousTypeIds": [
+    24,
+    26
+   ],
+   "newTypeIds": [
+    17,
+    21
+   ],
+   "id": 4,
+   "levelId": 1,
+   "changedBy": "ee404979-24ec-4017-8fd3-74296f7cb21a",
+   "createdAt": "2026-11-12T22:02:02.000Z",
+   "user": {
+    "username": "teo_72"
+   }
+  },
+  {
+   "previousTypeIds": [
+    4,
+    17,
+    20
+   ],
+   "newTypeIds": [
+    24,
+    26
+   ],
+   "id": 3,
+   "levelId": 1,
+   "changedBy": "ee404979-24ec-4017-8fd3-74296f7cb21a",
+   "createdAt": "2026-11-12T22:01:28.000Z",
+   "user": {
+    "username": "teo_72"
+   }
+  }
+ ]
+}

@@ -1719,5 +1719,30 @@
         "type": "int"
       }
     }
+  },
+  "rerateHistory": "Rerate history",
+  "curationHistory": "Curation history",
+  "curationDescription": "About this curation",
+  "creatorDescription": "From the creator",
+  "noCuration": "None",
+  "showMore": "Show more",
+  "showLess": "Show less",
+  "feelingExplanation": "Why this feeling rating",
+  "passComment": "Player's comment",
+  "autoTiles": "{count} auto",
+  "@autoTiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "midspins": "{count} midspin",
+  "@midspins": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

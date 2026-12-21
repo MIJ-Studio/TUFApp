@@ -2216,4 +2216,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String badgesEarned(int earned, int total) {
     return '$earned/$total earned';
   }
+
+  @override
+  String get rerateHistory => 'Rerate history';
+
+  @override
+  String get curationHistory => 'Curation history';
+
+  @override
+  String get curationDescription => 'About this curation';
+
+  @override
+  String get creatorDescription => 'From the creator';
+
+  @override
+  String get noCuration => 'None';
+
+  @override
+  String get showMore => 'Show more';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get feelingExplanation => 'Why this feeling rating';
+
+  @override
+  String get passComment => 'Player\'s comment';
+
+  @override
+  String autoTiles(int count) {
+    return '$count auto';
+  }
+
+  @override
+  String midspins(int count) {
+    return '$count midspin';
+  }
 }

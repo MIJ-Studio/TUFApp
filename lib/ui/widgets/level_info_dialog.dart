@@ -74,6 +74,13 @@ class LevelInfoDialog extends StatelessWidget {
                         label: l10n.baseScore,
                         value: '${formatNumber(level.baseScoreOverride ?? level.difficulty?.baseScore ?? 0)} PP',
                       ),
+                      if (level.tilecount case final tiles? when level.autoTileCount > 0 || level.midspinCount > 0)
+                        // Same notation as the website: the tiles the player hits, then what isn't among them.
+                        _InfoRow(
+                          label: l10n.tileCount,
+                          value:
+                              '${formatNumber(tiles - level.autoTileCount)} (${[if (level.autoTileCount > 0) l10n.autoTiles(level.autoTileCount), if (level.midspinCount > 0) l10n.midspins(level.midspinCount)].join(', ')})',
+                        ),
                       if (level.aliases.isNotEmpty)
                         _InfoRow(
                           label: l10n.aliases,

@@ -611,5 +611,16 @@
   "badgeTonePurple": "보라",
   "badgeTonePlain": "기본",
   "badgesShowing": "{total}개 중 {count}개 표시",
-  "badgesEarned": "{earned}/{total} 획득"
+  "badgesEarned": "{earned}/{total} 획득",
+  "rerateHistory": "난이도 변경 기록",
+  "curationHistory": "큐레이션 기록",
+  "curationDescription": "큐레이션 설명",
+  "creatorDescription": "제작자 설명",
+  "noCuration": "없음",
+  "showMore": "더 보기",
+  "showLess": "접기",
+  "feelingExplanation": "체감 설명",
+  "passComment": "플레이어의 말",
+  "autoTiles": "자동 {count}",
+  "midspins": "미드스핀 {count}"
 }
