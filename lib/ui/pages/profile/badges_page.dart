@@ -14,7 +14,7 @@ import '../../widgets/hover_tip.dart';
 import '../../widgets/labels.dart';
 import '../../widgets/smooth_scroll.dart';
 import '../browse_page.dart';
-import '../pass_viewer_page.dart';
+import 'profile_navigation.dart';
 
 /// Badges of a player or creator, like the website's badge page (/profile/{id}/badges): the equipped ones first,
 /// then every group with each badge's tier and progress. Read only; equipping needs the website.
@@ -475,6 +475,12 @@ class BadgeCard extends StatelessWidget {
                 ),
             ],
           ),
+          if (badge.confirms.isNotEmpty)
+            Wrap(
+              spacing: 4,
+              runSpacing: 4,
+              children: [for (final confirm in badge.confirms) _ConfirmIcon(confirm: confirm)],
+            ),
           // Keeps the progress at the bottom when a neighbor in the row is taller.
           const Spacer(),
           if (showBar || credit.isNotEmpty)
@@ -495,7 +501,6 @@ class BadgeCard extends StatelessWidget {
                   Text(credit, style: theme.textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant)),
               ],
             ),
-          for (final confirm in badge.confirms) _ConfirmRow(confirm: confirm),
         ],
       ),
     );
@@ -518,41 +523,24 @@ class _BadgeMark extends StatelessWidget {
   }
 }
 
-/// A clear that earned the badge; opens the pass.
-class _ConfirmRow extends StatelessWidget {
-  const _ConfirmRow({required this.confirm});
+/// A clear that earned the badge, as its difficulty icon: a row of them stays one line high, so cards with and
+/// without clears look alike side by side. Hovering names the clear, and tapping opens the pass.
+class _ConfirmIcon extends StatelessWidget {
+  const _ConfirmIcon({required this.confirm});
 
   final BadgeConfirm confirm;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final level = confirm.level;
     final difficulty = AppScope.of(context).levels.catalog?.byId(level.diffId);
-    return Material(
-      color: theme.colorScheme.surfaceContainer,
-      borderRadius: BorderRadius.circular(8),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => PassViewerPage.open(context, level: level, pass: confirm.pass),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          child: Row(
-            spacing: 8,
-            children: [
-              NetworkIcon(difficulty?.icon, size: 24),
-              Expanded(
-                child: Text(
-                  [level.song, if (level.artist.isNotEmpty) level.artist].join(' - '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall,
-                ),
-              ),
-              InfoChip(label: formatAccuracyRatio(confirm.pass.accuracy)),
-            ],
-          ),
-        ),
+    final title = [level.song, if (level.artist.isNotEmpty) level.artist].join(' - ');
+    return HoverTip(
+      message: '$title\n${formatAccuracyRatio(confirm.pass.accuracy)}',
+      child: InkResponse(
+        radius: 18,
+        onTap: () => ProfileNavigation.openPass(context, confirm.pass.id),
+        child: Padding(padding: const EdgeInsets.all(2), child: NetworkIcon(difficulty?.icon, size: 24)),
       ),
     );
   }

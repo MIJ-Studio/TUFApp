@@ -81,6 +81,25 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    '배지를 얻게 한 클리어는 아이콘 한 줄로 보여, 클리어가 있는 카드도 옆 카드보다 훨씬 커지지 않는다',
+    variant: TargetPlatformVariant.only(TargetPlatform.windows),
+    (tester) async {
+      await pumpBadges(tester);
+      await tester.enterText(
+        find.byWidgetPredicate((widget) => widget is TextField && widget.decoration?.hintText == '배지 이름'),
+        'So Close!',
+      );
+      await tester.pump();
+      expect(tester.getSize(find.byType(BadgeCard)).height, lessThan(200));
+      expect(
+        find.byWidgetPredicate((widget) => widget is HoverTip && widget.message.startsWith('GHOST VS GHOUL')),
+        findsOneWidget,
+        reason: '곡 이름과 정확도는 툴팁에',
+      );
+    },
+  );
+
   test('배지 진행 글: 다음 목표, 단위, 열린 끝', () {
     ProfileBadge badge({double? credit, BadgeBar? bar, double? next, String? unit, int tier = 1, bool earned = true}) =>
         ProfileBadge(
