@@ -9,6 +9,8 @@ import 'package:tufapp/core/models/pack.dart';
 import 'package:tufapp/core/tuf_api_client.dart';
 import 'package:tufapp/main.dart';
 import 'package:tufapp/ui/app_shortcuts.dart';
+import 'package:tufapp/ui/pages/leaderboard_page.dart';
+import 'package:tufapp/ui/pages/levels_page.dart';
 import 'package:tufapp/ui/widgets/smooth_scroll.dart';
 
 /// Browser-style shortcuts: back/forward, tabs, refresh, search, scrolling and zoom.
@@ -84,6 +86,37 @@ void main() {
       await forward.up();
       await settle(tester);
       expect(find.text('detail'), findsOneWidget, reason: '마우스 앞으로 버튼');
+    });
+
+    testWidgets('앞으로 가기로 다시 연 화면은 이름도 그대로다', (tester) async {
+      final navigator = await pumpApp(tester);
+      navigator.push(
+        MaterialPageRoute<void>(
+          settings: const RouteSettings(name: 'player/1'),
+          builder: (context) => Scaffold(body: Text('name: ${ModalRoute.of(context)?.settings.name}')),
+        ),
+      );
+      await settle(tester);
+      await press(tester, LogicalKeyboardKey.arrowLeft, alt: true);
+      await press(tester, LogicalKeyboardKey.arrowRight, alt: true);
+      expect(find.text('name: player/1'), findsOneWidget);
+    });
+
+    testWidgets('숨은 탭은 창 크기를 따라가지 않다가, 다시 보일 때 맞춘다', (tester) async {
+      await pumpApp(tester);
+      await press(tester, LogicalKeyboardKey.digit4, control: true);
+      await press(tester, LogicalKeyboardKey.digit1, control: true);
+      double width() => tester.getSize(find.byType(LeaderboardPage, skipOffstage: false)).width;
+      expect(width(), 1400);
+
+      await tester.binding.setSurfaceSize(const Size(1000, 800));
+      await tester.pump();
+      expect(width(), 1400);
+      expect(tester.getSize(find.byType(LevelsPage)).width, 1000);
+
+      await press(tester, LogicalKeyboardKey.digit4, control: true);
+      expect(width(), 1000);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('새 화면을 열면 앞으로 갈 곳이 사라진다', (tester) async {

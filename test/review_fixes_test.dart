@@ -6,11 +6,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
+import 'package:tufapp/app/controllers.dart';
 import 'package:tufapp/app/paged_list.dart';
 import 'package:tufapp/core/image_cache_store.dart';
 import 'package:tufapp/core/level_downloader.dart';
 import 'package:tufapp/core/level_library.dart';
 import 'package:tufapp/core/level_manager.dart';
+import 'package:tufapp/core/models/difficulty.dart';
+import 'package:tufapp/core/models/level.dart';
+import 'package:tufapp/core/models/search_models.dart';
 import 'package:tufapp/core/tuf_api_client.dart';
 
 /// Guards fixes made during code review from regressing.
@@ -134,6 +138,152 @@ void main() {
     });
   });
 
+  group('레벨 검색', () {
+    late http.Response Function(Uri uri) answer;
+    late AppController app;
+
+    http.Response json(Object body) =>
+        http.Response(jsonEncode(body), 200, headers: {'content-type': 'application/json; charset=utf-8'});
+    Object page(List<int> ids, {bool hasMore = true}) => {
+      'results': [
+        for (final id in ids) {'id': id, 'song': 'Song $id', 'artist': 'A'},
+      ],
+      'total': 100,
+      'hasMore': hasMore,
+    };
+
+    setUp(() {
+      app = AppController(api: TufApiClient(client: MockClient((request) async => answer(request.url))));
+      app.levels.catalog = DifficultyCatalog(
+        (jsonDecode(File('test/fixtures/difficulties.json').readAsStringSync()) as List)
+            .cast<Map<String, dynamic>>()
+            .map(Difficulty.fromJson),
+      );
+    });
+    tearDown(() => app.dispose());
+
+    test('실패하면 이전 결과 대신 오류를 남기고, 다시 검색하면 지워진다', () async {
+      answer = (_) => json(page([1, 2]));
+      await app.levels.search();
+      expect(app.levels.levels, hasLength(2));
+
+      answer = (_) => http.Response('<html>${'x' * 5000}</html>', 502);
+      await app.levels.search();
+      expect(app.levels.levels, isEmpty);
+      expect(app.levels.error, startsWith('502'));
+      expect(app.levels.error, isNot(contains('html')), reason: '응답 본문을 그대로 보여주지 않는다');
+      expect(app.levels.isSearching, isFalse);
+
+      // An answer in an unexpected format is an error too, not an endless spinner.
+      answer = (_) => json({'results': 'nope'});
+      await app.levels.search();
+      expect(app.levels.isSearching, isFalse);
+
+      answer = (_) => json(page([3]));
+      await app.levels.search();
+      expect(app.levels.error, isNull);
+      expect(app.levels.levels.single.id, 3);
+    });
+
+    test('다음 묶음에 겹쳐 온 레벨은 한 번만 넣는다', () async {
+      answer = (_) => json(page([1, 2]));
+      await app.levels.search();
+      answer = (_) => json(page([2, 3]));
+      await app.levels.loadMore();
+      expect(app.levels.levels.map((level) => level.id), [1, 2, 3]);
+    });
+
+    test('팩: 새로운 것이 없는 묶음이 오면 더 요청하지 않는다', () async {
+      var requests = 0;
+      answer = (_) {
+        requests++;
+        return json({
+          'packs': [
+            {'id': 'a', 'name': 'A'},
+          ],
+          'total': 5,
+        });
+      };
+      await app.packs.search();
+      expect(app.packs.hasMore, isTrue);
+      await app.packs.loadMore();
+      await app.packs.loadMore();
+      expect(app.packs.packs, hasLength(1));
+      expect(requests, 2);
+    });
+
+    test('팩 내용을 못 읽으면 다음에 다시 받는다', () async {
+      answer = (_) => json([1, 2]);
+      expect(await app.packs.detailFor('a'), isNull);
+      answer = (_) => json({'id': 'a', 'name': 'A', 'items': <Object>[]});
+      expect(await app.packs.detailFor('a'), isNotNull);
+    });
+  });
+
+  test('팩은 한 번에 세 개씩 받고, 멈추면 더 시작하지 않는다', () async {
+    final root = await Directory.systemTemp.createTemp('tufapp_review_pack_');
+    addTearDown(() => root.delete(recursive: true));
+    final app = AppController(api: TufApiClient(client: MockClient((_) async => http.Response('{}', 404))));
+    addTearDown(app.dispose);
+    final manager = _SlowManager(app.api, await LevelLibrary.open(root.path));
+    app.installs.manager = manager;
+
+    final items = [for (var id = 1; id <= 6; id++) (level: Level(id: id, song: '$id', artist: ''), folder: 'pack')];
+    final all = app.packs.startDownload('pack', 'pack', items);
+    Future<void> flush() => Future<void>.delayed(Duration.zero);
+    await flush();
+    expect(manager.started, [1, 2, 3]);
+    expect(app.packs.download!.runningIds, {1, 2, 3});
+
+    manager.ends[2]!.complete();
+    await flush();
+    expect(manager.started, [1, 2, 3, 4]);
+    expect(app.packs.download!.done, 1);
+
+    app.packs.cancelDownload();
+    await all;
+    expect(manager.started, [1, 2, 3, 4]);
+    expect(app.packs.download, isNull);
+  });
+
+  group('라이브러리', () {
+    late Directory root;
+    setUp(() async => root = await Directory.systemTemp.createTemp('tufapp_review_race_'));
+    tearDown(() async => root.delete(recursive: true));
+
+    test('폴더를 연달아 열면 늦게 끝난 앞의 목록이 나중 폴더를 덮지 않는다', () async {
+      final app = AppController(api: TufApiClient(client: MockClient((_) async => http.Response('{}', 404))));
+      addTearDown(app.dispose);
+      for (var i = 0; i < 80; i++) {
+        Directory(p.join(root.path, 'big', 'inner$i', 'deep')).createSync(recursive: true);
+      }
+      Directory(p.join(root.path, 'small', 'only')).createSync(recursive: true);
+      await app.library.open(root.path);
+
+      final first = app.library.openPath('big');
+      final second = app.library.openPath('small');
+      await first;
+      expect(app.library.entries.map((entry) => entry.name), ['only'], reason: '먼저 연 쪽도 최신 목록까지 기다린다');
+      await second;
+      expect(app.library.currentPath, 'small');
+      expect(app.library.entries.map((entry) => entry.name), ['only']);
+    });
+
+    test('설정을 연달아 저장해도 마지막 값이 온전한 파일로 남는다', () async {
+      AppSettings.directoryForTesting = root.path;
+      addTearDown(() => AppSettings.directoryForTesting = null);
+      final settings = AppSettings(libraryPath: 'x');
+      final saves = <Future<void>>[];
+      for (final zoom in [1.1, 1.2, 1.3]) {
+        settings.zoom = zoom;
+        saves.add(settings.save());
+      }
+      await Future.wait(saves);
+      expect((await AppSettings.load()).zoom, 1.3);
+      expect(root.listSync().map((file) => p.basename(file.path)), ['settings.json']);
+    });
+  });
+
   test('그림 캐시 파일 이름은 주소가 길어도 짧고, 주소마다 다르다', () {
     final long = 'https://example.com/${'a' * 1000}';
     final name = ImageCacheStore.fileNameFor(long);
@@ -162,4 +312,34 @@ class _FlakyList extends PagedList<int> {
 
   @override
   Object keyOf(int item) => item;
+}
+
+/// Downloads end when the test says so.
+class _SlowManager extends LevelManager {
+  _SlowManager(super.api, super.library);
+
+  final started = <int>[];
+  final ends = <int, Completer<void>>{};
+
+  @override
+  Future<InstalledLevel> install(
+    Level level, {
+    void Function(InstallProgress progress)? onProgress,
+    CancelToken? cancelToken,
+    String? parentFolder,
+  }) async {
+    started.add(level.id);
+    final end = ends[level.id] = Completer<void>();
+    await Future.any([end.future, cancelToken!.whenCancelled]);
+    cancelToken.throwIfCancelled();
+    return InstalledLevel(
+      levelId: level.id,
+      song: level.song,
+      artist: level.artist,
+      fileId: '',
+      folderName: 'level${level.id}',
+      sizeBytes: 1,
+      installedAt: DateTime(2026),
+    );
+  }
 }

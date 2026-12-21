@@ -124,8 +124,9 @@ void main() {
         ),
       ),
     );
-    // Wait until the image is loaded and decoded.
-    for (var i = 0; i < 20; i++) {
+    // Wait until the image is loaded and decoded; a busy machine can take a while.
+    bool loaded() => find.byType(RawImage).evaluate().any((image) => (image.widget as RawImage).image != null);
+    for (var i = 0; i < 20 || (!loaded() && i < 250); i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
       await tester.pump(const Duration(milliseconds: 50));
     }
