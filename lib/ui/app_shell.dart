@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../app/controllers.dart';
 import '../core/l10n.dart';
@@ -252,11 +253,50 @@ class _PageLayer extends StatelessWidget {
             // Pause animations (spinners etc.) on hidden pages.
             child: TickerMode(
               enabled: active,
-              child: PageTab(page: page, child: child),
+              child: _KeepLayoutWhileHidden(
+                hidden: !active,
+                child: PageTab(page: page, child: child),
+              ),
             ),
           ),
         ),
       ),
     );
+  }
+}
+
+/// Hidden pages don't follow the window size until they are shown again; laying out all six pages on every frame of
+/// a window resize makes it stutter.
+class _KeepLayoutWhileHidden extends SingleChildRenderObjectWidget {
+  const _KeepLayoutWhileHidden({required this.hidden, required super.child});
+
+  final bool hidden;
+
+  @override
+  _RenderKeepLayoutWhileHidden createRenderObject(BuildContext context) => _RenderKeepLayoutWhileHidden(hidden);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderKeepLayoutWhileHidden renderObject) =>
+      renderObject.hidden = hidden;
+}
+
+class _RenderKeepLayoutWhileHidden extends RenderProxyBox {
+  _RenderKeepLayoutWhileHidden(this._hidden);
+
+  /// Constraints of the last layout while shown.
+  BoxConstraints? _shown;
+
+  bool _hidden;
+  set hidden(bool value) {
+    if (value == _hidden) return;
+    _hidden = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void performLayout() {
+    if (!_hidden || _shown == null) _shown = constraints;
+    child?.layout(_shown!);
+    size = constraints.biggest;
   }
 }
