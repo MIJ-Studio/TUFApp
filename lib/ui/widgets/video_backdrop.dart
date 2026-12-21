@@ -43,22 +43,72 @@ class VideoBackdrop extends StatelessWidget {
     );
   }
 
-  Widget _image(String url) => AnimatedOpacity(
+  Widget _image(String url) => _Backdrop(
+    image: DiskCachedImage(url, maxWidth: _decodeWidth, blurSigma: _blurSigma),
     opacity: hovered ? _hoveredOpacity : _opacity,
-    duration: Motion.medium,
-    curve: Motion.standard,
-    child: Image(
-      image: DiskCachedImage(url, maxWidth: _decodeWidth, blurSigma: _blurSigma),
-      fit: BoxFit.cover,
-      width: double.infinity,
-      height: double.infinity,
-      // Stretch the small image smoothly for a blurred look.
-      filterQuality: FilterQuality.medium,
-      gaplessPlayback: true,
-      frameBuilder: (context, child, frame, wasSynchronouslyLoaded) => wasSynchronouslyLoaded
-          ? child
-          : AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: Motion.slow, curve: Motion.enter, child: child),
-      errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
-    ),
   );
+}
+
+/// The picture, drawn see-through directly. Opacity widgets would composite a layer per card every frame.
+class _Backdrop extends StatefulWidget {
+  const _Backdrop({required this.image, required this.opacity});
+
+  final ImageProvider image;
+  final double opacity;
+
+  @override
+  State<_Backdrop> createState() => _BackdropState();
+}
+
+class _BackdropState extends State<_Backdrop> with TickerProviderStateMixin {
+  /// Fades the picture in once it has loaded.
+  late final _appear = AnimationController(vsync: this, duration: Motion.slow);
+
+  /// The opacity itself, moving when the card is hovered.
+  late final _opacity = AnimationController(vsync: this, duration: Motion.medium, value: widget.opacity);
+
+  late final Animation<double> _visible = _Product(_appear.drive(CurveTween(curve: Motion.enter)), _opacity);
+
+  @override
+  void didUpdateWidget(_Backdrop oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.opacity != oldWidget.opacity) _opacity.animateTo(widget.opacity, curve: Motion.standard);
+  }
+
+  @override
+  void dispose() {
+    _appear.dispose();
+    _opacity.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Image(
+    image: widget.image,
+    opacity: _visible,
+    fit: BoxFit.cover,
+    width: double.infinity,
+    height: double.infinity,
+    // Stretch the small image smoothly for a blurred look.
+    filterQuality: FilterQuality.medium,
+    gaplessPlayback: true,
+    frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+      if (_appear.isDismissed && !_appear.isAnimating) {
+        if (wasSynchronouslyLoaded) {
+          _appear.value = 1;
+        } else if (frame != null) {
+          _appear.forward();
+        }
+      }
+      return child;
+    },
+    errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
+  );
+}
+
+class _Product extends CompoundAnimation<double> {
+  _Product(Animation<double> first, Animation<double> next) : super(first: first, next: next);
+
+  @override
+  double get value => first.value * next.value;
 }
