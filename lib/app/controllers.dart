@@ -232,7 +232,7 @@ class AppController extends ChangeNotifier {
   static Future<List<FacetItem>> _tryList(Future<List<FacetItem>> request) async {
     try {
       return await request;
-    } on TufApiException {
+    } on Object {
       return const [];
     }
   }
@@ -625,12 +625,12 @@ class LevelsController extends ChangeNotifier {
   bool hasMore = false;
   bool hasSearched = false;
 
+  /// Why the last search failed. The list is empty then: the old results wouldn't match the new filters.
+  String? error;
+
   /// Why loading the next page failed. While set, the next page is not requested again until [retryLoadMore].
   String? loadMoreError;
   int total = 0;
-
-  /// Notifies search box text changes alone (without rebuilding the list).
-  final ValueNotifier<String> searchTextNotifier = ValueNotifier('');
 
   /// Incremented on every new search; the page scrolls back to the top when it changes.
   int searchGeneration = 0;
@@ -715,21 +715,11 @@ class LevelsController extends ChangeNotifier {
   }
 
   /// Does not notify on every keystroke: rebuilding the whole list makes typing lag.
-  /// Widgets that only care about the text (like the clear button) listen to [searchTextNotifier].
   void setSearchText(String value) {
     if (value == _searchText) return;
     _searchText = value;
-    searchTextNotifier.value = value;
     _debounceTimer?.cancel();
     _debounceTimer = Timer(_searchDebounce, search);
-  }
-
-  void submitSearch() => search();
-
-  void clearSearch() {
-    _searchText = '';
-    searchTextNotifier.value = '';
-    search();
   }
 
   void toggleFilterOpen() {
@@ -797,7 +787,6 @@ class LevelsController extends ChangeNotifier {
   /// Resets search text, sort, difficulty range, special difficulties and filters.
   void resetAll() {
     _searchText = '';
-    searchTextNotifier.value = '';
     sort = defaultLevelSort;
     ascending = false;
     _applyDefaultRange();
@@ -836,6 +825,7 @@ class LevelsController extends ChangeNotifier {
     final generation = ++searchGeneration;
     isSearching = true;
     isLoadingMore = false;
+    error = null;
     loadMoreError = null;
     notifyListeners();
 
@@ -850,8 +840,14 @@ class LevelsController extends ChangeNotifier {
       hasMore = page.hasMore;
       total = page.total;
       hasSearched = true;
-    } on TufApiException catch (e) {
-      if (generation == searchGeneration) onStatus(l10n.searchFailed(e.message));
+    } on Object catch (e) {
+      // Unexpected errors too (like a changed response format), so the list never stays loading forever.
+      if (generation != searchGeneration) return;
+      error = TufApiException.messageOf(e);
+      levels.clear();
+      hasMore = false;
+      total = 0;
+      onStatus(l10n.searchFailed(error!));
     } finally {
       if (generation == searchGeneration) {
         isSearching = false;
@@ -872,11 +868,14 @@ class LevelsController extends ChangeNotifier {
       final page = await api.searchLevels(_buildQuery(_nextOffset));
       if (generation != searchGeneration) return;
 
-      levels.addAll(page.results);
+      // The order can shift between two requests, which brings a level again.
+      final known = {for (final level in levels) level.id};
+      levels.addAll(page.results.where((level) => known.add(level.id)));
       _nextOffset += page.results.length;
-      hasMore = page.hasMore;
-    } on TufApiException catch (e) {
-      if (generation == searchGeneration) loadMoreError = e.message;
+      // An empty page would be asked for over and over.
+      hasMore = page.hasMore && page.results.isNotEmpty;
+    } on Object catch (e) {
+      if (generation == searchGeneration) loadMoreError = TufApiException.messageOf(e);
     } finally {
       if (generation == searchGeneration) {
         isLoadingMore = false;
@@ -916,7 +915,6 @@ class LevelsController extends ChangeNotifier {
   @override
   void dispose() {
     _debounceTimer?.cancel();
-    searchTextNotifier.dispose();
     super.dispose();
   }
 }
@@ -1146,17 +1144,27 @@ class LibraryController extends ChangeNotifier {
     await refreshContents();
   }
 
+  int _contentsRequest = 0;
+  Future<void> _reading = Future.value();
+
   /// Reloads the current folder; goes back to the root if it no longer exists.
-  Future<void> refreshContents() async {
+  Future<void> refreshContents() => _reading = _readContents(++_contentsRequest);
+
+  Future<void> _readContents(int request) async {
     final current = organizer;
     if (current == null) return;
 
     final watch = Stopwatch()..start();
     try {
-      if (currentPath.isNotEmpty && !await Directory(current.fullPath(currentPath)).exists()) currentPath = '';
-      contents = await current.list(currentPath);
-      FrameLog.note('read folder', watch.elapsed, detail: currentPath.isEmpty ? '(root)' : currentPath);
-      final alive = {for (final entry in contents!.all) entry.relativePath};
+      var path = currentPath;
+      if (path.isNotEmpty && !await Directory(current.fullPath(path)).exists()) path = '';
+      final read = await current.list(path);
+      // Another folder was opened, or something changed again, while this one was being read.
+      if (request != _contentsRequest) return await _reading;
+      currentPath = path;
+      contents = read;
+      FrameLog.note('read folder', watch.elapsed, detail: path.isEmpty ? '(root)' : path);
+      final alive = {for (final entry in read.all) entry.relativePath};
       selection.removeWhere((path) => !alive.contains(path));
       _selectionChanged();
     } on LibraryOperationException catch (e) {

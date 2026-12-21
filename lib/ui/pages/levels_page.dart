@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../../app/controllers.dart';
 import '../../core/l10n.dart';
@@ -8,21 +9,10 @@ import '../widgets/common.dart';
 import '../widgets/difficulty_slider.dart';
 import '../widgets/level_card.dart';
 import '../widgets/motion.dart';
+import '../widgets/page_layout.dart';
 import '../app_shortcuts.dart';
 import '../widgets/smooth_scroll.dart';
-
-/// Content always fills the width inside the centered max width.
-Widget _constrain(Widget child) => Center(
-  child: ConstrainedBox(
-    constraints: const BoxConstraints(maxWidth: pageMaxWidth),
-    child: SizedBox(
-      width: double.infinity,
-      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: child),
-    ),
-  ),
-);
-
-Widget _section(Widget child) => SliverToBoxAdapter(child: _constrain(child));
+import 'browse_page.dart';
 
 class LevelsPage extends StatefulWidget {
   const LevelsPage({super.key});
@@ -104,15 +94,17 @@ class _LevelsPageState extends State<LevelsPage> {
       controller: _scroll,
       scrollBehavior: behavior,
       slivers: [
-        _section(const Padding(padding: EdgeInsets.only(top: 24), child: _Header())),
-        _section(
-          Padding(
+        PageSection(
+          child: const Padding(padding: EdgeInsets.only(top: 24), child: _Header()),
+        ),
+        PageSection(
+          child: Padding(
             padding: const EdgeInsets.only(top: 16),
             child: _Toolbar(levels: levels, searchController: _search),
           ),
         ),
-        _section(
-          Reveal(
+        PageSection(
+          child: Reveal(
             visible: levels.filterOpen,
             child: Padding(
               padding: const EdgeInsets.only(top: 16),
@@ -120,8 +112,8 @@ class _LevelsPageState extends State<LevelsPage> {
             ),
           ),
         ),
-        _section(
-          Padding(
+        PageSection(
+          child: Padding(
             padding: const EdgeInsets.only(top: 16, bottom: 8),
             child: _ResultsHeader(levels: levels),
           ),
@@ -130,27 +122,24 @@ class _LevelsPageState extends State<LevelsPage> {
         SliverAnimatedOpacity(
           opacity: levels.isSearching && levels.levels.isNotEmpty ? 0.45 : 1,
           duration: Motion.medium,
-          sliver: SliverList.builder(
-            itemCount: levels.levels.length,
+          sliver: _LevelRows(
+            scroll: _scroll,
+            compact: levels.compact,
+            count: levels.levels.length,
             itemBuilder: (context, index) {
               final level = levels.levels[index];
               final isNew = index >= _shownCount;
-              return _constrain(
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Appear(
-                    key: ValueKey((_resultsVersion, level.id)),
-                    animate: isNew,
-                    // Stagger cards that appear together.
-                    delay: Duration(milliseconds: 35 * (index - _shownCount).clamp(0, 10)),
-                    child: LevelCard(level: level, compact: levels.compact),
-                  ),
-                ),
+              return Appear(
+                key: ValueKey((_resultsVersion, level.id)),
+                animate: isNew,
+                // Stagger cards that appear together.
+                delay: Duration(milliseconds: 35 * (index - _shownCount).clamp(0, 10)),
+                child: LevelCard(level: level, compact: levels.compact),
               );
             },
           ),
         ),
-        _section(_Footer(levels: levels)),
+        PageSection(child: _Footer(levels: levels)),
       ],
     ),
   );
@@ -186,6 +175,61 @@ class _LevelsPageState extends State<LevelsPage> {
       }
       if (levels.hasMore && !levels.isLoadingMore) _maybeLoadMore();
     });
+  }
+}
+
+/// The level cards. Switching to compact view or back animates their height and keeps the card at the top in place.
+class _LevelRows extends StatefulWidget {
+  const _LevelRows({required this.scroll, required this.compact, required this.count, required this.itemBuilder});
+
+  final ScrollController scroll;
+  final bool compact;
+  final int count;
+  final IndexedWidgetBuilder itemBuilder;
+
+  @override
+  State<_LevelRows> createState() => _LevelRowsState();
+}
+
+class _LevelRowsState extends State<_LevelRows> {
+  final _list = GlobalKey();
+  late double _extent = _target;
+
+  double get _target => LevelCard.heightOf(compact: widget.compact) + PageRows.gap;
+
+  /// Scrolls along with the changing row height, so the same card stays at the top.
+  void _follow(double extent) {
+    final before = _extent;
+    _extent = extent;
+    final list = _list.currentContext?.findRenderObject();
+    if (extent == before || list is! RenderSliver || list.geometry == null || !widget.scroll.hasClients) return;
+    final position = widget.scroll.position;
+    final scrolled = position.pixels - list.constraints.precedingScrollExtent;
+    if (scrolled > 0) position.correctPixels(position.pixels + scrolled * (extent / before - 1));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Made here, not in the animation, so the cards aren't rebuilt on every frame of it.
+    final delegate = SliverChildBuilderDelegate(
+      childCount: widget.count,
+      // Cards animate their own height, in step with the rows, so they aren't forced into the row's height.
+      (context, index) => OverflowBox(
+        alignment: Alignment.topCenter,
+        minHeight: 0,
+        maxHeight: double.infinity,
+        child: PageRows.row(widget.itemBuilder(context, index)),
+      ),
+    );
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: _target),
+      duration: Motion.medium,
+      curve: Motion.curve,
+      builder: (context, extent, _) {
+        _follow(extent);
+        return SliverFixedExtentList(key: _list, itemExtent: extent, delegate: delegate);
+      },
+    );
   }
 }
 
@@ -245,42 +289,14 @@ class _Toolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final filterCount = levels.activeFilterCount;
-    const filterIcon = Icon(Icons.tune);
-
     return Row(
       children: [
         Expanded(
-          child: SearchBar(
+          child: BrowseSearchBar(
             controller: searchController,
-            focusNode: PageCommandScope.searchFocusOf(context),
-            hintText: l10n.searchBySongArtist,
-            leading: const Icon(Icons.search),
-            elevation: const WidgetStatePropertyAll(0),
-            padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 16)),
+            hint: l10n.searchBySongArtist,
             onChanged: levels.setSearchText,
-            onSubmitted: (_) => levels.submitSearch(),
-            trailing: [
-              // Only this button rebuilds when the search text changes.
-              ValueListenableBuilder(
-                valueListenable: levels.searchTextNotifier,
-                builder: (context, text, _) => FadeSwitcher(
-                  scale: true,
-                  duration: Motion.fast,
-                  child: text.isNotEmpty
-                      ? IconButton(
-                          key: const ValueKey('clear'),
-                          tooltip: l10n.clearSearch,
-                          icon: const Icon(Icons.close),
-                          onPressed: () {
-                            searchController.clear();
-                            levels.clearSearch();
-                          },
-                        )
-                      : const SizedBox.square(key: ValueKey('empty'), dimension: 40),
-                ),
-              ),
-            ],
+            onSubmitted: levels.search,
           ),
         ),
         const SizedBox(width: 12),
@@ -298,37 +314,9 @@ class _Toolbar extends StatelessWidget {
           ],
         ),
         const SizedBox(width: 8),
-        IconButton.filledTonal(
-          tooltip: levels.ascending ? l10n.ascending : l10n.descending,
-          onPressed: levels.toggleOrder,
-          icon: AnimatedRotation(
-            turns: levels.ascending ? 0.5 : 0,
-            duration: Motion.medium,
-            curve: Motion.curve,
-            child: const Icon(Icons.arrow_downward),
-          ),
-        ),
+        OrderButton(descending: !levels.ascending, onPressed: levels.toggleOrder),
         const SizedBox(width: 8),
-        Badge(
-          isLabelVisible: filterCount > 0,
-          label: Text('$filterCount'),
-          child: FadeSwitcher(
-            duration: Motion.fast,
-            child: levels.filterOpen
-                ? FilledButton.tonalIcon(
-                    key: const ValueKey('open'),
-                    onPressed: levels.toggleFilterOpen,
-                    icon: filterIcon,
-                    label: Text(l10n.filter),
-                  )
-                : OutlinedButton.icon(
-                    key: const ValueKey('closed'),
-                    onPressed: levels.toggleFilterOpen,
-                    icon: filterIcon,
-                    label: Text(l10n.filter),
-                  ),
-          ),
-        ),
+        FilterButton(open: levels.filterOpen, count: levels.activeFilterCount, onPressed: levels.toggleFilterOpen),
       ],
     );
   }
@@ -794,7 +782,7 @@ class _ResultsHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = levels.hasSearched ? l10n.levelCount(levels.total) : '';
+    final text = levels.hasSearched && levels.error == null ? l10n.levelCount(levels.total) : '';
 
     return Row(
       children: [
@@ -839,9 +827,20 @@ class _Footer extends StatelessWidget {
     final theme = Theme.of(context);
 
     final Widget content;
-    if (levels.loadMoreError case final message?) {
+    if (levels.error case final message?) {
+      content = Padding(
+        key: const ValueKey('error'),
+        padding: const EdgeInsets.only(top: 32),
+        child: EmptyState(
+          icon: const Icon(Icons.cloud_off),
+          title: l10n.couldntLoadTheList,
+          message: message,
+          action: FilledButton(onPressed: levels.search, child: Text(l10n.retry)),
+        ),
+      );
+    } else if (levels.loadMoreError case final message?) {
       content = LoadMoreError(key: const ValueKey('more-error'), message: message, onRetry: levels.retryLoadMore);
-    } else if (levels.isLoadingMore) {
+    } else if (levels.isLoadingMore || (levels.isSearching && levels.levels.isEmpty)) {
       content = const Padding(
         key: ValueKey('loading'),
         padding: EdgeInsets.all(16),
