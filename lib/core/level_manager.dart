@@ -398,11 +398,17 @@ class AppSettings {
     );
   }
 
+  /// Saves run one after another, because they all go through the same temporary file.
+  static Future<void> _saving = Future.value();
+
+  Future<void> save() => _saving = _saving.then((_) => _write(), onError: (_) => _write());
+
   /// Only values that differ from the default are written, so the file stays readable by the C# version.
-  Future<void> save() async {
+  Future<void> _write() async {
     final dir = Directory(await _settingsDirectory());
     await dir.create(recursive: true);
-    final file = File(p.join(dir.path, 'settings.json'));
+    // Written next to the old file and swapped in, so closing the app midway can't leave half a file.
+    final file = File(p.join(dir.path, 'settings.json.tmp'));
     await file.writeAsString(
       const JsonEncoder.withIndent('  ').convert({
         'libraryPath': libraryPath,
@@ -411,6 +417,8 @@ class AppSettings {
         'levelFolderTemplate': ?levelFolderTemplate,
         if (fillChartMetadata) 'fillChartMetadata': true,
       }),
+      flush: true,
     );
+    await file.rename(p.join(dir.path, 'settings.json'));
   }
 }
