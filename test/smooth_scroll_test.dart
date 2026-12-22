@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tufapp/ui/widgets/corner_button.dart';
 import 'package:tufapp/ui/widgets/smooth_scroll.dart';
 
 /// Wheel scrolling glides instead of jumping and continues smoothly across repeated ticks.
@@ -9,7 +10,7 @@ void main() {
   late SmoothScrollController controller;
   int? tapped;
 
-  Future<void> pump(WidgetTester tester, {bool toTopButton = false}) async {
+  Future<void> pump(WidgetTester tester, {bool toTopButton = false, CornerAction? cornerAction}) async {
     controller = SmoothScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
@@ -17,6 +18,7 @@ void main() {
         home: SmoothScrollbar(
           controller: controller,
           toTopButton: toTopButton,
+          cornerAction: cornerAction,
           builder: (context, behavior) => ScrollConfiguration(
             behavior: behavior,
             child: ListView.builder(
@@ -168,5 +170,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller.offset, 0);
     expect(button, findsNothing);
+  });
+
+  testWidgets('페이지 버튼이 있으면 맨 위로 버튼이 그 왼쪽에 붙어 열린다', (tester) async {
+    var opened = 0;
+    await pump(
+      tester,
+      toTopButton: true,
+      cornerAction: (icon: Icons.play_arrow, label: 'open', onPressed: () => opened++),
+    );
+    final pill = find.byType(CornerButton);
+    final arrow = find.byIcon(Icons.arrow_upward);
+    final (closed, label) = (tester.getRect(pill), tester.getRect(find.text('open')));
+    expect(arrow, findsNothing);
+
+    controller.jumpTo(5000);
+    await tester.pumpAndSettle();
+    final open = tester.getRect(pill);
+    expect(open.right, closed.right);
+    expect(open.width, greaterThan(closed.width));
+    expect(tester.getRect(find.text('open')), label, reason: '원래 버튼은 움직이지 않는다');
+    expect(find.byType(FloatingActionButton), findsNothing);
+    await tester.tap(find.text('open'));
+    expect((opened, controller.offset), (1, 5000));
+
+    await tester.tap(arrow);
+    await tester.pumpAndSettle();
+    expect((opened, controller.offset), (1, 0));
+    expect(arrow, findsNothing);
+    expect(tester.getRect(pill), closed);
   });
 }

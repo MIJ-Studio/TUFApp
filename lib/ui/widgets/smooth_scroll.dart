@@ -7,6 +7,7 @@ import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/services.dart';
 
 import '../../core/l10n.dart';
+import 'corner_button.dart';
 import 'motion.dart';
 
 /// Scroll controller that glides smoothly on mouse wheel input instead of jumping.
@@ -294,7 +295,13 @@ class _AutoScroll {
 /// Adds an always-visible scrollbar, smooth wheel scrolling and scrolling with the wheel button.
 /// The default desktop scrollbar is turned off so they don't overlap.
 class SmoothScrollbar extends StatefulWidget {
-  const SmoothScrollbar({super.key, required this.controller, required this.builder, this.toTopButton = false});
+  const SmoothScrollbar({
+    super.key,
+    required this.controller,
+    required this.builder,
+    this.toTopButton = false,
+    this.cornerAction,
+  });
 
   final SmoothScrollController controller;
 
@@ -303,6 +310,9 @@ class SmoothScrollbar extends StatefulWidget {
 
   /// Whether a button back to the top appears after scrolling down more than one screen.
   final bool toTopButton;
+
+  /// Always shown in the corner of that button, which then opens as a part of it.
+  final CornerAction? cornerAction;
 
   @override
   State<SmoothScrollbar> createState() => _SmoothScrollbarState();
@@ -351,6 +361,7 @@ class _SmoothScrollbarState extends State<SmoothScrollbar> {
       ),
     );
     if (!widget.toTopButton) return scrollbar;
+    void toTop() => widget.controller.glideTo(0);
 
     return Stack(
       fit: StackFit.passthrough,
@@ -363,7 +374,11 @@ class _SmoothScrollbarState extends State<SmoothScrollbar> {
             valueListenable: _farDown,
             builder: (context, show, _) => FadeSwitcher(
               scale: true,
-              child: show ? _ToTopButton(onPressed: () => widget.controller.glideTo(0)) : const SizedBox.shrink(),
+              alignment: Alignment.bottomRight,
+              child: switch (widget.cornerAction) {
+                final action? => CornerButton(action: action, showToTop: show, onToTop: toTop),
+                null => show ? _ToTopButton(onPressed: toTop) : const SizedBox.shrink(),
+              },
             ),
           ),
         ),

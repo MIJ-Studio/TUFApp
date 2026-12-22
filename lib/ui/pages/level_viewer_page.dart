@@ -10,6 +10,7 @@ import '../../core/models/level_detail.dart';
 import '../../core/models/pass.dart';
 import '../../core/tuf_api_client.dart';
 import '../widgets/common.dart';
+import '../widgets/corner_button.dart';
 import '../widgets/detail_notes.dart';
 import '../widgets/embedded_video.dart';
 import '../widgets/side_by_side.dart';
@@ -134,20 +135,18 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
             icon: const Icon(Icons.arrow_back),
           ),
           title: Text('#${_level.id}'),
-          actions: [
-            // It shows the uploaded level, so there has to be one.
-            if (_level.dlLink?.isNotEmpty ?? false)
-              TextButton.icon(
-                onPressed: () => WebAdofaiPage.open(context, _level),
-                icon: const Icon(Icons.play_circle_outline),
-                label: Text(l10n.openInWebAdofai),
-              ),
-            const SizedBox(width: 8),
-          ],
         ),
         body: SmoothScrollbar(
           controller: _scroll,
           toTopButton: true,
+          // It shows the uploaded level, so there has to be one.
+          cornerAction: _level.dlLink?.isNotEmpty ?? false
+              ? (
+                  icon: Icons.play_circle_outline,
+                  label: l10n.openInWebAdofai,
+                  onPressed: () => WebAdofaiPage.open(context, _level),
+                )
+              : null,
           builder: (context, behavior) => CustomScrollView(
             controller: _scroll,
             scrollBehavior: behavior,
@@ -247,7 +246,7 @@ class _Footer extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 32),
+      padding: const EdgeInsets.only(bottom: CornerButton.clearance),
       child: FadeSwitcher(alignment: Alignment.topCenter, child: content),
     );
   }
