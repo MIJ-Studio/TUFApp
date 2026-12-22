@@ -330,7 +330,7 @@ class _PanelDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: Text(title),
-    content: child,
+    content: _DialogScroll(child: child),
     actions: [FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.close))],
   );
 }

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -12,6 +13,7 @@ import 'package:tufapp/core/models/facet.dart';
 import 'package:tufapp/core/models/search_models.dart';
 import 'package:tufapp/core/tuf_api_client.dart';
 import 'package:tufapp/ui/pages/profile/creator_profile_page.dart';
+import 'package:tufapp/ui/pages/profile/difficulty_grid.dart';
 import 'package:tufapp/ui/pages/profile/player_profile_page.dart';
 
 /// Renders player and creator pages against a fake server returning real responses (2026-10).
@@ -101,6 +103,27 @@ void main() {
   testWidgets('좁은 창에서도 넘치지 않는다', (tester) async {
     await pump(tester, const PlayerProfilePage(playerId: 25), size: const Size(900, 800));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('낮은 창에서는 깬 난이도 창이 잘리지 않고 스크롤된다', (tester) async {
+    await pump(tester, const PlayerProfilePage(playerId: 25), size: const Size(1280, 560));
+    await tester.tap(find.byIcon(Icons.grid_view_rounded));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.takeException(), isNull);
+
+    final grid = find.byType(DifficultyGrid);
+    final list = tester.state<ScrollableState>(find.ancestor(of: grid, matching: find.byType(Scrollable)).first);
+    final whole = list.position.maxScrollExtent;
+    expect(whole, greaterThan(0));
+    final center = tester.getCenter(find.byType(AlertDialog));
+    tester.binding.handlePointerEvent(PointerScrollEvent(position: center, scrollDelta: const Offset(0, 1000)));
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(list.position.pixels, inExclusiveRange(0, whole), reason: '한 번에 뛰지 않는다');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(list.position.pixels, whole);
   });
 
   testWidgets('제작자 페이지: 인증 상태, 큐레이션 아이콘, 레벨 모듈', (tester) async {
