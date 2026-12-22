@@ -41,10 +41,14 @@ class BioCanvas extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.fill,
               alignment: Alignment.topLeft,
-              child: SizedBox(
-                width: _stageWidth,
-                height: _stageHeight,
-                child: Stack(clipBehavior: Clip.none, children: [for (final block in blocks) _placed(block)]),
+              // So images and videos on the stage are made at the size they end up with on screen.
+              child: MediaQuery(
+                data: MediaQuery.of(context).copyWith(devicePixelRatio: MediaQuery.devicePixelRatioOf(context) * scale),
+                child: SizedBox(
+                  width: _stageWidth,
+                  height: _stageHeight,
+                  child: Stack(clipBehavior: Clip.none, children: [for (final block in blocks) _placed(block)]),
+                ),
               ),
             ),
           ),
