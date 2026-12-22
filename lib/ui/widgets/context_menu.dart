@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'motion.dart';
+import 'smooth_scroll.dart';
 import '../theme.dart';
 
 /// One line of a [ContextMenuHost] menu: an action, a title or a divider.
@@ -79,7 +80,7 @@ class ContextMenuHostState extends State<ContextMenuHost> with SingleTickerProvi
     debugLabel: 'context menu',
     traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
   );
-  final _scroll = ScrollController();
+  final _scroll = SmoothScrollController();
   late final AnimationController _animation;
   late final CurvedAnimation _curve;
 

@@ -93,7 +93,13 @@ class _SmoothScrollPosition extends ScrollPositionWithSingleContext {
 /// Like browsers: a wheel tick sets a target, and every frame covers a fixed fraction of the remaining distance.
 /// Repeated ticks just push the target further, so scrolling continues without stopping and restarting.
 class _WheelScrollActivity extends ScrollActivity {
-  _WheelScrollActivity(ScrollPositionWithSingleContext super.delegate, TickerProvider vsync, this.target) {
+  _WheelScrollActivity(
+    ScrollPositionWithSingleContext super.delegate,
+    TickerProvider vsync,
+    this.target, {
+    this.shouldIgnorePointer = true,
+    this.onEnd,
+  }) {
     _ticker = vsync.createTicker(_tick)..start();
   }
 
@@ -101,6 +107,13 @@ class _WheelScrollActivity extends ScrollActivity {
   static const _timeConstant = 0.07;
 
   double target;
+
+  @override
+  final bool shouldIgnorePointer;
+
+  /// Called when this ends for any reason.
+  final VoidCallback? onEnd;
+
   late final Ticker _ticker;
   Duration _last = Duration.zero;
   double _velocity = 0;
@@ -128,9 +141,6 @@ class _WheelScrollActivity extends ScrollActivity {
   }
 
   @override
-  bool get shouldIgnorePointer => true;
-
-  @override
   bool get isScrolling => true;
 
   @override
@@ -140,7 +150,59 @@ class _WheelScrollActivity extends ScrollActivity {
   void dispose() {
     _ticker.dispose();
     super.dispose();
+    onEnd?.call();
   }
+}
+
+/// Makes the wheel glide in Flutter's own menus, whose scroll view can't be given a [SmoothScrollController].
+/// Goes inside the scroll view, around what the pointer is over. The theme puts it in every menu item.
+class SmoothWheel extends StatelessWidget {
+  const SmoothWheel({super.key, required this.child});
+
+  final Widget child;
+
+  /// The running glides. Each item of a menu has its own [SmoothWheel], and they continue each other's glide.
+  static final _glides = Expando<_WheelScrollActivity>();
+
+  static void _onSignal(BuildContext context, PointerSignalEvent event) {
+    if (event is! PointerScrollEvent || event.scrollDelta.dy == 0) return;
+    final position = context.findAncestorStateOfType<ScrollableState>()?.position;
+    // A _SmoothScrollPosition glides by itself.
+    if (position is! ScrollPositionWithSingleContext || position is _SmoothScrollPosition) return;
+    if (position.axis != Axis.vertical || position.maxScrollExtent <= position.minScrollExtent) return;
+    // The scroll view would jump, but the first to register gets the event, and that is the innermost.
+    GestureBinding.instance.pointerSignalResolver.register(event, (_) => _glide(position, event.scrollDelta.dy));
+  }
+
+  static void _glide(ScrollPositionWithSingleContext position, double delta) {
+    // Ctrl+wheel zooms the UI instead (see AppShortcuts).
+    if (HardwareKeyboard.instance.isControlPressed) return;
+    final running = _glides[position];
+    final from = running?.target ?? position.pixels;
+    final to = (from + delta).clamp(position.minScrollExtent, position.maxScrollExtent);
+    if (to == from) return;
+    if (running != null) {
+      running.target = to;
+      return;
+    }
+    final glide = _WheelScrollActivity(
+      position,
+      position.context.vsync,
+      to,
+      // The next tick has to reach this widget, which is inside the scroll view.
+      shouldIgnorePointer: false,
+      onEnd: () => _glides[position] = null,
+    );
+    position.beginActivity(glide);
+    _glides[position] = glide;
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    behavior: HitTestBehavior.translucent,
+    onPointerSignal: (event) => _onSignal(context, event),
+    child: child,
+  );
 }
 
 /// Scrolls at [speed] (pixels per second) until another activity takes over.

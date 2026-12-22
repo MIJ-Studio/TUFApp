@@ -1459,6 +1459,7 @@ class _MoveDialog extends StatefulWidget {
 }
 
 class _MoveDialogState extends State<_MoveDialog> {
+  final _scroll = SmoothScrollController();
   String _path = '';
   FolderContents? _contents;
 
@@ -1467,6 +1468,12 @@ class _MoveDialogState extends State<_MoveDialog> {
     super.initState();
     _path = _parentOf(widget.entries.first.relativePath);
     _load();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
   }
 
   static String _parentOf(String path) {
@@ -1548,17 +1555,24 @@ class _MoveDialogState extends State<_MoveDialog> {
                     style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   ),
                 ),
-                final value => ListView(
-                  children: [
-                    for (final folder in value.folders)
-                      ListTile(
-                        leading: const Icon(Icons.folder_outlined),
-                        title: Text(folder.name),
-                        enabled: !_isSelfOrInside(folder.relativePath),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => _enter(folder.relativePath),
-                      ),
-                  ],
+                final value => SmoothScrollbar(
+                  controller: _scroll,
+                  builder: (context, behavior) => ScrollConfiguration(
+                    behavior: behavior,
+                    child: ListView(
+                      controller: _scroll,
+                      children: [
+                        for (final folder in value.folders)
+                          ListTile(
+                            leading: const Icon(Icons.folder_outlined),
+                            title: Text(folder.name),
+                            enabled: !_isSelfOrInside(folder.relativePath),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => _enter(folder.relativePath),
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
               },
             ),

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../../app/controllers.dart';
@@ -129,6 +131,11 @@ class _ActivityPanelState extends State<_ActivityPanel> {
   /// Updating a whole library can queue hundreds; the rest is only counted.
   static const _maxJobs = 30;
 
+  static const _maxListHeight = 420.0;
+
+  /// The heading, and the room menus keep above and below them.
+  static const _aroundList = 52.0 + 16;
+
   final _scroll = SmoothScrollController();
 
   @override
@@ -203,7 +210,10 @@ class _ActivityPanelState extends State<_ActivityPanel> {
                 )
               else
                 ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 420),
+                  // In a low window the list gets shorter, so the heading stays in place.
+                  constraints: BoxConstraints(
+                    maxHeight: min(_maxListHeight, MediaQuery.sizeOf(context).height - _aroundList),
+                  ),
                   child: SmoothScrollbar(
                     controller: _scroll,
                     builder: (context, behavior) => ScrollConfiguration(

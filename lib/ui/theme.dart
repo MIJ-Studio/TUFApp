@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'widgets/smooth_scroll.dart';
+
 /// Material 3 dark theme seeded with the TUF purple.
 ThemeData buildAppTheme() => ThemeData(
   colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF8D70FF), brightness: Brightness.dark),
@@ -10,6 +12,10 @@ ThemeData buildAppTheme() => ThemeData(
   fontFamilyFallback: const ['Malgun Gothic', 'Microsoft YaHei UI', 'Yu Gothic UI', 'Segoe UI'],
   // Wide windows would stretch messages over the whole page.
   snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating, width: 560),
+  // Covers every menu and dropdown.
+  menuButtonTheme: MenuButtonThemeData(
+    style: ButtonStyle(backgroundBuilder: (context, _, child) => SmoothWheel(child: child ?? const SizedBox.shrink())),
+  ),
 );
 
 /// Corner radii (the small, medium and large shapes of Material 3).

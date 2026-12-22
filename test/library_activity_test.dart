@@ -400,5 +400,31 @@ void main() {
       expect(find.text('진행 중인 작업이 없습니다'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('낮은 창에서는 작업 목록만 스크롤되고 제목은 남는다', (tester) async {
+      await pumpLibrary(tester);
+      for (var id = 11; id <= 18; id++) {
+        unawaited(app.installs.install(_level(id)));
+      }
+      await settle(tester);
+      await tester.binding.setSurfaceSize(const Size(1400, 340));
+      tester.view
+        ..physicalSize = const Size(1400, 340)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await settle(tester);
+      await tester.tap(find.descendant(of: find.byType(ActivityButton), matching: find.byType(IconButton)));
+      await settle(tester);
+
+      ScrollPosition around(Finder finder, int index) => tester
+          .state<ScrollableState>(find.ancestor(of: finder, matching: find.byType(Scrollable)).at(index))
+          .position;
+      final row = find.text('Song 11 - Artist').last;
+      expect(around(row, 0).maxScrollExtent, greaterThan(0));
+      expect(around(row, 1).maxScrollExtent, 0, reason: '목록을 감싼 메뉴는 스크롤되지 않는다');
+      app.installs.cancelAll();
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

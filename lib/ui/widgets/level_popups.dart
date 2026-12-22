@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../../app/controllers.dart';
@@ -12,6 +14,7 @@ import '../theme.dart';
 import 'common.dart';
 import 'labels.dart';
 import 'level_card.dart';
+import 'smooth_scroll.dart';
 
 /// A button that opens a panel under it. The panel scrolls when its [children] get too tall.
 class PopupAnchor extends StatelessWidget {
@@ -26,12 +29,52 @@ class PopupAnchor extends StatelessWidget {
   Widget build(BuildContext context) => MenuAnchor(
     alignmentOffset: const Offset(0, 4),
     style: const MenuStyle(
-      padding: WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 8)),
+      padding: WidgetStatePropertyAll(EdgeInsets.zero),
       shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: Corners.medium)),
-      maximumSize: WidgetStatePropertyAll(Size(double.infinity, 480)),
     ),
-    menuChildren: children,
+    menuChildren: [_PopupPanel(children: children)],
     builder: (context, menu, _) => builder(context, menu.isOpen, () => menu.isOpen ? menu.close() : menu.open()),
+  );
+}
+
+class _PopupPanel extends StatefulWidget {
+  const _PopupPanel({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  State<_PopupPanel> createState() => _PopupPanelState();
+}
+
+class _PopupPanelState extends State<_PopupPanel> {
+  static const _maxHeight = 480.0;
+
+  /// Menus keep this far from the top and bottom of the window, together.
+  static const _windowMargin = 16.0;
+
+  final _scroll = SmoothScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(maxHeight: min(_maxHeight, MediaQuery.sizeOf(context).height - _windowMargin)),
+    child: SmoothScrollbar(
+      controller: _scroll,
+      builder: (context, behavior) => ScrollConfiguration(
+        behavior: behavior,
+        // Not a ListView: menus measure their content, which lazy lists don't support.
+        child: SingleChildScrollView(
+          controller: _scroll,
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: widget.children),
+        ),
+      ),
+    ),
   );
 }
 
