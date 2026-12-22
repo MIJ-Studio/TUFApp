@@ -36,6 +36,7 @@ class PassRow extends StatelessWidget {
     this.impact,
     this.potentialImpact,
     this.showDate = true,
+    this.level,
     this.videoBackdrop = true,
     this.rank,
     this.embedded = false,
@@ -71,6 +72,9 @@ class PassRow extends StatelessWidget {
   /// Contribution it could have made but doesn't.
   final double? potentialImpact;
   final bool showDate;
+
+  /// The level the pass is on. Its thumbnail is the background of a pass without a video (auto-submitted ones).
+  final Level? level;
 
   /// Whether to show the video thumbnail as the background (off for hidden levels).
   final bool videoBackdrop;
@@ -116,12 +120,13 @@ class PassRow extends StatelessWidget {
     return HoverCard(
       onTap: onTap,
       padding: const EdgeInsets.all(12),
-      background: switch ((videoBackdrop ? pass.videoLink : null, rank)) {
-        (null, null) => null,
-        (final link, final rank) => (context, hovered) => Stack(
+      background: switch ((videoBackdrop && (pass.videoLink != null || level != null), rank)) {
+        (false, null) => null,
+        (final backdrop, final rank) => (context, hovered) => Stack(
           fit: StackFit.expand,
           children: [
-            if (link != null) VideoBackdrop(videoLink: link, hovered: hovered),
+            if (backdrop)
+              VideoBackdrop(videoLink: pass.videoLink ?? level?.videoLink, levelId: level?.id, hovered: hovered),
             if (rank != null) RankWatermark(rank: rank),
           ],
         ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/controllers.dart';
+import '../../core/image_cache_store.dart';
 import '../../core/l10n.dart';
 import '../../core/models/level.dart';
 import '../../core/models/pass.dart';
@@ -18,6 +19,7 @@ import '../widgets/motion.dart';
 import 'profile/profile_navigation.dart';
 import '../widgets/pass_badges.dart';
 import '../widgets/slide_overflow.dart';
+import '../widgets/video_backdrop.dart';
 import '../widgets/smooth_scroll.dart';
 import 'level_viewer_page.dart' show sideGap, videoKey;
 import '../app_shortcuts.dart';
@@ -108,6 +110,7 @@ class _PassViewerPageState extends State<PassViewerPage> {
       _ when full.isAutoSubmitted => _PassReplay(
         url: WebAdofai.replayUrl(runId: full.replayId, passId: pass.id, levelId: widget.level.id),
         loading: _detail == null && !_loaded,
+        level: widget.level,
       ),
       final link? => _PassVideo(videoLink: link),
       null => null,
@@ -550,11 +553,14 @@ class _PassVideoState extends State<_PassVideo> {
 /// Replay of an auto-submitted pass in Web ADOFAI's player: the level with the player's key presses and judgements.
 /// Like the website, it only loads when asked, since it downloads the level.
 class _PassReplay extends StatefulWidget {
-  const _PassReplay({required this.url, required this.loading});
+  const _PassReplay({required this.url, required this.loading, required this.level});
 
   /// null while [loading], or if the pass has no recording.
   final String? url;
   final bool loading;
+
+  /// Its thumbnail stands in for the replay's until it is opened.
+  final Level level;
 
   @override
   State<_PassReplay> createState() => _PassReplayState();
@@ -583,26 +589,46 @@ class _PassReplayState extends State<_PassReplay> {
                   },
                 ),
               )
-            : Container(
+            : ColoredBox(
                 color: theme.colorScheme.surfaceContainerHighest,
-                child: Center(
-                  child: switch (url) {
-                    null when widget.loading => const CircularProgressIndicator(),
-                    null => Text(
-                      l10n.noReplay,
-                      style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ThumbnailBuilder(
+                      videoLink: widget.level.videoLink,
+                      levelId: widget.level.id,
+                      builder: (context, url) => url == null
+                          ? const SizedBox.shrink()
+                          : Image(
+                              image: DiskCachedImage(url, maxWidth: 640),
+                              fit: BoxFit.cover,
+                              gaplessPlayback: true,
+                              // Darkened so the button and texts stay readable.
+                              color: Colors.black.withValues(alpha: 0.5),
+                              colorBlendMode: BlendMode.srcATop,
+                              errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
+                            ),
                     ),
-                    final url when _failed => TextButton.icon(
-                      onPressed: () => AppScope.of(context).openLink(url),
-                      icon: const Icon(Icons.open_in_new),
-                      label: Text(l10n.watchReplayInBrowser),
+                    Center(
+                      child: switch (url) {
+                        null when widget.loading => const CircularProgressIndicator(),
+                        null => Text(
+                          l10n.noReplay,
+                          style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                        ),
+                        final url when _failed => TextButton.icon(
+                          onPressed: () => AppScope.of(context).openLink(url),
+                          icon: const Icon(Icons.open_in_new),
+                          label: Text(l10n.watchReplayInBrowser),
+                        ),
+                        _ => FilledButton.icon(
+                          onPressed: () => setState(() => _open = true),
+                          icon: const Icon(Icons.play_arrow),
+                          label: Text(l10n.playReplay),
+                        ),
+                      },
                     ),
-                    _ => FilledButton.icon(
-                      onPressed: () => setState(() => _open = true),
-                      icon: const Icon(Icons.play_arrow),
-                      label: Text(l10n.playReplay),
-                    ),
-                  },
+                  ],
                 ),
               ),
       ),

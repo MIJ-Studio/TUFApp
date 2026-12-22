@@ -547,6 +547,7 @@ class _PassRow extends StatelessWidget {
           ),
         ),
       ),
+      level: level,
       showJudgements: true,
       rank: rank,
     );

@@ -199,6 +199,7 @@ class ClearRow extends StatelessWidget {
     return PassRow(
       pass: pass,
       onTap: () => ProfileNavigation.openPass(context, pass.id),
+      level: level,
       videoBackdrop: !hidden,
       leading: PassDifficultyIcon(icon: difficulty?.icon, hidden: hidden),
       // Same order as level cards: "#id - artist" on top, song in the middle.

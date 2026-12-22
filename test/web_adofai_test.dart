@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:tufapp/app/controllers.dart';
+import 'package:tufapp/core/image_cache_store.dart';
 import 'package:tufapp/core/models/level.dart';
 import 'package:tufapp/core/models/pass.dart';
 import 'package:tufapp/core/tuf_api_client.dart';
@@ -12,6 +13,7 @@ import 'package:tufapp/core/web_adofai.dart';
 import 'package:tufapp/ui/pages/level_viewer_page.dart';
 import 'package:tufapp/ui/pages/pass_viewer_page.dart';
 import 'package:tufapp/ui/widgets/level_card.dart';
+import 'package:tufapp/ui/widgets/pass_row.dart';
 
 /// Web ADOFAI: replays of auto-submitted passes and the level viewer.
 void main() {
@@ -101,5 +103,63 @@ void main() {
     await show(tester, Scaffold(body: LevelCard(level: level, compact: false, embedded: true)));
     expect(find.text('253 BPM'), findsNothing);
     expect(find.text('He He He'), findsWidgets);
+  });
+
+  testWidgets('영상이 없는 기록은 레벨 썸네일을 배경으로 쓴다', (tester) async {
+    LevelPass pass(int id, {String? video}) => LevelPass.fromJson({...passJson, 'id': id, 'videoLink': ?video});
+    Level level(int id, {String? video}) => Level.fromJson({...levelJson, 'id': id, 'videoLink': ?video});
+    final lookups = <String>[];
+    final app = AppController(
+      api: TufApiClient(
+        client: MockClient((request) async {
+          if (!request.url.path.endsWith('/levels')) return http.Response('{}', 404);
+          lookups.add(request.url.queryParameters['query']!);
+          final results = [
+            {'id': 2, 'videoLink': 'https://youtu.be/bbbbbbbbbbb'},
+            {'id': 3, 'videoLink': 'https://youtu.be/ccccccccccc'},
+          ];
+          return http.Response(jsonEncode({'results': results}), 200);
+        }),
+      ),
+    );
+    addTearDown(app.dispose);
+    Widget row(LevelPass pass, Level level, {bool hidden = false}) => PassRow(
+      pass: pass,
+      level: level,
+      videoBackdrop: !hidden,
+      leading: const SizedBox.shrink(),
+      title: const Text(''),
+      onTap: () {},
+    );
+    await tester.pumpWidget(
+      AppScope(
+        controller: app,
+        child: MaterialApp(
+          home: Scaffold(
+            body: ListView(
+              children: [
+                row(pass(1, video: 'https://youtu.be/ppppppppppp'), level(9, video: 'https://youtu.be/aaaaaaaaaaa')),
+                row(pass(2), level(1, video: 'https://youtu.be/aaaaaaaaaaa')),
+                // A player's pass list doesn't say the level's video.
+                row(pass(3), level(2)),
+                row(pass(4), level(3)),
+                row(pass(5), level(4), hidden: true),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(lookups, ['id:2 | id:3'], reason: '모르는 레벨은 한 번에 찾는다');
+    final pictures = [
+      for (final image in tester.widgetList<Image>(find.byType(Image)))
+        if (image.image case final DiskCachedImage picture) picture.url,
+    ];
+    expect(pictures, [
+      for (final id in ['ppppppppppp', 'aaaaaaaaaaa', 'bbbbbbbbbbb', 'ccccccccccc'])
+        'https://i.ytimg.com/vi/$id/hqdefault.jpg',
+    ]);
   });
 }

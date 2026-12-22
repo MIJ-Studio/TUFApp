@@ -4,9 +4,35 @@ import '../../app/controllers.dart';
 import '../../core/image_cache_store.dart';
 import 'motion.dart';
 
+/// Builds with the thumbnail URL of [videoLink], or of the level [levelId] if there is no link.
+/// The URL is null until it is known, and when there is no thumbnail.
+class ThumbnailBuilder extends StatelessWidget {
+  const ThumbnailBuilder({super.key, required this.videoLink, this.levelId, required this.builder});
+
+  final String? videoLink;
+  final int? levelId;
+  final Widget Function(BuildContext context, String? url) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final thumbnails = AppScope.of(context).thumbnails;
+    final id = levelId;
+    final link = videoLink ?? (id == null ? null : thumbnails.peekLevelLink(id));
+
+    // Resolved URLs draw right away without a FutureBuilder (so scrolling doesn't create a Future per card).
+    if (link != null && thumbnails.isResolved(link)) return builder(context, thumbnails.peek(link));
+    if (link == null && (id == null || thumbnails.isLevelKnown(id))) return builder(context, null);
+
+    return FutureBuilder<String?>(
+      future: link != null ? thumbnails.resolve(link) : thumbnails.resolveLevel(id!),
+      builder: (context, snapshot) => builder(context, snapshot.data),
+    );
+  }
+}
+
 /// Video thumbnail behind a card, slightly blurred and at 25% opacity so the text stays readable.
 class VideoBackdrop extends StatelessWidget {
-  const VideoBackdrop({super.key, required this.videoLink, required this.hovered});
+  const VideoBackdrop({super.key, required this.videoLink, this.levelId, required this.hovered});
 
   static const _opacity = 0.25;
   static const _hoveredOpacity = 0.35;
@@ -19,29 +45,18 @@ class VideoBackdrop extends StatelessWidget {
   static const _decodeWidth = 192;
   static const _blurSigma = 1.5;
 
-  final String videoLink;
+  final String? videoLink;
+
+  /// Level whose video is used without a [videoLink].
+  final int? levelId;
   final bool hovered;
 
   @override
-  Widget build(BuildContext context) {
-    final thumbnails = AppScope.of(context).thumbnails;
-
-    // Resolved URLs draw right away without a FutureBuilder (so scrolling doesn't create a Future per card).
-    if (thumbnails.isResolved(videoLink)) {
-      final url = thumbnails.peek(videoLink);
-      return url == null ? const SizedBox.shrink() : _image(url);
-    }
-
-    return FutureBuilder<String?>(
-      future: thumbnails.resolve(videoLink),
-      builder: (context, snapshot) {
-        final url = snapshot.data;
-        if (url == null) return const SizedBox.shrink();
-
-        return _image(url);
-      },
-    );
-  }
+  Widget build(BuildContext context) => ThumbnailBuilder(
+    videoLink: videoLink,
+    levelId: levelId,
+    builder: (context, url) => url == null ? const SizedBox.shrink() : _image(url),
+  );
 
   Widget _image(String url) => _Backdrop(
     image: DiskCachedImage(url, maxWidth: _decodeWidth, blurSigma: _blurSigma),

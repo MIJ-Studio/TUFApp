@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'tuf_api_client.dart';
 import 'video_links.dart';
 
@@ -13,6 +15,11 @@ class VideoThumbnails {
   final _pending = <String, Future<String?>>{};
   final _resolved = <String, String?>{};
 
+  /// Video links of levels that were looked up by id (null for levels without a video).
+  final _levelLinks = <int, String?>{};
+  final _pendingLevels = <int, Completer<String?>>{};
+  final _queuedLevels = <int>[];
+
   /// The resolved URL, or null if not resolved yet (also null when there is no thumbnail).
   String? peek(String videoLink) => _resolved[videoLink];
 
@@ -22,6 +29,43 @@ class VideoThumbnails {
   Future<String?> resolve(String videoLink) {
     if (_resolved.containsKey(videoLink)) return Future.value(_resolved[videoLink]);
     return _pending.putIfAbsent(videoLink, () => _resolve(videoLink));
+  }
+
+  /// The video link of a level that was looked up before.
+  String? peekLevelLink(int levelId) => _levelLinks[levelId];
+
+  bool isLevelKnown(int levelId) => _levelLinks.containsKey(levelId);
+
+  /// Thumbnail of a level whose video link isn't known (a player's pass list leaves it out).
+  Future<String?> resolveLevel(int levelId) async {
+    final link = isLevelKnown(levelId) ? peekLevelLink(levelId) : await _lookUpLevel(levelId);
+    return link == null ? null : resolve(link);
+  }
+
+  /// Levels asked for in the same frame are looked up together.
+  Future<String?> _lookUpLevel(int levelId) => _pendingLevels.putIfAbsent(levelId, () {
+    if (_queuedLevels.isEmpty) scheduleMicrotask(_lookUpQueued);
+    _queuedLevels.add(levelId);
+    return Completer();
+  }).future;
+
+  Future<void> _lookUpQueued() async {
+    final batches = TufApiClient.idBatches(_queuedLevels);
+    _queuedLevels.clear();
+    for (final ids in batches) {
+      try {
+        final found = {for (final level in await _api.getLevelsByIds(ids)) level.id: level.videoLink};
+        for (final id in ids) {
+          _levelLinks[id] = found[id];
+        }
+      } on TufApiException {
+        // Not remembered, like in [_resolve].
+      } finally {
+        for (final id in ids) {
+          _pendingLevels.remove(id)?.complete(_levelLinks[id]);
+        }
+      }
+    }
   }
 
   Future<String?> _resolve(String videoLink) async {
