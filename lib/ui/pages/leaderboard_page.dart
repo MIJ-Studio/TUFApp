@@ -55,19 +55,12 @@ class _Toolbar extends StatelessWidget {
         ),
       ),
       const SizedBox(width: 12),
-      DropdownMenu<LeaderboardSort>(
-        // The selected label is only filled in on creation, so recreate the menu when the language changes.
-        key: ValueKey(appLanguage),
-        initialSelection: leaderboard.sort,
-        label: Text(l10n.sort),
+      SortMenu<LeaderboardSort>(
+        values: LeaderboardSort.values,
+        labelOf: (sort) => sort.label,
+        selected: leaderboard.sort,
+        onChanged: leaderboard.setSort,
         width: 220,
-        menuHeight: 420,
-        onSelected: (value) {
-          if (value != null) leaderboard.setSort(value);
-        },
-        dropdownMenuEntries: [
-          for (final sort in LeaderboardSort.values) DropdownMenuEntry(value: sort, label: sort.label),
-        ],
       ),
       const SizedBox(width: 8),
       OrderButton(descending: leaderboard.descending, onPressed: leaderboard.toggleOrder),

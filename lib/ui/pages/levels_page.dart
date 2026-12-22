@@ -3,10 +3,9 @@ import 'package:flutter/rendering.dart';
 
 import '../../app/controllers.dart';
 import '../../core/l10n.dart';
-import '../../core/models/facet.dart';
 import '../../core/models/search_models.dart';
 import '../widgets/common.dart';
-import '../widgets/difficulty_slider.dart';
+import '../widgets/filters.dart';
 import '../widgets/level_card.dart';
 import '../widgets/motion.dart';
 import '../widgets/page_layout.dart';
@@ -109,7 +108,7 @@ class _LevelsPageState extends State<LevelsPage> {
             visible: levels.filterOpen,
             child: Padding(
               padding: const EdgeInsets.only(top: 16),
-              child: _FilterCard(levels: levels, catalog: catalog),
+              child: _LevelFilters(levels: levels, catalog: catalog),
             ),
           ),
         ),
@@ -301,18 +300,11 @@ class _Toolbar extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
-        DropdownMenu<SortOption>(
-          // Recreate the menu when the sort changes from outside (like a reset) or the language changes.
-          key: ValueKey((levels.sort.key, appLanguage)),
-          initialSelection: levels.sort,
-          label: Text(l10n.sort),
-          width: 180,
-          onSelected: (option) {
-            if (option != null) levels.setSort(option);
-          },
-          dropdownMenuEntries: [
-            for (final option in sortOptions) DropdownMenuEntry(value: option, label: option.label),
-          ],
+        SortMenu<SortOption>(
+          values: sortOptions,
+          labelOf: (option) => option.label,
+          selected: levels.sort,
+          onChanged: levels.setSort,
         ),
         const SizedBox(width: 8),
         OrderButton(descending: !levels.ascending, onPressed: levels.toggleOrder),
@@ -323,457 +315,67 @@ class _Toolbar extends StatelessWidget {
   }
 }
 
-// ───────────────────────── Filter card ─────────────────────────
+// ───────────────────────── Filters ─────────────────────────
 
-class _FilterCard extends StatelessWidget {
-  const _FilterCard({required this.levels, required this.catalog});
-
-  /// Width of one picker button; three sit side by side.
-  static const _pickerWidth = 168.0;
+class _LevelFilters extends StatelessWidget {
+  const _LevelFilters({required this.levels, required this.catalog});
 
   final LevelsController levels;
   final DifficultyCatalog catalog;
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+  /// In the order all, yes, no.
+  static const _states = [FilterState.show, FilterState.only, FilterState.hide];
 
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(l10n.difficulty, style: theme.textTheme.titleMedium),
-                      Text(
-                        l10n.dragTheSliderTo,
-                        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                      ),
-                    ],
-                  ),
-                ),
-                FilterChip(
-                  avatar: NetworkIcon(levels.qIconUrl, size: 18),
-                  label: Text(l10n.includeQDifficulties),
-                  selected: levels.includeQ,
-                  onSelected: levels.setIncludeQ,
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            DifficultySlider(
-              difficulties: catalog.pgu,
-              lower: levels.pguLower,
-              upper: levels.pguUpper,
-              onChanged: levels.setPguRange,
-            ),
-            const SizedBox(height: 8),
-            // Three pickers on the left, the Q difficulty slider on the right (when Q is included).
-            Row(
-              children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    SizedBox(
-                      width: _pickerWidth,
-                      child: _SpecialPicker(levels: levels),
-                    ),
-                    SizedBox(
-                      width: _pickerWidth,
-                      child: _FacetPicker(
-                        label: l10n.curationTypes,
-                        emptyLabel: l10n.noCurationTypes,
-                        description: l10n.findByTheGrades,
-                        catalog: levels.curationCatalog,
-                        selected: levels.selectedCurationIds,
-                        matchAll: levels.curationsMatchAll,
-                        onToggle: levels.toggleCuration,
-                        onClear: levels.clearCurations,
-                        onMatchAllChanged: levels.setCurationsMatchAll,
-                        levels: levels,
-                      ),
-                    ),
-                    SizedBox(
-                      width: _pickerWidth,
-                      child: _FacetPicker(
-                        label: l10n.tags,
-                        emptyLabel: l10n.noTags,
-                        description: l10n.findByTheTags,
-                        catalog: levels.tagCatalog,
-                        selected: levels.selectedTagIds,
-                        matchAll: levels.tagsMatchAll,
-                        onToggle: levels.toggleTag,
-                        onClear: levels.clearTags,
-                        onMatchAllChanged: levels.setTagsMatchAll,
-                        levels: levels,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(width: 24),
-                Expanded(
-                  child: Reveal(
-                    visible: levels.includeQ,
-                    child: DifficultySlider(
-                      difficulties: catalog.q,
-                      lower: levels.qLower,
-                      upper: levels.qUpper,
-                      onChanged: levels.setQRange,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const Divider(height: 32),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: _Labeled(
-                    label: l10n.clearedLevels,
-                    child: _StateChoice(value: levels.clearedFilter, onChanged: levels.setClearedFilter),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _Labeled(
-                    label: l10n.downloadable,
-                    child: _StateChoice(value: levels.availableDlFilter, onChanged: levels.setAvailableDlFilter),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: levels.resetAll,
-                icon: const Icon(Icons.refresh),
-                label: Text(l10n.resetAll),
-              ),
-            ),
-          ],
-        ),
+  @override
+  Widget build(BuildContext context) => FilterCard(
+    difficulty: DifficultyFilterSection(choice: levels, catalog: catalog),
+    options: [
+      FilterOption(
+        label: l10n.clearedFilter,
+        values: _states,
+        labelOf: (value) => switch (value) {
+          FilterState.show => l10n.filterAll,
+          FilterState.only => l10n.clearedFilterYes,
+          FilterState.hide => l10n.clearedFilterNo,
+        },
+        selected: levels.clearedFilter,
+        onChanged: levels.setClearedFilter,
       ),
-    );
-  }
-}
-
-class _Labeled extends StatelessWidget {
-  const _Labeled({required this.label, required this.child});
-
-  final String label;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Text(label, style: Theme.of(context).textTheme.labelLarge),
-      const SizedBox(height: 8),
-      child,
-    ],
-  );
-}
-
-class _StateChoice extends StatelessWidget {
-  const _StateChoice({required this.value, required this.onChanged});
-
-  final FilterState value;
-  final ValueChanged<FilterState> onChanged;
-
-  @override
-  Widget build(BuildContext context) => SegmentedButton<FilterState>(
-    showSelectedIcon: false,
-    segments: [
-      ButtonSegment(value: FilterState.show, label: Text(l10n.filterAll)),
-      ButtonSegment(value: FilterState.hide, label: Text(l10n.filterHide)),
-      ButtonSegment(value: FilterState.only, label: Text(l10n.filterOnly)),
-    ],
-    selected: {value},
-    onSelectionChanged: (selection) => onChanged(selection.first),
-  );
-}
-
-/// Picker button showing how many items are selected.
-class _PickerButton extends StatelessWidget {
-  const _PickerButton({required this.label, required this.count, required this.controller});
-
-  final String label;
-  final int count;
-  final MenuController controller;
-
-  @override
-  Widget build(BuildContext context) => OutlinedButton(
-    onPressed: () => controller.isOpen ? controller.close() : controller.open(),
-    style: OutlinedButton.styleFrom(
-      minimumSize: const Size.fromHeight(40),
-      padding: const EdgeInsets.only(left: 16, right: 8),
-    ),
-    child: Row(
-      children: [
-        Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
-        AnimatedSize(
-          duration: Motion.medium,
-          curve: Motion.curve,
-          child: count > 0
-              ? Padding(
-                  padding: const EdgeInsets.only(right: 4),
-                  child: Badge(label: Text('$count')),
-                )
-              : const SizedBox.shrink(),
-        ),
-        AnimatedRotation(
-          turns: controller.isOpen ? 0.5 : 0,
-          duration: Motion.medium,
-          curve: Motion.curve,
-          child: const Icon(Icons.arrow_drop_down),
-        ),
-      ],
-    ),
-  );
-}
-
-/// Picker for id-based lists like tags and curation types.
-class _FacetPicker extends StatelessWidget {
-  const _FacetPicker({
-    required this.label,
-    required this.emptyLabel,
-    required this.description,
-    required this.catalog,
-    required this.selected,
-    required this.matchAll,
-    required this.onToggle,
-    required this.onClear,
-    required this.onMatchAllChanged,
-    required this.levels,
-  });
-
-  final String label;
-
-  /// Shown on the disabled button when there is nothing to pick.
-  final String emptyLabel;
-  final String description;
-  final FacetCatalog? catalog;
-  final Set<int> selected;
-  final bool matchAll;
-  final ValueChanged<int> onToggle;
-  final VoidCallback onClear;
-  final ValueChanged<bool> onMatchAllChanged;
-  final LevelsController levels;
-
-  @override
-  Widget build(BuildContext context) {
-    final items = catalog;
-    if (items == null || items.all.isEmpty) {
-      return OutlinedButton(
-        onPressed: null,
-        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(40)),
-        child: Text(emptyLabel, maxLines: 1, overflow: TextOverflow.ellipsis),
-      );
-    }
-
-    return MenuAnchor(
-      // Listen separately so changes made inside the menu show up immediately.
-      menuChildren: [
-        ListenableBuilder(
-          listenable: levels,
-          builder: (context, _) => _FacetPanel(
-            title: label,
-            description: description,
-            catalog: items,
-            selected: selected,
-            matchAll: matchAll,
-            onToggle: onToggle,
-            onClear: onClear,
-            onMatchAllChanged: onMatchAllChanged,
-          ),
-        ),
-      ],
-      builder: (context, controller, _) => _PickerButton(label: label, count: selected.length, controller: controller),
-    );
-  }
-}
-
-class _FacetPanel extends StatelessWidget {
-  const _FacetPanel({
-    required this.title,
-    required this.description,
-    required this.catalog,
-    required this.selected,
-    required this.matchAll,
-    required this.onToggle,
-    required this.onClear,
-    required this.onMatchAllChanged,
-  });
-
-  final String title;
-  final String description;
-  final FacetCatalog catalog;
-  final Set<int> selected;
-  final bool matchAll;
-  final ValueChanged<int> onToggle;
-  final VoidCallback onClear;
-  final ValueChanged<bool> onMatchAllChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: SizedBox(
-        width: 520,
-        // There are many tags, so long lists scroll.
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxHeight: 440),
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(title, style: theme.textTheme.titleMedium),
-                          Text(
-                            description,
-                            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                          ),
-                        ],
-                      ),
-                    ),
-                    TextButton(onPressed: selected.isEmpty ? null : onClear, child: Text(l10n.clearSelection)),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                // Only meaningful with several selected.
-                SegmentedButton<bool>(
-                  showSelectedIcon: false,
-                  segments: [
-                    ButtonSegment(value: false, label: Text(l10n.matchAny)),
-                    ButtonSegment(value: true, label: Text(l10n.includeAll)),
-                  ],
-                  selected: {matchAll},
-                  onSelectionChanged: (value) => onMatchAllChanged(value.first),
-                ),
-                for (final group in catalog.groups) ...[
-                  const SizedBox(height: 12),
-                  Text(group.title, style: theme.textTheme.labelLarge),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final item in group.items)
-                        FilterChip(
-                          avatar: NetworkIcon(item.icon, size: 20),
-                          label: Text(item.name),
-                          selected: selected.contains(item.id),
-                          onSelected: (_) => onToggle(item.id),
-                        ),
-                    ],
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
+      FilterOption(
+        label: l10n.downloadFilter,
+        values: _states,
+        labelOf: (value) => switch (value) {
+          FilterState.show => l10n.filterAll,
+          FilterState.only => l10n.downloadFilterYes,
+          FilterState.hide => l10n.downloadFilterNo,
+        },
+        selected: levels.availableDlFilter,
+        onChanged: levels.setAvailableDlFilter,
       ),
-    );
-  }
-}
-
-class _SpecialPicker extends StatelessWidget {
-  const _SpecialPicker({required this.levels});
-
-  final LevelsController levels;
-
-  @override
-  Widget build(BuildContext context) => MenuAnchor(
-    // Listen separately so changes made inside the menu show up immediately.
-    menuChildren: [
-      ListenableBuilder(
-        listenable: levels,
-        builder: (context, _) => _SpecialPanel(levels: levels),
+      FilterPicker.facet(
+        label: l10n.curationTypes,
+        description: l10n.findByTheGrades,
+        catalog: levels.curationCatalog,
+        selected: levels.selectedCurationIds,
+        matchAll: levels.curationsMatchAll,
+        onToggle: levels.toggleCuration,
+        onClear: levels.clearCurations,
+        onMatchAllChanged: levels.setCurationsMatchAll,
+      ),
+      FilterPicker.facet(
+        label: l10n.tags,
+        description: l10n.findByTheTags,
+        catalog: levels.tagCatalog,
+        selected: levels.selectedTagIds,
+        matchAll: levels.tagsMatchAll,
+        onToggle: levels.toggleTag,
+        onClear: levels.clearTags,
+        onMatchAllChanged: levels.setTagsMatchAll,
       ),
     ],
-    builder: (context, controller, _) =>
-        _PickerButton(label: l10n.specialDifficulties, count: levels.selectedSpecials.length, controller: controller),
+    active: levels.activeFilterCount > 0,
+    onReset: levels.resetFilters,
   );
-}
-
-class _SpecialPanel extends StatelessWidget {
-  const _SpecialPanel({required this.levels});
-
-  final LevelsController levels;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: SizedBox(
-        width: 460,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(l10n.specialDifficulties, style: theme.textTheme.titleMedium),
-                      Text(
-                        l10n.selectedDifficultiesAreShown,
-                        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                      ),
-                    ],
-                  ),
-                ),
-                TextButton(
-                  onPressed: levels.toggleAllSpecials,
-                  child: Text(levels.selectedSpecials.isEmpty ? l10n.selectAll : l10n.deselectAll),
-                ),
-              ],
-            ),
-            for (final group in levels.specialGroups) ...[
-              const SizedBox(height: 12),
-              Text(group.title, style: theme.textTheme.labelLarge),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final difficulty in group.items)
-                    FilterChip(
-                      avatar: NetworkIcon(difficulty.icon, size: 20),
-                      label: Text(difficulty.name),
-                      selected: levels.selectedSpecials.contains(difficulty.name),
-                      onSelected: (_) => levels.toggleSpecial(difficulty.name),
-                    ),
-                ],
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class _ResultsHeader extends StatelessWidget {

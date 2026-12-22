@@ -78,6 +78,21 @@ class DifficultyCatalog {
   /// Special difficulties other than Q: Unranked, P0, Censored, Impossible, ...
   late final List<Difficulty> special = all.where((d) => d.type == 'SPECIAL' && !d.name.contains('Q')).toList();
 
+  /// Icon that stands for all Q difficulties.
+  String? get qIcon => (q.where((d) => d.name == 'Qq').firstOrNull ?? q.firstOrNull)?.icon;
+
+  /// Difficulties the website's TagSelector puts in the "Hidden" group.
+  static const _hiddenSpecialNames = {'Unranked', 'Impossible', 'Censored', 'P0'};
+
+  /// [special] in the website's groups, without empty ones.
+  late final List<SpecialDifficultyGroup> specialGroups = [
+    for (final hidden in const [false, true])
+      SpecialDifficultyGroup(
+        hidden: hidden,
+        items: special.where((d) => _hiddenSpecialNames.contains(d.name) == hidden).toList(),
+      ),
+  ].where((group) => group.items.isNotEmpty).toList();
+
   Difficulty? named(String? name) => name == null ? null : all.where((d) => d.name == name).firstOrNull;
 
   Difficulty? byId(int? id) => id == null ? null : all.where((d) => d.id == id).firstOrNull;
@@ -109,6 +124,37 @@ class DifficultyCatalog {
       includeQ: includeQ && qNames.isNotEmpty,
     );
   }
+}
+
+class SpecialDifficultyGroup {
+  const SpecialDifficultyGroup({required this.hidden, required this.items});
+
+  /// true for the hidden group, false for the extra group.
+  final bool hidden;
+
+  String get title => hidden ? l10n.hidden : l10n.extra;
+  final List<Difficulty> items;
+}
+
+/// Difficulties picked in a list's filter: slider positions in the P1–U20 and Q lists, and other special ones.
+abstract interface class DifficultyChoice {
+  /// null means the end of the slider.
+  int? get pguLower;
+  int? get pguUpper;
+  int? get qLower;
+  int? get qUpper;
+
+  /// Whether the Q range is used at all.
+  bool get includeQ;
+  Set<String> get selectedSpecials;
+
+  void setPguRange(int lower, int upper);
+  void setQRange(int lower, int upper);
+  void setIncludeQ(bool value);
+  void toggleSpecial(String name);
+
+  /// Clears all if any is selected, otherwise selects all.
+  void toggleAllSpecials();
 }
 
 /// The server takes the PGU range as two names and Q difficulties as a list of full names.

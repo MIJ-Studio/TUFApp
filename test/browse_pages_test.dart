@@ -14,6 +14,7 @@ import 'package:tufapp/core/models/profile.dart';
 import 'package:tufapp/core/models/search_models.dart';
 import 'package:tufapp/core/tuf_api_client.dart';
 import 'package:tufapp/ui/pages/clears_page.dart';
+import 'package:tufapp/ui/widgets/difficulty_slider.dart';
 import 'package:tufapp/ui/pages/creators_page.dart';
 import 'package:tufapp/ui/pages/leaderboard_page.dart';
 
@@ -201,13 +202,46 @@ void main() {
       await settle(tester);
       final uri = last('/v2/database/passes');
       expect(uri.queryParameters['keyFlag'], '12k');
-      expect(uri.queryParametersAll['specialDifficulties'], ['Unranked', 'Censored']);
+      expect(uri.queryParametersAll['specialDifficulties[]'], ['Unranked', 'Censored']);
       expect(app.clears.activeFilterCount, 2);
 
       app.clears.resetFilters();
       await settle(tester);
       expect(last('/v2/database/passes').queryParameters['keyFlag'], 'all');
-      expect(last('/v2/database/passes').queryParametersAll['specialDifficulties'], isNull);
+      expect(last('/v2/database/passes').queryParametersAll['specialDifficulties[]'], isNull);
+    });
+
+    testWidgets('Q 난이도와 특수 난이도를 골라 함께 본다', (tester) async {
+      final app = await pump(tester, const ClearsPage(), size: const Size(1280, 900));
+      app.clears.ensureLoaded();
+      app.clears.toggleFilterOpen();
+      await settle(tester);
+      List<String>? asked() => last('/v2/database/passes').queryParametersAll['specialDifficulties[]'];
+      expect(tester.widget<TextButton>(find.widgetWithText(TextButton, '필터 초기화')).enabled, isFalse);
+
+      final q = app.levels.catalog!.q;
+      await tester.tap(find.text('Q 난이도 포함'));
+      await settle(tester);
+      expect(asked(), [for (final d in q) d.name]);
+      expect(find.byType(DifficultySlider), findsNWidgets(2));
+
+      app.clears.setQRange(1, 2);
+      await settle(tester);
+      expect(asked(), [q[1].name, q[2].name]);
+
+      await tester.tap(find.text('Q 난이도 포함'));
+      await tester.tap(find.text('특수 난이도'));
+      await settle(tester);
+      // A single name must still be sent as an array: the server fails otherwise.
+      await tester.tap(find.widgetWithText(FilterChip, 'Censored'));
+      await settle(tester);
+      expect(asked(), ['Censored']);
+      expect(tester.widget<FilterChip>(find.widgetWithText(FilterChip, 'Censored')).selected, isTrue);
+      await tester.tap(find.text('선택 해제'));
+      await settle(tester);
+      expect(asked(), isNull);
+      expect(find.text('전체 선택'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('"#번호"로 기록 하나를 찾는다', (tester) async {

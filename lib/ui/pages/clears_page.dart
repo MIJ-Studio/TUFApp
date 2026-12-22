@@ -7,7 +7,7 @@ import '../../core/models/pass.dart';
 import '../../core/models/profile.dart';
 import '../../core/models/search_models.dart';
 import '../widgets/common.dart';
-import '../widgets/difficulty_slider.dart';
+import '../widgets/filters.dart';
 import '../widgets/hover_tip.dart';
 import '../widgets/motion.dart';
 import '../widgets/pass_row.dart';
@@ -40,7 +40,7 @@ class ClearsPage extends StatelessWidget {
                   visible: clears.filterOpen,
                   child: Padding(
                     padding: const EdgeInsets.only(top: 16),
-                    child: _FilterCard(clears: clears, catalog: catalog),
+                    child: _ClearFilters(clears: clears, catalog: catalog),
                   ),
                 ),
           countText: (total) => l10n.passCount(total),
@@ -68,16 +68,11 @@ class _Toolbar extends StatelessWidget {
           child: BrowseSearchBar(initialText: clears.query, hint: l10n.searchBySongOr, onChanged: clears.setQuery),
         ),
         const SizedBox(width: 12),
-        DropdownMenu<ClearSort>(
-          // The selected label is only filled in on creation, so recreate the menu when the language changes.
-          key: ValueKey(appLanguage),
-          initialSelection: clears.sort,
-          label: Text(l10n.sort),
-          width: 160,
-          onSelected: (value) {
-            if (value != null) clears.setSort(value);
-          },
-          dropdownMenuEntries: [for (final sort in ClearSort.values) DropdownMenuEntry(value: sort, label: sort.label)],
+        SortMenu<ClearSort>(
+          values: ClearSort.values,
+          labelOf: (sort) => sort.label,
+          selected: clears.sort,
+          onChanged: clears.setSort,
         ),
         const SizedBox(width: 8),
         // Random sort has no direction.
@@ -92,133 +87,40 @@ class _Toolbar extends StatelessWidget {
   }
 }
 
-/// Difficulty range, special difficulties, key count, world's first and game version.
-class _FilterCard extends StatelessWidget {
-  const _FilterCard({required this.clears, required this.catalog});
+class _ClearFilters extends StatelessWidget {
+  const _ClearFilters({required this.clears, required this.catalog});
 
   final ClearsController clears;
   final DifficultyCatalog catalog;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(l10n.difficulty, style: theme.textTheme.titleMedium),
-            Text(l10n.dragTheSliderTo, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
-            const SizedBox(height: 12),
-            DifficultySlider(
-              difficulties: catalog.pgu,
-              lower: clears.pguLower ?? 0,
-              upper: clears.pguUpper ?? catalog.pgu.length - 1,
-              onChanged: clears.setPguRange,
-            ),
-            if (catalog.special.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(l10n.includeSpecialDifficulties, style: theme.textTheme.labelLarge),
-                  for (final difficulty in catalog.special)
-                    FilterChip(
-                      avatar: NetworkIcon(difficulty.icon, size: 18),
-                      label: Text(difficulty.name),
-                      selected: clears.specialDifficulties.contains(difficulty.name),
-                      onSelected: (_) => clears.toggleSpecial(difficulty.name),
-                    ),
-                ],
-              ),
-            ],
-            const Divider(height: 32),
-            Wrap(
-              spacing: 24,
-              runSpacing: 16,
-              children: [
-                _Labeled(
-                  label: l10n.keyCountFilter,
-                  child: _Choice<KeyCountFilter>(
-                    values: KeyCountFilter.values,
-                    labelOf: (value) => value.label,
-                    selected: clears.keyCount,
-                    onChanged: clears.setKeyCount,
-                  ),
-                ),
-                _Labeled(
-                  label: l10n.worldsFirst,
-                  child: _Choice<WorldsFirstFilter>(
-                    values: WorldsFirstFilter.values,
-                    labelOf: (value) => value.label,
-                    selected: clears.worldsFirst,
-                    onChanged: clears.setWorldsFirst,
-                  ),
-                ),
-                _Labeled(
-                  label: l10n.gameVersion,
-                  child: _Choice<GameVersionFilter>(
-                    values: GameVersionFilter.values,
-                    labelOf: (value) => value.label,
-                    selected: clears.version,
-                    onChanged: clears.setVersion,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: clears.resetFilters,
-                icon: const Icon(Icons.refresh),
-                label: Text(l10n.resetAll),
-              ),
-            ),
-          ],
-        ),
+  Widget build(BuildContext context) => FilterCard(
+    difficulty: DifficultyFilterSection(choice: clears, catalog: catalog),
+    options: [
+      FilterOption(
+        label: l10n.keyCountFilter,
+        values: KeyCountFilter.values,
+        labelOf: (value) => value.label,
+        selected: clears.keyCount,
+        onChanged: clears.setKeyCount,
       ),
-    );
-  }
-}
-
-class _Labeled extends StatelessWidget {
-  const _Labeled({required this.label, required this.child});
-
-  final String label;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(label, style: Theme.of(context).textTheme.labelLarge),
-      const SizedBox(height: 8),
-      child,
+      FilterOption(
+        label: l10n.worldsFirst,
+        values: WorldsFirstFilter.values,
+        labelOf: (value) => value.label,
+        selected: clears.worldsFirst,
+        onChanged: clears.setWorldsFirst,
+      ),
+      FilterOption(
+        label: l10n.gameVersion,
+        values: GameVersionFilter.values,
+        labelOf: (value) => value.label,
+        selected: clears.version,
+        onChanged: clears.setVersion,
+      ),
     ],
-  );
-}
-
-class _Choice<T> extends StatelessWidget {
-  const _Choice({required this.values, required this.labelOf, required this.selected, required this.onChanged});
-
-  final List<T> values;
-  final String Function(T value) labelOf;
-  final T selected;
-  final ValueChanged<T> onChanged;
-
-  @override
-  Widget build(BuildContext context) => SegmentedButton<T>(
-    showSelectedIcon: false,
-    segments: [for (final value in values) ButtonSegment(value: value, label: Text(labelOf(value)))],
-    selected: {selected},
-    onSelectionChanged: (selection) => onChanged(selection.first),
+    active: clears.activeFilterCount > 0,
+    onReset: clears.resetFilters,
   );
 }
 

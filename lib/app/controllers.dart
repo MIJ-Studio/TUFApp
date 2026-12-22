@@ -635,25 +635,12 @@ const sortOptions = [
   SortOption(LevelSortKey.random),
 ];
 
-class SpecialDifficultyGroup {
-  const SpecialDifficultyGroup({required this.hidden, required this.items});
-
-  /// true for the hidden group, false for the extra group.
-  final bool hidden;
-
-  String get title => hidden ? l10n.hidden : l10n.extra;
-  final List<Difficulty> items;
-}
-
 /// Search text, filters, sort and the infinite level list.
-class LevelsController extends ChangeNotifier implements RemembersView {
+class LevelsController extends ChangeNotifier implements RemembersView, DifficultyChoice {
   LevelsController({required this.api, required this.onStatus});
 
   static const pageSize = 30;
   static const _searchDebounce = Duration(milliseconds: 500);
-
-  /// Difficulties the website's TagSelector puts in the "Hidden" group.
-  static const _hiddenSpecialNames = {'Unranked', 'Impossible', 'Censored', 'P0'};
 
   final TufApiClient api;
   final void Function(String message) onStatus;
@@ -671,13 +658,18 @@ class LevelsController extends ChangeNotifier implements RemembersView {
   bool filterOpen = false;
 
   // Difficulty
+  @override
   int pguLower = 0;
+  @override
   int pguUpper = 0;
+  @override
   int qLower = 0;
+  @override
   int qUpper = 0;
+  @override
   bool includeQ = false;
+  @override
   final Set<String> selectedSpecials = {};
-  List<SpecialDifficultyGroup> specialGroups = const [];
 
   // Filters / sort / view
   FilterState clearedFilter = FilterState.show;
@@ -704,8 +696,6 @@ class LevelsController extends ChangeNotifier implements RemembersView {
   int searchGeneration = 0;
   int _nextOffset = 0;
   int? _seed;
-
-  String? get qIconUrl => (catalog?.q.where((d) => d.name == 'Qq').firstOrNull ?? catalog?.q.firstOrNull)?.icon;
 
   int get activeFilterCount {
     final current = catalog;
@@ -826,16 +816,6 @@ class LevelsController extends ChangeNotifier implements RemembersView {
     catalog = value;
     tagCatalog = tags;
     curationCatalog = curationTypes;
-    specialGroups = [
-      SpecialDifficultyGroup(
-        hidden: false,
-        items: value.special.where((d) => !_hiddenSpecialNames.contains(d.name)).toList(),
-      ),
-      SpecialDifficultyGroup(
-        hidden: true,
-        items: value.special.where((d) => _hiddenSpecialNames.contains(d.name)).toList(),
-      ),
-    ].where((g) => g.items.isNotEmpty).toList();
     _applyDefaultRange();
   }
 
@@ -852,34 +832,38 @@ class LevelsController extends ChangeNotifier implements RemembersView {
     notifyListeners();
   }
 
+  @override
   void setPguRange(int lower, int upper) {
     pguLower = lower;
     pguUpper = upper;
     _filtersChanged();
   }
 
+  @override
   void setQRange(int lower, int upper) {
     qLower = lower;
     qUpper = upper;
     _filtersChanged();
   }
 
+  @override
   void setIncludeQ(bool value) {
     includeQ = value;
     _filtersChanged();
   }
 
+  @override
   void toggleSpecial(String name) {
     if (!selectedSpecials.remove(name)) selectedSpecials.add(name);
     _filtersChanged();
   }
 
-  /// Clears all if any is selected, otherwise selects all.
+  @override
   void toggleAllSpecials() {
     if (selectedSpecials.isNotEmpty) {
       selectedSpecials.clear();
     } else {
-      selectedSpecials.addAll(specialGroups.expand((g) => g.items).map((d) => d.name));
+      selectedSpecials.addAll([for (final d in catalog?.special ?? const <Difficulty>[]) d.name]);
     }
     _filtersChanged();
   }
@@ -909,11 +893,8 @@ class LevelsController extends ChangeNotifier implements RemembersView {
     notifyListeners();
   }
 
-  /// Resets search text, sort, difficulty range, special difficulties and filters.
-  void resetAll() {
-    _searchText = '';
-    sort = defaultLevelSort;
-    ascending = false;
+  /// Search text, sort and view stay as they are.
+  void resetFilters() {
     _applyDefaultRange();
     includeQ = false;
     selectedSpecials.clear();

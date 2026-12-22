@@ -65,12 +65,14 @@ void main() {
       ..setCompact(true)
       ..toggleFilterOpen()
       ..setPguRange(3, 10)
-      ..toggleSpecial(first.levels.specialGroups.first.items.first.name)
+      ..toggleSpecial(first.levels.catalog!.special.first.name)
       ..setClearedFilter(FilterState.hide)
       ..setSearchText('찾던 곡');
     first.packs.setSort(PackSort.name);
     first.clears
       ..setPguRange(1, 5)
+      ..setIncludeQ(true)
+      ..setQRange(2, 4)
       ..setKeyCount(KeyCountFilter.values.last);
     first.creators.toggleOrder();
     first.library.setSort(LibrarySort.size);
@@ -89,6 +91,7 @@ void main() {
     expect(levels.searchText, isEmpty, reason: '검색어는 기억하지 않는다');
     expect(second.packs.sort, PackSort.name);
     expect((second.clears.pguLower, second.clears.pguUpper), (1, 5));
+    expect((second.clears.includeQ, second.clears.qLower, second.clears.qUpper), (true, 2, 4));
     expect(second.clears.keyCount, KeyCountFilter.values.last);
     expect(second.creators.descending, isFalse);
     expect(second.library.sort, LibrarySort.size);
@@ -100,13 +103,25 @@ void main() {
     expect('${search.single}', contains(pgu[3].name));
 
     // Back to the defaults leaves nothing in the file.
-    levels.resetAll();
     levels
+      ..resetFilters()
+      ..setSort(defaultLevelSort)
+      ..toggleOrder()
       ..setCompact(false)
       ..toggleFilterOpen();
     await Future<void>.delayed(const Duration(milliseconds: 700));
     second.dispose();
-    final json = jsonDecode(File(p.join(dir.path, 'settings.json')).readAsStringSync()) as Map;
+    // On a busy machine the last save can still have the file open.
+    final file = File(p.join(dir.path, 'settings.json'));
+    String? text;
+    for (var tries = 0; text == null && tries < 50; tries++) {
+      try {
+        text = file.readAsStringSync();
+      } on FileSystemException {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+    }
+    final json = jsonDecode(text!) as Map;
     expect((json['views'] as Map).keys, isNot(contains('levels')));
     expect((json['views'] as Map).keys, contains('packs'));
   });

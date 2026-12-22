@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../core/models/browse.dart';
+import '../core/models/difficulty.dart';
 import '../core/models/facet.dart';
 import '../core/models/profile.dart';
 import '../core/models/search_models.dart';
@@ -8,7 +9,7 @@ import 'paged_list.dart';
 import 'view_state.dart';
 
 /// Passes page: every pass on TUF. Searching, sorting and filtering happen on the server.
-class ClearsController extends PagedList<PlayerPassEntry> implements RemembersView {
+class ClearsController extends PagedList<PlayerPassEntry> implements RemembersView, DifficultyChoice {
   ClearsController(super.api, {required this.catalog});
 
   /// Difficulties for the slider (loaded at startup).
@@ -21,32 +22,50 @@ class ClearsController extends PagedList<PlayerPassEntry> implements RemembersVi
   bool descending = true;
   bool filterOpen = false;
 
-  /// PGU slider range. null means the full range.
+  @override
   int? pguLower;
+  @override
   int? pguUpper;
-  final Set<String> specialDifficulties = {};
+  @override
+  int? qLower;
+  @override
+  int? qUpper;
+  @override
+  bool includeQ = false;
+  @override
+  final Set<String> selectedSpecials = {};
   KeyCountFilter keyCount = KeyCountFilter.all;
   WorldsFirstFilter worldsFirst = WorldsFirstFilter.none;
   GameVersionFilter version = GameVersionFilter.all;
 
   int? _seed;
 
-  /// The saved slider range, until the difficulties it is looked up in are loaded.
-  ViewState? _savedRange;
+  /// The saved slider ranges, until the difficulties they are looked up in are loaded.
+  ViewState? _savedRanges;
+
+  /// How a slider range is saved, or null for the full range.
+  static List<String>? _namesOf(List<Difficulty> list, int? lower, int? upper) {
+    if (list.isEmpty) return null;
+    final (low, high) = (lower ?? 0, upper ?? list.length - 1);
+    return low == 0 && high == list.length - 1 ? null : [list[low].name, list[high].name];
+  }
 
   @override
   ViewState saveView() {
-    final pgu = catalog()?.pgu ?? const [];
-    final (lower, upper) = (pguLower ?? 0, pguUpper ?? pgu.length - 1);
+    final difficulties = catalog();
     return {
       if (sort != ClearSort.recent) 'sort': sort.name,
       if (!descending) 'ascending': true,
       if (filterOpen) 'filterOpen': true,
-      if (_savedRange != null)
-        'pgu': _savedRange!['pgu']
-      else if (pgu.isNotEmpty && (lower != 0 || upper != pgu.length - 1))
-        'pgu': [pgu[lower].name, pgu[upper].name],
-      if (specialDifficulties.isNotEmpty) 'special': [...specialDifficulties],
+      if (_savedRanges case final saved?) ...{
+        'pgu': ?saved['pgu'],
+        'q': ?saved['q'],
+      } else if (difficulties != null) ...{
+        'pgu': ?_namesOf(difficulties.pgu, pguLower, pguUpper),
+        'q': ?_namesOf(difficulties.q, qLower, qUpper),
+      },
+      if (includeQ) 'includeQ': true,
+      if (selectedSpecials.isNotEmpty) 'special': [...selectedSpecials],
       if (keyCount != KeyCountFilter.all) 'keyCount': keyCount.name,
       if (worldsFirst != WorldsFirstFilter.none) 'worldsFirst': worldsFirst.name,
       if (version != GameVersionFilter.all) 'version': version.name,
@@ -58,21 +77,29 @@ class ClearsController extends PagedList<PlayerPassEntry> implements RemembersVi
     sort = saved.choice('sort', ClearSort.values) ?? sort;
     descending = !saved.flag('ascending');
     filterOpen = saved.flag('filterOpen');
-    specialDifficulties.addAll(saved.items('special'));
+    includeQ = saved.flag('includeQ');
+    selectedSpecials.addAll(saved.items('special'));
     keyCount = saved.choice('keyCount', KeyCountFilter.values) ?? keyCount;
     worldsFirst = saved.choice('worldsFirst', WorldsFirstFilter.values) ?? worldsFirst;
     version = saved.choice('version', GameVersionFilter.values) ?? version;
-    if (saved.containsKey('pgu')) _savedRange = saved;
+    if (saved.containsKey('pgu') || saved.containsKey('q')) _savedRanges = saved;
     notifyListeners();
   }
 
-  /// Applies the saved slider range once the difficulties are loaded.
+  /// Applies the saved slider ranges once the difficulties are loaded.
   void onCatalogLoaded() {
-    final range = _savedRange?.range('pgu', [for (final d in catalog()!.pgu) d.name]);
-    _savedRange = null;
-    if (range == null) return;
-    pguLower = range.$1;
-    pguUpper = range.$2;
+    final saved = _savedRanges;
+    _savedRanges = null;
+    if (saved == null) return;
+    final difficulties = catalog()!;
+    if (saved.range('pgu', [for (final d in difficulties.pgu) d.name]) case (final lower, final upper)) {
+      pguLower = lower;
+      pguUpper = upper;
+    }
+    if (saved.range('q', [for (final d in difficulties.q) d.name]) case (final lower, final upper)) {
+      qLower = lower;
+      qUpper = upper;
+    }
     // The page may have been opened before this.
     isStarted ? reload() : notifyListeners();
   }
@@ -83,7 +110,8 @@ class ClearsController extends PagedList<PlayerPassEntry> implements RemembersVi
     final rangeChanged = (pguLower ?? 0) != 0 || (pguUpper ?? pgu - 1) != pgu - 1;
     return [
       rangeChanged,
-      specialDifficulties.isNotEmpty,
+      includeQ,
+      selectedSpecials.isNotEmpty,
       keyCount != KeyCountFilter.all,
       worldsFirst != WorldsFirstFilter.none,
       version != GameVersionFilter.all,
@@ -107,17 +135,22 @@ class ClearsController extends PagedList<PlayerPassEntry> implements RemembersVi
       return (items: found, total: found.length, hasMore: false);
     }
 
-    final pgu = catalog()?.pgu ?? const [];
-    String? name(int? index, int fallback) =>
-        pgu.isEmpty ? null : pgu[(index ?? fallback).clamp(0, pgu.length - 1)].name;
+    final difficulties = catalog();
+    final filter = difficulties?.createFilter(
+      pguLower: pguLower ?? 0,
+      pguUpper: pguUpper ?? difficulties.pgu.length - 1,
+      qLower: qLower ?? 0,
+      qUpper: qUpper ?? difficulties.q.length - 1,
+      includeQ: includeQ,
+    );
     final page = await api.searchPasses(
       ClearSearchQuery(
         query: query,
         sort: sort,
         descending: descending,
-        minDifficulty: name(pguLower, 0),
-        maxDifficulty: name(pguUpper, pgu.length - 1),
-        specialDifficulties: specialDifficulties.toList(),
+        minDifficulty: filter?.pguFrom.name,
+        maxDifficulty: filter?.pguTo.name,
+        specialDifficulties: [...?filter?.includedQNames, ...selectedSpecials],
         keyCount: keyCount,
         worldsFirst: worldsFirst,
         version: version,
@@ -155,16 +188,39 @@ class ClearsController extends PagedList<PlayerPassEntry> implements RemembersVi
     notifyListeners();
   }
 
-  /// Called often while dragging the slider, so the request is debounced.
+  @override
   void setPguRange(int lower, int upper) {
     pguLower = lower;
     pguUpper = upper;
-    notifyListeners();
-    reloadSoon();
+    reload();
   }
 
+  @override
+  void setQRange(int lower, int upper) {
+    qLower = lower;
+    qUpper = upper;
+    reload();
+  }
+
+  @override
+  void setIncludeQ(bool value) {
+    includeQ = value;
+    reload();
+  }
+
+  @override
   void toggleSpecial(String name) {
-    if (!specialDifficulties.remove(name)) specialDifficulties.add(name);
+    if (!selectedSpecials.remove(name)) selectedSpecials.add(name);
+    reload();
+  }
+
+  @override
+  void toggleAllSpecials() {
+    if (selectedSpecials.isNotEmpty) {
+      selectedSpecials.clear();
+    } else {
+      selectedSpecials.addAll([for (final d in catalog()?.special ?? const <Difficulty>[]) d.name]);
+    }
     reload();
   }
 
@@ -184,10 +240,13 @@ class ClearsController extends PagedList<PlayerPassEntry> implements RemembersVi
   }
 
   void resetFilters() {
-    _savedRange = null;
+    _savedRanges = null;
     pguLower = null;
     pguUpper = null;
-    specialDifficulties.clear();
+    qLower = null;
+    qUpper = null;
+    includeQ = false;
+    selectedSpecials.clear();
     keyCount = KeyCountFilter.all;
     worldsFirst = WorldsFirstFilter.none;
     version = GameVersionFilter.all;
@@ -341,6 +400,12 @@ class CreatorsController extends PagedList<CreatorListEntry> implements Remember
 
   void toggleCuration(int id) {
     if (!curationTypeIds.remove(id)) curationTypeIds.add(id);
+    reload();
+  }
+
+  void clearCurations() {
+    if (curationTypeIds.isEmpty) return;
+    curationTypeIds.clear();
     reload();
   }
 

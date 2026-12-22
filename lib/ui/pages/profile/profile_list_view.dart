@@ -69,18 +69,11 @@ class PlayerPassListHeader extends StatelessWidget {
     hint: l10n.searchBySongOrArtist,
     query: list.query,
     onQuery: list.setQuery,
-    sort: DropdownMenu<PlayerPassSort>(
-      // The selected label is only filled in on creation, so recreate the menu when the language changes.
-      key: ValueKey(appLanguage),
-      initialSelection: list.sort,
-      label: Text(l10n.sort),
-      width: 160,
-      onSelected: (value) {
-        if (value != null) list.setSort(value);
-      },
-      dropdownMenuEntries: [
-        for (final sort in PlayerPassSort.values) DropdownMenuEntry(value: sort, label: sort.label),
-      ],
+    sort: SortMenu<PlayerPassSort>(
+      values: PlayerPassSort.values,
+      labelOf: (sort) => sort.label,
+      selected: list.sort,
+      onChanged: list.setSort,
     ),
     ascending: !list.descending,
     onToggleOrder: list.toggleOrder,
@@ -101,16 +94,11 @@ class CreatorLevelListHeader extends StatelessWidget {
     hint: l10n.searchThisCreatorsLevels,
     query: list.query,
     onQuery: list.setQuery,
-    sort: DropdownMenu<SortOption>(
-      // The selected label is only filled in on creation, so recreate the menu when the language changes.
-      key: ValueKey(appLanguage),
-      initialSelection: list.sort,
-      label: Text(l10n.sort),
-      width: 180,
-      onSelected: (option) {
-        if (option != null) list.setSort(option);
-      },
-      dropdownMenuEntries: [for (final option in sortOptions) DropdownMenuEntry(value: option, label: option.label)],
+    sort: SortMenu<SortOption>(
+      values: sortOptions,
+      labelOf: (option) => option.label,
+      selected: list.sort,
+      onChanged: list.setSort,
     ),
     ascending: list.ascending,
     onToggleOrder: list.toggleOrder,

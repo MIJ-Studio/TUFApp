@@ -7,6 +7,7 @@ import '../../core/models/facet.dart';
 import '../../core/models/profile.dart';
 import '../../core/profile_stats.dart';
 import '../widgets/common.dart';
+import '../widgets/filters.dart';
 import '../widgets/labels.dart';
 import '../widgets/motion.dart';
 import '../widgets/slide_overflow.dart';
@@ -35,7 +36,7 @@ class CreatorsPage extends StatelessWidget {
           visible: creators.filterOpen,
           child: Padding(
             padding: const EdgeInsets.only(top: 16),
-            child: _FilterCard(creators: creators, curations: app.levels.curationCatalog),
+            child: _CreatorFilters(creators: creators, curations: app.levels.curationCatalog),
           ),
         ),
         countText: (total) => l10n.creatorCount(total),
@@ -66,18 +67,12 @@ class _Toolbar extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
-        DropdownMenu<CreatorSort>(
-          // The selected label is only filled in on creation, so recreate the menu when the language changes.
-          key: ValueKey(appLanguage),
-          initialSelection: creators.sort,
-          label: Text(l10n.sort),
+        SortMenu<CreatorSort>(
+          values: CreatorSort.values,
+          labelOf: (sort) => sort.label,
+          selected: creators.sort,
+          onChanged: creators.setSort,
           width: 220,
-          onSelected: (value) {
-            if (value != null) creators.setSort(value);
-          },
-          dropdownMenuEntries: [
-            for (final sort in CreatorSort.values) DropdownMenuEntry(value: sort, label: sort.label),
-          ],
         ),
         const SizedBox(width: 8),
         OrderButton(descending: creators.descending, onPressed: creators.toggleOrder),
@@ -92,98 +87,36 @@ class _Toolbar extends StatelessWidget {
   }
 }
 
-/// Filters by verification status and curation type.
-class _FilterCard extends StatelessWidget {
-  const _FilterCard({required this.creators, required this.curations});
+class _CreatorFilters extends StatelessWidget {
+  const _CreatorFilters({required this.creators, required this.curations});
 
   final CreatorsController creators;
   final FacetCatalog? curations;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
-    final groups = <String, List<FacetItem>>{};
-    for (final type in curations?.all ?? const <FacetItem>[]) {
-      groups.putIfAbsent(type.group ?? l10n.other, () => []).add(type);
-    }
-
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(l10n.verificationStatus, style: theme.textTheme.labelLarge),
-            const SizedBox(height: 8),
-            SegmentedButton<CreatorVerification?>(
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(value: null, label: Text(l10n.allStatuses)),
-                for (final status in CreatorVerification.values)
-                  ButtonSegment(value: status, label: Text(status.label)),
-              ],
-              selected: {creators.verification},
-              onSelectionChanged: (selection) => creators.setVerification(selection.first),
-            ),
-            if (groups.isNotEmpty) ...[
-              const Divider(height: 32),
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(l10n.curationTypes, style: theme.textTheme.labelLarge),
-                        Text(l10n.onlyShowsCreatorsWith, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
-                      ],
-                    ),
-                  ),
-                  SegmentedButton<bool>(
-                    showSelectedIcon: false,
-                    segments: [
-                      ButtonSegment(value: false, label: Text(l10n.matchAny)),
-                      ButtonSegment(value: true, label: Text(l10n.matchAll)),
-                    ],
-                    selected: {creators.curationsMatchAll},
-                    onSelectionChanged: (selection) => creators.setCurationsMatchAll(selection.first),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              for (final entry in groups.entries) ...[
-                Text(entry.key, style: theme.textTheme.labelMedium?.copyWith(color: muted)),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final type in entry.value)
-                      FilterChip(
-                        avatar: NetworkIcon(type.icon, size: 18),
-                        label: Text(type.name),
-                        selected: creators.curationTypeIds.contains(type.id),
-                        onSelected: (_) => creators.toggleCuration(type.id),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-              ],
-            ],
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: creators.resetFilters,
-                icon: const Icon(Icons.refresh),
-                label: Text(l10n.resetAll),
-              ),
-            ),
-          ],
-        ),
+  Widget build(BuildContext context) => FilterCard(
+    options: [
+      FilterOption<CreatorVerification?>(
+        label: l10n.verificationStatus,
+        values: const [null, ...CreatorVerification.values],
+        labelOf: (value) => value?.label ?? l10n.filterAll,
+        selected: creators.verification,
+        onChanged: creators.setVerification,
       ),
-    );
-  }
+      FilterPicker.facet(
+        label: l10n.curationTypes,
+        description: l10n.onlyShowsCreatorsWith,
+        catalog: curations,
+        selected: creators.curationTypeIds,
+        matchAll: creators.curationsMatchAll,
+        onToggle: creators.toggleCuration,
+        onClear: creators.clearCurations,
+        onMatchAllChanged: creators.setCurationsMatchAll,
+      ),
+    ],
+    active: creators.activeFilterCount > 0,
+    onReset: creators.resetFilters,
+  );
 }
 
 /// One creator row (the website's CreatorCard): avatar, name and verification, account, curation icons,

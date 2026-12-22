@@ -323,6 +323,39 @@ class _BrowseSearchBarState extends State<BrowseSearchBar> {
   );
 }
 
+/// Picks what a list is sorted by.
+class SortMenu<T> extends StatelessWidget {
+  const SortMenu({
+    super.key,
+    required this.values,
+    required this.labelOf,
+    required this.selected,
+    required this.onChanged,
+    this.width = 180,
+  });
+
+  final List<T> values;
+  final String Function(T value) labelOf;
+  final T selected;
+  final ValueChanged<T> onChanged;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) => DropdownMenu<T>(
+    // The selected label is only filled in on creation, so recreate the menu when it changes from outside
+    // or the language changes.
+    key: ValueKey((selected, appLanguage)),
+    initialSelection: selected,
+    label: Text(l10n.sort),
+    width: width,
+    menuHeight: 420,
+    onSelected: (value) {
+      if (value != null) onChanged(value);
+    },
+    dropdownMenuEntries: [for (final value in values) DropdownMenuEntry(value: value, label: labelOf(value))],
+  );
+}
+
 /// Toggles ascending/descending order.
 class OrderButton extends StatelessWidget {
   const OrderButton({super.key, required this.descending, required this.onPressed});

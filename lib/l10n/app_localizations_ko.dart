@@ -701,9 +701,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get dragTheSliderTo => '슬라이더를 끌어서 범위를 정하세요.';
 
   @override
-  String get includeSpecialDifficulties => '특수 난이도도 보기';
-
-  @override
   String get keyCountFilter => '키 수';
 
   @override
@@ -711,9 +708,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get gameVersion => '게임 버전';
-
-  @override
-  String get resetAll => '모두 초기화';
 
   @override
   String get hiddenLevel => '숨겨진 레벨';
@@ -746,9 +740,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get verificationStatus => '인증 상태';
-
-  @override
-  String get allStatuses => '모든 상태';
 
   @override
   String get curationTypes => '큐레이션 유형';
@@ -809,40 +800,40 @@ class AppLocalizationsKo extends AppLocalizations {
   String get includeQDifficulties => 'Q 난이도 포함';
 
   @override
-  String get noCurationTypes => '큐레이션 유형 없음';
-
-  @override
   String get findByTheGrades => '큐레이터가 매긴 등급으로 찾습니다.';
 
   @override
   String get tags => '태그';
 
   @override
-  String get noTags => '태그 없음';
-
-  @override
   String get findByTheTags => '레벨에 붙은 태그로 찾습니다.';
-
-  @override
-  String get clearedLevels => '클리어한 레벨';
-
-  @override
-  String get downloadable => '다운로드 가능';
 
   @override
   String get filterAll => '전체';
 
   @override
-  String get filterHide => '숨기기';
+  String get resetFilters => '필터 초기화';
 
   @override
-  String get filterOnly => '만 보기';
+  String get clearedFilter => '클리어 기록';
+
+  @override
+  String get clearedFilterYes => '있음';
+
+  @override
+  String get clearedFilterNo => '없음';
+
+  @override
+  String get downloadFilter => '다운로드';
+
+  @override
+  String get downloadFilterYes => '가능';
+
+  @override
+  String get downloadFilterNo => '불가능';
 
   @override
   String get clearSelection => '선택 해제';
-
-  @override
-  String get includeAll => '모두 포함';
 
   @override
   String get specialDifficulties => '특수 난이도';
@@ -852,9 +843,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get selectAll => '전체 선택';
-
-  @override
-  String get deselectAll => '전체 선택 해제';
 
   @override
   String levelCount(int count) {

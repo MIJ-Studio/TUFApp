@@ -17,6 +17,7 @@ import '../widgets/raster_snapshot.dart';
 import '../widgets/slide_overflow.dart';
 import '../app_shortcuts.dart';
 import '../widgets/smooth_scroll.dart';
+import 'browse_page.dart';
 import '../widgets/pack_progress.dart';
 import '../widgets/page_layout.dart';
 import '../widgets/profile_avatar.dart';
@@ -198,58 +199,22 @@ class _ListToolbar extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     children: [
       Expanded(
-        child: SearchBar(
+        child: BrowseSearchBar(
           controller: searchController,
-          focusNode: PageCommandScope.searchFocusOf(context),
-          hintText: l10n.searchByPackName,
-          leading: const Icon(Icons.search),
-          elevation: const WidgetStatePropertyAll(0),
-          padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 16)),
+          hint: l10n.searchByPackName,
           onChanged: packs.setQuery,
-          onSubmitted: (_) => packs.search(),
-          trailing: [
-            FadeSwitcher(
-              scale: true,
-              duration: Motion.fast,
-              child: packs.query.isNotEmpty
-                  ? IconButton(
-                      key: const ValueKey('clear'),
-                      tooltip: l10n.clearSearch,
-                      icon: const Icon(Icons.close),
-                      onPressed: () {
-                        searchController.clear();
-                        packs.setQuery('');
-                        packs.search();
-                      },
-                    )
-                  : const SizedBox.square(key: ValueKey('empty'), dimension: 40),
-            ),
-          ],
+          onSubmitted: packs.search,
         ),
       ),
       const SizedBox(width: 12),
-      DropdownMenu<PackSort>(
-        // The selected label is only filled in on creation, so recreate the menu when the language changes.
-        key: ValueKey(appLanguage),
-        initialSelection: packs.sort,
-        label: Text(l10n.sort),
-        width: 160,
-        onSelected: (value) {
-          if (value != null) packs.setSort(value);
-        },
-        dropdownMenuEntries: [for (final sort in PackSort.values) DropdownMenuEntry(value: sort, label: sort.label)],
+      SortMenu<PackSort>(
+        values: PackSort.values,
+        labelOf: (sort) => sort.label,
+        selected: packs.sort,
+        onChanged: packs.setSort,
       ),
       const SizedBox(width: 8),
-      IconButton.filledTonal(
-        tooltip: packs.descending ? l10n.descending : l10n.ascending,
-        onPressed: packs.toggleOrder,
-        icon: AnimatedRotation(
-          turns: packs.descending ? 0 : 0.5,
-          duration: Motion.medium,
-          curve: Motion.curve,
-          child: const Icon(Icons.arrow_downward),
-        ),
-      ),
+      OrderButton(descending: packs.descending, onPressed: packs.toggleOrder),
       const SizedBox(width: 8),
       IconButton(tooltip: l10n.refresh, onPressed: packs.search, icon: const Icon(Icons.refresh)),
     ],

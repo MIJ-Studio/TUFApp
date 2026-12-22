@@ -1196,12 +1196,6 @@ abstract class AppLocalizations {
   /// **'Drag the slider to set the range.'**
   String get dragTheSliderTo;
 
-  /// No description provided for @includeSpecialDifficulties.
-  ///
-  /// In en, this message translates to:
-  /// **'Include special difficulties'**
-  String get includeSpecialDifficulties;
-
   /// No description provided for @keyCountFilter.
   ///
   /// In en, this message translates to:
@@ -1219,12 +1213,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Game version'**
   String get gameVersion;
-
-  /// No description provided for @resetAll.
-  ///
-  /// In en, this message translates to:
-  /// **'Reset all'**
-  String get resetAll;
 
   /// No description provided for @hiddenLevel.
   ///
@@ -1279,12 +1267,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Verification status'**
   String get verificationStatus;
-
-  /// No description provided for @allStatuses.
-  ///
-  /// In en, this message translates to:
-  /// **'All statuses'**
-  String get allStatuses;
 
   /// No description provided for @curationTypes.
   ///
@@ -1388,12 +1370,6 @@ abstract class AppLocalizations {
   /// **'Include Q difficulties'**
   String get includeQDifficulties;
 
-  /// No description provided for @noCurationTypes.
-  ///
-  /// In en, this message translates to:
-  /// **'No curation types'**
-  String get noCurationTypes;
-
   /// No description provided for @findByTheGrades.
   ///
   /// In en, this message translates to:
@@ -1406,29 +1382,11 @@ abstract class AppLocalizations {
   /// **'Tags'**
   String get tags;
 
-  /// No description provided for @noTags.
-  ///
-  /// In en, this message translates to:
-  /// **'No tags'**
-  String get noTags;
-
   /// No description provided for @findByTheTags.
   ///
   /// In en, this message translates to:
   /// **'Find by the tags on a level.'**
   String get findByTheTags;
-
-  /// No description provided for @clearedLevels.
-  ///
-  /// In en, this message translates to:
-  /// **'Cleared levels'**
-  String get clearedLevels;
-
-  /// No description provided for @downloadable.
-  ///
-  /// In en, this message translates to:
-  /// **'Downloadable'**
-  String get downloadable;
 
   /// No description provided for @filterAll.
   ///
@@ -1436,29 +1394,53 @@ abstract class AppLocalizations {
   /// **'All'**
   String get filterAll;
 
-  /// No description provided for @filterHide.
+  /// No description provided for @resetFilters.
   ///
   /// In en, this message translates to:
-  /// **'Hide'**
-  String get filterHide;
+  /// **'Reset filters'**
+  String get resetFilters;
 
-  /// No description provided for @filterOnly.
+  /// No description provided for @clearedFilter.
   ///
   /// In en, this message translates to:
-  /// **'Only'**
-  String get filterOnly;
+  /// **'Clears'**
+  String get clearedFilter;
+
+  /// No description provided for @clearedFilterYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleared'**
+  String get clearedFilterYes;
+
+  /// No description provided for @clearedFilterNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncleared'**
+  String get clearedFilterNo;
+
+  /// No description provided for @downloadFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get downloadFilter;
+
+  /// No description provided for @downloadFilterYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get downloadFilterYes;
+
+  /// No description provided for @downloadFilterNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get downloadFilterNo;
 
   /// No description provided for @clearSelection.
   ///
   /// In en, this message translates to:
   /// **'Clear'**
   String get clearSelection;
-
-  /// No description provided for @includeAll.
-  ///
-  /// In en, this message translates to:
-  /// **'All'**
-  String get includeAll;
 
   /// No description provided for @specialDifficulties.
   ///
@@ -1477,12 +1459,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select all'**
   String get selectAll;
-
-  /// No description provided for @deselectAll.
-  ///
-  /// In en, this message translates to:
-  /// **'Deselect all'**
-  String get deselectAll;
 
   /// No description provided for @levelCount.
   ///

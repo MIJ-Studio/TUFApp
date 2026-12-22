@@ -711,9 +711,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dragTheSliderTo => 'Drag the slider to set the range.';
 
   @override
-  String get includeSpecialDifficulties => 'Include special difficulties';
-
-  @override
   String get keyCountFilter => 'Key count';
 
   @override
@@ -721,9 +718,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gameVersion => 'Game version';
-
-  @override
-  String get resetAll => 'Reset all';
 
   @override
   String get hiddenLevel => 'Hidden level';
@@ -757,9 +751,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get verificationStatus => 'Verification status';
-
-  @override
-  String get allStatuses => 'All statuses';
 
   @override
   String get curationTypes => 'Curation types';
@@ -821,40 +812,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get includeQDifficulties => 'Include Q difficulties';
 
   @override
-  String get noCurationTypes => 'No curation types';
-
-  @override
   String get findByTheGrades => 'Find by the grades curators gave.';
 
   @override
   String get tags => 'Tags';
 
   @override
-  String get noTags => 'No tags';
-
-  @override
   String get findByTheTags => 'Find by the tags on a level.';
-
-  @override
-  String get clearedLevels => 'Cleared levels';
-
-  @override
-  String get downloadable => 'Downloadable';
 
   @override
   String get filterAll => 'All';
 
   @override
-  String get filterHide => 'Hide';
+  String get resetFilters => 'Reset filters';
 
   @override
-  String get filterOnly => 'Only';
+  String get clearedFilter => 'Clears';
+
+  @override
+  String get clearedFilterYes => 'Cleared';
+
+  @override
+  String get clearedFilterNo => 'Uncleared';
+
+  @override
+  String get downloadFilter => 'Download';
+
+  @override
+  String get downloadFilterYes => 'Available';
+
+  @override
+  String get downloadFilterNo => 'Unavailable';
 
   @override
   String get clearSelection => 'Clear';
-
-  @override
-  String get includeAll => 'All';
 
   @override
   String get specialDifficulties => 'Special difficulties';
@@ -864,9 +855,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get selectAll => 'Select all';
-
-  @override
-  String get deselectAll => 'Deselect all';
 
   @override
   String levelCount(int count) {

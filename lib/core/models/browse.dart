@@ -130,8 +130,8 @@ class ClearSearchQuery {
     'wrongJudgementFilter': 'all',
     'minDiff': ?minDifficulty,
     'maxDiff': ?maxDifficulty,
-    // The server only accepts an array; repeating the key makes one.
-    if (specialDifficulties.isNotEmpty) 'specialDifficulties': specialDifficulties,
+    // The server only accepts an array. Without the brackets a single name isn't one, and it answers with an error.
+    if (specialDifficulties.isNotEmpty) 'specialDifficulties[]': specialDifficulties,
     if (sort == ClearSort.random && seed != null) 'seed': '$seed',
   };
 }
