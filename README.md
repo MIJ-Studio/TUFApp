@@ -17,7 +17,7 @@ flutter build windows --release
 
 ### Installer
 
-With [Inno Setup 6](https://jrsoftware.org/isinfo.php) installed, this builds the app and packs it into `installer\Output\TUFApp-Setup-<version>.exe`:
+With [Inno Setup 6.6 or newer](https://jrsoftware.org/isinfo.php) installed, this builds the app and packs it into `installer\Output\TUFApp-Setup-<version>.exe`:
 
 ```bash
 powershell -ExecutionPolicy Bypass -File tool\build_installer.ps1

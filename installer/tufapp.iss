@@ -1,4 +1,4 @@
-; TUFApp installer script for Inno Setup 6.
+; TUFApp installer script for Inno Setup 6.6 or newer.
 ; Build it with tool\build_installer.ps1, which builds the app and passes AppVersion and VcRuntimeDir.
 
 #ifndef AppVersion
@@ -37,6 +37,10 @@ OutputBaseFilename=TUFApp-Setup-{#AppVersion}
 SetupIconFile=..\windows\runner\resources\app_icon.ico
 UninstallDisplayIcon={app}\{#AppExe}
 WizardStyle=modern
+; The app icon, in the corner of every page and next to the last one.
+WizardSmallImageFile=wizard_small.png
+WizardImageFile=wizard.png
+WizardImageBackColor=#ede7f6
 Compression=lzma2/max
 SolidCompression=yes
 ; Asks to close a running TUFApp before replacing its files.
