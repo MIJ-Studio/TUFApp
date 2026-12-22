@@ -12,7 +12,7 @@ void main() {
     expect(VideoLinks.primary(raw), 'https://www.youtube.com/watch?v=xpYUP2sOpQk');
     expect(VideoLinks.providerOf(raw), VideoProvider.youtube);
     expect(VideoThumbnails.youtubeVideoId(raw), 'xpYUP2sOpQk', reason: '썸네일도 대표 영상 것');
-    expect(EmbeddedVideo.embedUrl(raw), 'https://www.youtube.com/embed/xpYUP2sOpQk?autoplay=0&rel=0');
+    expect(VideoLinks.embedUrl(raw), 'https://www.youtube.com/embed/xpYUP2sOpQk?autoplay=0&rel=0');
   });
 
   test('YouTube 주소 모양들', () {
@@ -31,7 +31,7 @@ void main() {
 
   test('Bilibili와 Douyin', () {
     expect(
-      EmbeddedVideo.embedUrl('https://www.bilibili.com/video/BV1EaHy61EpY?p=1'),
+      VideoLinks.embedUrl('https://www.bilibili.com/video/BV1EaHy61EpY?p=1'),
       'https://player.bilibili.com/player.html?isOutside=true&bvid=BV1EaHy61EpY&p=1&autoplay=0',
     );
     expect(VideoLinks.bilibiliId('https://b23.tv/BV1EaHy61EpY'), 'BV1EaHy61EpY');
@@ -39,7 +39,7 @@ void main() {
     const douyin = 'https://www.douyin.com/video/7412345678901234567';
     expect(VideoLinks.providerOf(douyin), VideoProvider.douyin);
     expect(
-      EmbeddedVideo.embedUrl(douyin),
+      VideoLinks.embedUrl(douyin),
       'https://open.douyin.com/player/video?vid=7412345678901234567&autoplay=0&mode=pc',
       reason: 'mode=pc가 없으면 세로 화면으로 뜬다',
     );

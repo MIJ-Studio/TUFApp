@@ -1244,6 +1244,24 @@ class AppLocalizationsKo extends AppLocalizations {
   String get expectedRating => '예상 난이도';
 
   @override
+  String get openInBrowser => '브라우저에서 열기';
+
+  @override
+  String get openInWebAdofai => 'WebADOFAI로 열기';
+
+  @override
+  String get couldntOpenWebAdofai => 'WebADOFAI를 열지 못했어요';
+
+  @override
+  String get playReplay => '리플레이 재생';
+
+  @override
+  String get noReplay => '리플레이가 없어요';
+
+  @override
+  String get watchReplayInBrowser => '브라우저에서 리플레이 보기';
+
+  @override
   String get watchVideoInBrowser => '브라우저에서 영상 보기';
 
   @override

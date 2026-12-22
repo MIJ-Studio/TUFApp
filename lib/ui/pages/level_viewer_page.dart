@@ -19,6 +19,7 @@ import '../widgets/level_card.dart';
 import '../widgets/level_info_dialog.dart';
 import 'pass_viewer_page.dart';
 import 'profile/profile_navigation.dart';
+import 'web_adofai_page.dart';
 import '../widgets/motion.dart';
 import '../widgets/name_link.dart';
 import '../widgets/pass_row.dart';
@@ -133,6 +134,16 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
             icon: const Icon(Icons.arrow_back),
           ),
           title: Text('#${_level.id}'),
+          actions: [
+            // It shows the uploaded level, so there has to be one.
+            if (_level.dlLink?.isNotEmpty ?? false)
+              TextButton.icon(
+                onPressed: () => WebAdofaiPage.open(context, _level),
+                icon: const Icon(Icons.play_circle_outline),
+                label: Text(l10n.openInWebAdofai),
+              ),
+            const SizedBox(width: 8),
+          ],
         ),
         body: SmoothScrollbar(
           controller: _scroll,

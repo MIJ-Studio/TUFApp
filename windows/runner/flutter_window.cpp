@@ -1,5 +1,7 @@
 #include "flutter_window.h"
 
+#include <flutter/standard_method_codec.h>
+
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
@@ -26,6 +28,18 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  channel_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+      flutter_controller_->engine()->messenger(), "tufapp/window",
+      &flutter::StandardMethodCodec::GetInstance());
+  channel_->SetMethodCallHandler([this](const auto& call, auto result) {
+    const bool* on = std::get_if<bool>(call.arguments());
+    if (call.method_name() != "setFullScreen" || on == nullptr) {
+      result->NotImplemented();
+      return;
+    }
+    SetFullScreen(*on);
+    result->Success();
+  });
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -41,11 +55,42 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  channel_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
 
   Win32Window::OnDestroy();
+}
+
+void FlutterWindow::SetFullScreen(bool full_screen) {
+  HWND window = GetHandle();
+  if (window == nullptr || full_screen == full_screen_) {
+    return;
+  }
+  full_screen_ = full_screen;
+
+  RECT frame;
+  if (full_screen) {
+    windowed_style_ = GetWindowLongPtr(window, GWL_STYLE);
+    GetWindowRect(window, &windowed_frame_);
+    MONITORINFO monitor{};
+    monitor.cbSize = sizeof(monitor);
+    GetMonitorInfo(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST),
+                   &monitor);
+    frame = monitor.rcMonitor;
+    SetWindowLongPtr(window, GWL_STYLE,
+                     windowed_style_ & ~(WS_CAPTION | WS_THICKFRAME));
+  } else {
+    frame = windowed_frame_;
+    // Only the borders come back: the window may have been minimized since.
+    SetWindowLongPtr(window, GWL_STYLE,
+                     GetWindowLongPtr(window, GWL_STYLE) |
+                         (windowed_style_ & (WS_CAPTION | WS_THICKFRAME)));
+  }
+  SetWindowPos(window, nullptr, frame.left, frame.top, frame.right - frame.left,
+               frame.bottom - frame.top,
+               SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
 }
 
 LRESULT
@@ -55,6 +100,8 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   // First of all, because Flutter handles closing by itself. When Windows shuts
   // down, the window is not closed but gets WM_ENDSESSION.
   if (message == WM_CLOSE || (message == WM_ENDSESSION && wparam)) {
+    // Save where the window was before full screen.
+    SetFullScreen(false);
     SaveWindowPlacement(hwnd);
   }
 

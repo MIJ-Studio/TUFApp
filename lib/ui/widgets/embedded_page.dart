@@ -1,0 +1,302 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:path/path.dart' as p;
+import 'package:webview_windows/webview_windows.dart';
+
+import '../window_full_screen.dart';
+import 'motion.dart';
+
+/// A web page shown inside the app (Edge WebView2 on Windows).
+///
+/// Calls [onUnavailable] if it can't be shown; the caller then offers the browser instead.
+/// The page's own full screen button covers the whole monitor, and Esc leaves it.
+class EmbeddedPage extends StatefulWidget {
+  const EmbeddedPage({
+    super.key,
+    required this.url,
+    required this.onUnavailable,
+    this.framed = false,
+    this.referrerPolicy = 'strict-origin-when-cross-origin',
+    this.onUrlChanged,
+    this.takesKeys = false,
+  });
+
+  final String url;
+  final VoidCallback onUnavailable;
+
+  /// Opens the page in a frame on a page of our own, like the website does with video players.
+  /// Opening a YouTube player directly fails with "Error 153" because it can't verify the origin.
+  final bool framed;
+
+  /// Only for [framed] pages.
+  final String referrerPolicy;
+
+  /// The page went to another address. Not called for what happens inside a frame.
+  final ValueChanged<String>? onUrlChanged;
+
+  /// Passes key presses on to the page. The web view itself never gets the keyboard.
+  /// Doesn't work for [framed] pages. In full screen, pages get the keys without this too.
+  final bool takesKeys;
+
+  @override
+  State<EmbeddedPage> createState() => _EmbeddedPageState();
+}
+
+class _EmbeddedPageState extends State<EmbeddedPage> {
+  final _controller = WebviewController();
+
+  /// Keeps the page as it is when it moves between its place and full screen.
+  final _pageKey = GlobalKey();
+  final _fullScreen = OverlayPortalController();
+  final _fullScreenFocus = FocusNode(debugLabel: 'full screen page');
+  final _subscriptions = <StreamSubscription<Object?>>[];
+
+  /// Kept here because [_fullScreen] no longer knows once this page is being closed.
+  bool _isFullScreen = false;
+
+  /// What had the focus before full screen.
+  FocusNode? _focusBefore;
+
+  /// Keys the page was told are down.
+  final _keysDown = <PhysicalKeyboardKey>{};
+
+  /// The web view exists and can be shown.
+  bool _ready = false;
+
+  /// The page has loaded.
+  bool _loaded = false;
+
+  /// Whether the controller was created; disposing one that never was throws.
+  bool _created = false;
+
+  double? _zoom;
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  @override
+  void dispose() {
+    if (_isFullScreen) WindowFullScreen.set(false);
+    for (final subscription in _subscriptions) {
+      subscription.cancel();
+    }
+    _fullScreenFocus.dispose();
+    // Throws again if creating the web view failed.
+    if (_created) _controller.dispose().catchError((Object _) {});
+    super.dispose();
+  }
+
+  Future<void> _start() async {
+    try {
+      // Some Windows installs lack WebView2; fall back to the browser then.
+      if (await WebviewController.getWebViewVersion() == null) {
+        if (mounted) widget.onUnavailable();
+        return;
+      }
+      final frame = widget.framed ? await _writeFramePage() : null;
+      if (!mounted) return;
+
+      _created = true;
+      await _controller.initialize();
+      // Keep the page from opening new windows (ads or "Watch on ...").
+      await _controller.setPopupWindowPolicy(WebviewPopupWindowPolicy.deny);
+      await _controller.setBackgroundColor(Colors.transparent);
+      if (frame != null) {
+        await _controller.addVirtualHostNameMapping(_host, p.dirname(frame), WebviewHostResourceAccessKind.allow);
+      }
+      if (!mounted) return;
+      _subscriptions
+        ..add(
+          _controller.loadingState.where((state) => state == LoadingState.navigationCompleted).listen((_) {
+            setState(() => _loaded = true);
+          }),
+        )
+        ..add(_controller.containsFullScreenElementChanged.listen(_setFullScreen))
+        ..add(_controller.url.listen((url) => widget.onUrlChanged?.call(url)))
+        ..add(
+          _controller.onLoadError
+              // Not an error: the page went elsewhere before it finished loading.
+              .where((error) => error != WebErrorStatus.WebErrorStatusOperationCanceled)
+              .listen((_) => widget.onUnavailable()),
+        );
+      setState(() => _ready = true);
+      await _controller.loadUrl(frame == null ? widget.url : 'https://$_host/${p.basename(frame)}');
+    } on Exception {
+      if (mounted) widget.onUnavailable();
+    }
+  }
+
+  void _setFullScreen(bool on) {
+    if (on == _isFullScreen) return;
+    WindowFullScreen.set(on);
+    setState(() {
+      _isFullScreen = on;
+      on ? _fullScreen.show() : _fullScreen.hide();
+    });
+    if (on) {
+      _focusBefore = FocusManager.instance.primaryFocus;
+      _fullScreenFocus.requestFocus();
+    } else {
+      if (_focusBefore?.context != null) _focusBefore!.requestFocus();
+      _focusBefore = null;
+    }
+  }
+
+  // ───────────────────────── Keys ─────────────────────────
+
+  static final _domCodes = {for (final entry in kWebToPhysicalKey.entries) entry.value: entry.key};
+  static final _domKeys = {for (final entry in kWebToLogicalKey.entries) entry.value: entry.key};
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (_isFullScreen && event.logicalKey == LogicalKeyboardKey.escape) {
+      if (event is KeyDownEvent) _controller.executeScript('document.exitFullscreen()');
+      return KeyEventResult.handled;
+    }
+    // A frame's page belongs to another site, which scripts can't reach.
+    if (widget.framed || !_loaded) return KeyEventResult.ignored;
+
+    final code = _domCodes[event.physicalKey];
+    final keyboard = HardwareKeyboard.instance;
+    if (event is KeyUpEvent) {
+      if (!_keysDown.remove(event.physicalKey)) return KeyEventResult.ignored;
+    } else {
+      // The app's own shortcuts (back, zoom, tabs) and moving the focus still work.
+      if (code == null ||
+          keyboard.isControlPressed ||
+          keyboard.isAltPressed ||
+          keyboard.isMetaPressed ||
+          event.logicalKey == LogicalKeyboardKey.tab ||
+          event.logicalKey == LogicalKeyboardKey.browserBack ||
+          event.logicalKey == LogicalKeyboardKey.browserForward) {
+        return KeyEventResult.ignored;
+      }
+      _keysDown.add(event.physicalKey);
+    }
+
+    final character = event.character;
+    final printable = character != null && character.length == 1 && character.codeUnitAt(0) >= 0x20;
+    final options = jsonEncode({
+      'code': code,
+      'key': printable ? character : _domKeys[event.logicalKey] ?? event.logicalKey.keyLabel.toLowerCase(),
+      'repeat': event is KeyRepeatEvent,
+      'shiftKey': keyboard.isShiftPressed,
+      'bubbles': true,
+      'cancelable': true,
+    });
+    final type = event is KeyUpEvent ? 'keyup' : 'keydown';
+    // Made-up key events don't press the focused button, so that is done here.
+    _controller.executeScript('''
+(() => {
+  const target = document.activeElement || document.body;
+  const event = new KeyboardEvent('$type', $options);
+  if (target.dispatchEvent(event) && event.type === 'keydown' && !event.repeat &&
+      (event.code === 'Space' || event.code === 'Enter') && target.matches('button, a, [role="button"]')) target.click();
+})()''');
+    return KeyEventResult.handled;
+  }
+
+  // ───────────────────────── Frame ─────────────────────────
+
+  /// Fake host used only inside the app; the page on it holds the frame.
+  static const _host = 'player.tufapp.local';
+
+  /// Writes the page holding the frame to a temp folder and returns its path.
+  /// The level and pass pages can be open on top of each other, so each address gets its own file.
+  Future<String> _writeFramePage() async {
+    final folder = await Directory(p.join(Directory.systemTemp.path, 'tufapp-player')).create(recursive: true);
+    final page = File(p.join(folder.path, 'player-${widget.url.hashCode.toUnsigned(32)}.html'));
+    const escape = HtmlEscape(HtmlEscapeMode.attribute);
+    await page.writeAsString('''
+<!DOCTYPE html>
+<html>
+  <head><meta charset="utf-8"><style>
+    html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+    iframe { border: 0; width: 100%; height: 100%; display: block; }
+  </style></head>
+  <body>
+    <iframe src="${escape.convert(widget.url)}" referrerpolicy="${widget.referrerPolicy}" scrolling="no"
+      allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>
+  </body>
+</html>
+''');
+    return page.path;
+  }
+
+  // ───────────────────────── Drawing ─────────────────────────
+
+  /// The web view, drawn with exactly as many pixels as it covers on screen.
+  ///
+  /// The plugin draws the page at its layout size times the monitor's scale and cuts off fractions. It knows nothing
+  /// of the UI zoom, so the picture would be resized afterwards, which breaks up text and thin lines. Instead it is
+  /// laid out in screen pixels at scale 1, and the page itself is zoomed to keep its controls the same size.
+  Widget _page(double pixelRatio) => LayoutBuilder(
+    builder: (context, constraints) {
+      final width = (constraints.maxWidth * pixelRatio).ceilToDouble();
+      final height = (constraints.maxHeight * pixelRatio).ceilToDouble();
+      if (pixelRatio != _zoom) {
+        _zoom = pixelRatio;
+        _controller.setZoomFactor(pixelRatio);
+      }
+      return ClipRect(
+        // Rounded up to whole pixels, so it can stick out by less than one.
+        child: OverflowBox(
+          alignment: Alignment.topLeft,
+          minWidth: width / pixelRatio,
+          minHeight: height / pixelRatio,
+          maxWidth: width / pixelRatio,
+          maxHeight: height / pixelRatio,
+          child: FittedBox(
+            fit: BoxFit.fill,
+            child: SizedBox(
+              width: width,
+              height: height,
+              child: KeyedSubtree(key: _pageKey, child: Webview(_controller, scaleFactor: 1)),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+
+  @override
+  Widget build(BuildContext context) => OverlayPortal(
+    controller: _fullScreen,
+    overlayChildBuilder: (context) => Positioned.fill(
+      child: Focus(
+        focusNode: _fullScreenFocus,
+        onKeyEvent: _onKey,
+        child: ColoredBox(
+          color: Colors.black,
+          // The page around it may be scaled (a profile's bio), the overlay is not.
+          child: _page(MediaQuery.devicePixelRatioOf(Overlay.of(context).context)),
+        ),
+      ),
+    ),
+    child: Focus(
+      autofocus: widget.takesKeys,
+      canRequestFocus: widget.takesKeys,
+      skipTraversal: !widget.takesKeys,
+      onKeyEvent: widget.takesKeys ? _onKey : null,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (_ready && !_isFullScreen) _page(MediaQuery.devicePixelRatioOf(context)),
+          IgnorePointer(
+            child: FadeSwitcher(
+              child: _loaded
+                  ? const SizedBox.expand(key: ValueKey('loaded'))
+                  : const Center(key: ValueKey('loading'), child: CircularProgressIndicator()),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}

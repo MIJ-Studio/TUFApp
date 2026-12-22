@@ -2096,6 +2096,42 @@ abstract class AppLocalizations {
   /// **'Expected rating'**
   String get expectedRating;
 
+  /// No description provided for @openInBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in browser'**
+  String get openInBrowser;
+
+  /// No description provided for @openInWebAdofai.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Web ADOFAI'**
+  String get openInWebAdofai;
+
+  /// No description provided for @couldntOpenWebAdofai.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open Web ADOFAI'**
+  String get couldntOpenWebAdofai;
+
+  /// No description provided for @playReplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play replay'**
+  String get playReplay;
+
+  /// No description provided for @noReplay.
+  ///
+  /// In en, this message translates to:
+  /// **'No replay available'**
+  String get noReplay;
+
+  /// No description provided for @watchReplayInBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch replay in browser'**
+  String get watchReplayInBrowser;
+
   /// No description provided for @watchVideoInBrowser.
   ///
   /// In en, this message translates to:

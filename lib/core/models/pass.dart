@@ -30,6 +30,7 @@ class LevelPass {
     this.isXPerfectMode = false,
     this.isXPerfectCombined = false,
     this.isAutoSubmitted = false,
+    this.replayId,
     this.likes,
     this.feelingExplanation,
     this.details,
@@ -68,6 +69,7 @@ class LevelPass {
       isXPerfectMode: asBool(json['isXPerfectMode']),
       isXPerfectCombined: asBool(json['isXPerfectCombined']),
       isAutoSubmitted: json['submissionSource'] == 'auto_submission',
+      replayId: asStringOrNull(json['autoSubmissionRunId']),
       likes: asIntOrNull(json['likes']),
       feelingExplanation: asStringOrNull(json['feelingExplanation'])?.trim(),
       details: asStringOrNull(json['details'])?.trim(),
@@ -128,6 +130,9 @@ class LevelPass {
 
   /// Submitted straight from the game (not a video submission).
   final bool isAutoSubmitted;
+
+  /// Recording of an auto-submitted pass. Only in responses for a single pass; lists leave it out.
+  final String? replayId;
 
   /// null when the response doesn't say (some lists leave it out).
   final int? likes;

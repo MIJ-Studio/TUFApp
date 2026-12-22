@@ -5,8 +5,10 @@ import '../../core/l10n.dart';
 import '../../core/models/level.dart';
 import '../../core/models/pass.dart';
 import '../../core/tuf_api_client.dart';
+import '../../core/web_adofai.dart';
 import '../widgets/common.dart';
 import '../widgets/detail_notes.dart';
+import '../widgets/embedded_page.dart';
 import '../widgets/embedded_video.dart';
 import '../widgets/side_by_side.dart';
 import '../widgets/hover_tip.dart';
@@ -99,9 +101,17 @@ class _PassViewerPageState extends State<PassViewerPage> {
   @override
   Widget build(BuildContext context) {
     final pass = widget.pass;
-    final video = pass.videoLink;
-    // Lists may leave out likes and comments, so they come from the fetched details when there.
+    // Lists may leave out likes, comments and the replay, so they come from the fetched details when there.
     final full = _detail?.pass ?? pass;
+    // Auto-submitted passes have a recording of the play instead of a video.
+    final media = switch (pass.videoLink) {
+      _ when full.isAutoSubmitted => _PassReplay(
+        url: WebAdofai.replayUrl(runId: full.replayId, passId: pass.id, levelId: widget.level.id),
+        loading: _detail == null && !_loaded,
+      ),
+      final link? => _PassVideo(videoLink: link),
+      null => null,
+    };
 
     return PageCommandScope(
       commands: () => PageCommands(scroll: _scroll, refresh: () => _load(refresh: true), searchable: false),
@@ -140,15 +150,11 @@ class _PassViewerPageState extends State<PassViewerPage> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _PlayerCard(pass: pass, player: _player, detail: _detail, loading: !_loaded),
-                        if (video != null) ...[
+                        if (media != null) ...[
                           const SizedBox(height: sideGap),
                           // If the left column is taller, the video takes the extra space.
                           Expanded(
-                            child: SizedBox(
-                              key: videoKey,
-                              height: videoHeight,
-                              child: _PassVideo(videoLink: video),
-                            ),
+                            child: SizedBox(key: videoKey, height: videoHeight, child: media),
                           ),
                         ],
                       ],
@@ -534,6 +540,69 @@ class _PassVideoState extends State<_PassVideo> {
                     icon: const Icon(Icons.open_in_new),
                     label: Text(l10n.watchVideoInBrowser),
                   ),
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+/// Replay of an auto-submitted pass in Web ADOFAI's player: the level with the player's key presses and judgements.
+/// Like the website, it only loads when asked, since it downloads the level.
+class _PassReplay extends StatefulWidget {
+  const _PassReplay({required this.url, required this.loading});
+
+  /// null while [loading], or if the pass has no recording.
+  final String? url;
+  final bool loading;
+
+  @override
+  State<_PassReplay> createState() => _PassReplayState();
+}
+
+class _PassReplayState extends State<_PassReplay> {
+  bool _open = false;
+  bool _failed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final url = widget.url;
+
+    // Sized by the parent's box.
+    return ClipRRect(
+      borderRadius: Corners.medium,
+      child: SizedBox.expand(
+        child: _open && !_failed && url != null
+            ? ColoredBox(
+                color: Colors.black,
+                child: EmbeddedPage(
+                  url: url,
+                  onUnavailable: () {
+                    if (mounted) setState(() => _failed = true);
+                  },
+                ),
+              )
+            : Container(
+                color: theme.colorScheme.surfaceContainerHighest,
+                child: Center(
+                  child: switch (url) {
+                    null when widget.loading => const CircularProgressIndicator(),
+                    null => Text(
+                      l10n.noReplay,
+                      style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    ),
+                    final url when _failed => TextButton.icon(
+                      onPressed: () => AppScope.of(context).openLink(url),
+                      icon: const Icon(Icons.open_in_new),
+                      label: Text(l10n.watchReplayInBrowser),
+                    ),
+                    _ => FilledButton.icon(
+                      onPressed: () => setState(() => _open = true),
+                      icon: const Icon(Icons.play_arrow),
+                      label: Text(l10n.playReplay),
+                    ),
+                  },
                 ),
               ),
       ),

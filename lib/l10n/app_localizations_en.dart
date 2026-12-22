@@ -1271,6 +1271,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expectedRating => 'Expected rating';
 
   @override
+  String get openInBrowser => 'Open in browser';
+
+  @override
+  String get openInWebAdofai => 'Open in Web ADOFAI';
+
+  @override
+  String get couldntOpenWebAdofai => 'Couldn\'t open Web ADOFAI';
+
+  @override
+  String get playReplay => 'Play replay';
+
+  @override
+  String get noReplay => 'No replay available';
+
+  @override
+  String get watchReplayInBrowser => 'Watch replay in browser';
+
+  @override
   String get watchVideoInBrowser => 'Watch video in browser';
 
   @override
