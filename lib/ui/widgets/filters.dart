@@ -10,15 +10,11 @@ import 'difficulty_slider.dart';
 import 'motion.dart';
 import 'smooth_scroll.dart';
 
-/// The card a list page's filter button opens: the difficulty section (if the page has one) on top,
-/// the other filters side by side below it, and the reset button at the end.
+/// The card a list page's filter button opens, with the reset button at the bottom.
 class FilterCard extends StatelessWidget {
-  const FilterCard({super.key, this.difficulty, required this.options, required this.active, required this.onReset});
+  const FilterCard({super.key, required this.children, required this.active, required this.onReset});
 
-  final Widget? difficulty;
-
-  /// [FilterOption]s and [FilterPicker]s.
-  final List<Widget> options;
+  final List<Widget> children;
 
   /// Whether any filter is in use. Without one there is nothing to reset.
   final bool active;
@@ -32,26 +28,15 @@ class FilterCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (difficulty case final section?) ...[section, const Divider(height: 32)],
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            spacing: 16,
-            children: [
-              Expanded(
-                child: Wrap(
-                  spacing: 24,
-                  runSpacing: 16,
-                  // Pickers have no label above them, so they line up with the choices next to them.
-                  crossAxisAlignment: WrapCrossAlignment.end,
-                  children: options,
-                ),
-              ),
-              TextButton.icon(
-                onPressed: active ? onReset : null,
-                icon: const Icon(Icons.refresh),
-                label: Text(l10n.resetFilters),
-              ),
-            ],
+          ...children,
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: active ? onReset : null,
+              icon: const Icon(Icons.refresh),
+              label: Text(l10n.resetFilters),
+            ),
           ),
         ],
       ),
@@ -68,6 +53,7 @@ class FilterOption<T> extends StatelessWidget {
     required this.labelOf,
     required this.selected,
     required this.onChanged,
+    this.expand = false,
   });
 
   final String label;
@@ -76,10 +62,13 @@ class FilterOption<T> extends StatelessWidget {
   final T selected;
   final ValueChanged<T> onChanged;
 
+  /// Fills the available width.
+  final bool expand;
+
   @override
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.start,
+    crossAxisAlignment: expand ? CrossAxisAlignment.stretch : CrossAxisAlignment.start,
     spacing: 8,
     children: [
       Text(label, style: Theme.of(context).textTheme.labelLarge),
@@ -93,75 +82,59 @@ class FilterOption<T> extends StatelessWidget {
   );
 }
 
-/// Difficulty filter of the level and pass lists: the P1–U20 slider, the Q slider once Q is included,
-/// and a picker for the other special difficulties.
-class DifficultyFilterSection extends StatelessWidget {
-  const DifficultyFilterSection({super.key, required this.choice, required this.catalog});
+/// Top of a difficulty filter: the P1–U20 slider and the switch that includes Q difficulties.
+class DifficultyFilterHeader extends StatelessWidget {
+  const DifficultyFilterHeader({super.key, required this.choice, required this.catalog});
 
   final DifficultyChoice choice;
   final DifficultyCatalog catalog;
 
   @override
-  Widget build(BuildContext context) {
-    final groups = catalog.specialGroups;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          spacing: 8,
-          children: [
-            Expanded(
-              child: _Heading(title: l10n.difficulty, description: l10n.dragTheSliderTo),
-            ),
-            if (groups.isNotEmpty)
-              FilterPicker<String>(
-                label: l10n.specialDifficulties,
-                description: l10n.selectedDifficultiesAreShown,
-                groups: [
-                  for (final group in groups)
-                    (
-                      title: groups.length > 1 ? group.title : null,
-                      items: [for (final d in group.items) (value: d.name, name: d.name, icon: d.icon)],
-                    ),
-                ],
-                selected: choice.selectedSpecials,
-                onToggle: choice.toggleSpecial,
-                onClear: choice.toggleAllSpecials,
-                onSelectAll: choice.toggleAllSpecials,
-                alignEnd: true,
-              ),
-            if (catalog.q.isNotEmpty)
-              FilterChip(
-                avatar: NetworkIcon(catalog.qIcon, size: 18),
-                label: Text(l10n.includeQDifficulties),
-                selected: choice.includeQ,
-                onSelected: choice.setIncludeQ,
-              ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        DifficultySlider(
-          difficulties: catalog.pgu,
-          lower: choice.pguLower ?? 0,
-          upper: choice.pguUpper ?? catalog.pgu.length - 1,
-          onChanged: choice.setPguRange,
-        ),
-        if (catalog.q.isNotEmpty)
-          Reveal(
-            visible: choice.includeQ,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: DifficultySlider(
-                difficulties: catalog.q,
-                lower: choice.qLower ?? 0,
-                upper: choice.qUpper ?? catalog.q.length - 1,
-                onChanged: choice.setQRange,
-              ),
-            ),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Row(
+        children: [
+          Expanded(
+            child: FilterHeading(title: l10n.difficulty, description: l10n.dragTheSliderTo),
           ),
-      ],
-    );
-  }
+          if (catalog.q.isNotEmpty)
+            FilterChip(
+              avatar: NetworkIcon(catalog.qIcon, size: 18),
+              label: Text(l10n.includeQDifficulties),
+              selected: choice.includeQ,
+              onSelected: choice.setIncludeQ,
+            ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      DifficultySlider(
+        difficulties: catalog.pgu,
+        lower: choice.pguLower ?? 0,
+        upper: choice.pguUpper ?? catalog.pgu.length - 1,
+        onChanged: choice.setPguRange,
+      ),
+    ],
+  );
+}
+
+/// Slider for the Q range, which opens once Q is included.
+class QDifficultySlider extends StatelessWidget {
+  const QDifficultySlider({super.key, required this.choice, required this.catalog});
+
+  final DifficultyChoice choice;
+  final DifficultyCatalog catalog;
+
+  @override
+  Widget build(BuildContext context) => Reveal(
+    visible: choice.includeQ && catalog.q.isNotEmpty,
+    child: DifficultySlider(
+      difficulties: catalog.q,
+      lower: choice.qLower ?? 0,
+      upper: choice.qUpper ?? catalog.q.length - 1,
+      onChanged: choice.setQRange,
+    ),
+  );
 }
 
 typedef PickerItem<T> = ({T value, String name, String? icon});
@@ -180,7 +153,6 @@ class FilterPicker<T> extends StatelessWidget {
     this.onSelectAll,
     this.matchAll = false,
     this.onMatchAllChanged,
-    this.alignEnd = false,
   });
 
   /// Picker for tags or curation types. Disabled while [catalog] couldn't be loaded.
@@ -224,16 +196,12 @@ class FilterPicker<T> extends StatelessWidget {
   final bool matchAll;
   final ValueChanged<bool>? onMatchAllChanged;
 
-  /// Lines the panel up with the button's right edge instead of the left one. For buttons on the right.
-  final bool alignEnd;
-
   static const _width = 168.0;
 
   @override
   Widget build(BuildContext context) => SizedBox(
     width: _width,
     child: MenuAnchor(
-      alignmentOffset: Offset(alignEnd ? _width - _PickerPanelState._outerWidth : 0, 4),
       menuChildren: [_PickerPanel(picker: this)],
       builder: (context, controller, _) => OutlinedButton(
         onPressed: groups.isEmpty ? null : () => controller.isOpen ? controller.close() : controller.open(),
@@ -279,8 +247,6 @@ class _PickerPanel<T> extends StatefulWidget {
 
 class _PickerPanelState<T> extends State<_PickerPanel<T>> {
   static const _width = 480.0;
-  static const _padding = 16.0;
-  static const _outerWidth = _width + _padding * 2;
   static const _maxListHeight = 360.0;
 
   final _scroll = SmoothScrollController();
@@ -296,7 +262,7 @@ class _PickerPanelState<T> extends State<_PickerPanel<T>> {
     final picker = widget.picker;
     final selectAll = picker.selected.isEmpty ? picker.onSelectAll : null;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(_padding, 12, _padding, 8),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: SizedBox(
         width: _width,
         child: Column(
@@ -306,7 +272,7 @@ class _PickerPanelState<T> extends State<_PickerPanel<T>> {
             Row(
               children: [
                 Expanded(
-                  child: _Heading(title: picker.label, description: picker.description),
+                  child: FilterHeading(title: picker.label, description: picker.description),
                 ),
                 TextButton(
                   onPressed: selectAll ?? (picker.selected.isEmpty ? null : picker.onClear),
@@ -378,8 +344,9 @@ class _PickerPanelState<T> extends State<_PickerPanel<T>> {
   );
 }
 
-class _Heading extends StatelessWidget {
-  const _Heading({required this.title, required this.description});
+/// Title of a filter section with a line explaining it.
+class FilterHeading extends StatelessWidget {
+  const FilterHeading({super.key, required this.title, required this.description});
 
   final String title;
   final String description;

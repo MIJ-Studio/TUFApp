@@ -230,17 +230,15 @@ void main() {
       expect(asked(), [q[1].name, q[2].name]);
 
       await tester.tap(find.text('Q 난이도 포함'));
-      await tester.tap(find.text('특수 난이도'));
       await settle(tester);
       // A single name must still be sent as an array: the server fails otherwise.
       await tester.tap(find.widgetWithText(FilterChip, 'Censored'));
       await settle(tester);
       expect(asked(), ['Censored']);
       expect(tester.widget<FilterChip>(find.widgetWithText(FilterChip, 'Censored')).selected, isTrue);
-      await tester.tap(find.text('선택 해제'));
+      await tester.tap(find.widgetWithText(FilterChip, 'Censored'));
       await settle(tester);
       expect(asked(), isNull);
-      expect(find.text('전체 선택'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

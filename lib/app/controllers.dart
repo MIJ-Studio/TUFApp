@@ -858,7 +858,7 @@ class LevelsController extends ChangeNotifier implements RemembersView, Difficul
     _filtersChanged();
   }
 
-  @override
+  /// Clears all if any is selected, otherwise selects all.
   void toggleAllSpecials() {
     if (selectedSpecials.isNotEmpty) {
       selectedSpecials.clear();

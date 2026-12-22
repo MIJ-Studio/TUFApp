@@ -214,16 +214,6 @@ class ClearsController extends PagedList<PlayerPassEntry> implements RemembersVi
     reload();
   }
 
-  @override
-  void toggleAllSpecials() {
-    if (selectedSpecials.isNotEmpty) {
-      selectedSpecials.clear();
-    } else {
-      selectedSpecials.addAll([for (final d in catalog()?.special ?? const <Difficulty>[]) d.name]);
-    }
-    reload();
-  }
-
   void setKeyCount(KeyCountFilter value) {
     keyCount = value;
     reload();
@@ -400,12 +390,6 @@ class CreatorsController extends PagedList<CreatorListEntry> implements Remember
 
   void toggleCuration(int id) {
     if (!curationTypeIds.remove(id)) curationTypeIds.add(id);
-    reload();
-  }
-
-  void clearCurations() {
-    if (curationTypeIds.isEmpty) return;
-    curationTypeIds.clear();
     reload();
   }
 

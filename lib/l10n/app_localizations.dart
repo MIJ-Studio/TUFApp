@@ -1388,6 +1388,18 @@ abstract class AppLocalizations {
   /// **'Find by the tags on a level.'**
   String get findByTheTags;
 
+  /// No description provided for @includeSpecialDifficulties.
+  ///
+  /// In en, this message translates to:
+  /// **'Include special difficulties'**
+  String get includeSpecialDifficulties;
+
+  /// No description provided for @allStatuses.
+  ///
+  /// In en, this message translates to:
+  /// **'All statuses'**
+  String get allStatuses;
+
   /// No description provided for @filterAll.
   ///
   /// In en, this message translates to:

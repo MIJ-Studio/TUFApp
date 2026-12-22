@@ -94,29 +94,60 @@ class _CreatorFilters extends StatelessWidget {
   final FacetCatalog? curations;
 
   @override
-  Widget build(BuildContext context) => FilterCard(
-    options: [
-      FilterOption<CreatorVerification?>(
-        label: l10n.verificationStatus,
-        values: const [null, ...CreatorVerification.values],
-        labelOf: (value) => value?.label ?? l10n.filterAll,
-        selected: creators.verification,
-        onChanged: creators.setVerification,
-      ),
-      FilterPicker.facet(
-        label: l10n.curationTypes,
-        description: l10n.onlyShowsCreatorsWith,
-        catalog: curations,
-        selected: creators.curationTypeIds,
-        matchAll: creators.curationsMatchAll,
-        onToggle: creators.toggleCuration,
-        onClear: creators.clearCurations,
-        onMatchAllChanged: creators.setCurationsMatchAll,
-      ),
-    ],
-    active: creators.activeFilterCount > 0,
-    onReset: creators.resetFilters,
-  );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final groups = curations?.groups ?? const <FacetGroup>[];
+    return FilterCard(
+      active: creators.activeFilterCount > 0,
+      onReset: creators.resetFilters,
+      children: [
+        FilterOption<CreatorVerification?>(
+          label: l10n.verificationStatus,
+          values: const [null, ...CreatorVerification.values],
+          labelOf: (value) => value?.label ?? l10n.allStatuses,
+          selected: creators.verification,
+          onChanged: creators.setVerification,
+        ),
+        if (groups.isNotEmpty) ...[
+          const Divider(height: 32),
+          Row(
+            children: [
+              Expanded(
+                child: FilterHeading(title: l10n.curationTypes, description: l10n.onlyShowsCreatorsWith),
+              ),
+              SegmentedButton<bool>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(value: false, label: Text(l10n.matchAny)),
+                  ButtonSegment(value: true, label: Text(l10n.matchAll)),
+                ],
+                selected: {creators.curationsMatchAll},
+                onSelectionChanged: (selection) => creators.setCurationsMatchAll(selection.first),
+              ),
+            ],
+          ),
+          for (final group in groups) ...[
+            const SizedBox(height: 12),
+            Text(group.title, style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final type in group.items)
+                  FilterChip(
+                    avatar: NetworkIcon(type.icon, size: 18),
+                    label: Text(type.name),
+                    selected: creators.curationTypeIds.contains(type.id),
+                    onSelected: (_) => creators.toggleCuration(type.id),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ],
+    );
+  }
 }
 
 /// One creator row (the website's CreatorCard): avatar, name and verification, account, curation icons,

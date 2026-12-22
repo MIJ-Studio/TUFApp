@@ -328,53 +328,97 @@ class _LevelFilters extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FilterCard(
-    difficulty: DifficultyFilterSection(choice: levels, catalog: catalog),
-    options: [
-      FilterOption(
-        label: l10n.clearedFilter,
-        values: _states,
-        labelOf: (value) => switch (value) {
-          FilterState.show => l10n.filterAll,
-          FilterState.only => l10n.clearedFilterYes,
-          FilterState.hide => l10n.clearedFilterNo,
-        },
-        selected: levels.clearedFilter,
-        onChanged: levels.setClearedFilter,
-      ),
-      FilterOption(
-        label: l10n.downloadFilter,
-        values: _states,
-        labelOf: (value) => switch (value) {
-          FilterState.show => l10n.filterAll,
-          FilterState.only => l10n.downloadFilterYes,
-          FilterState.hide => l10n.downloadFilterNo,
-        },
-        selected: levels.availableDlFilter,
-        onChanged: levels.setAvailableDlFilter,
-      ),
-      FilterPicker.facet(
-        label: l10n.curationTypes,
-        description: l10n.findByTheGrades,
-        catalog: levels.curationCatalog,
-        selected: levels.selectedCurationIds,
-        matchAll: levels.curationsMatchAll,
-        onToggle: levels.toggleCuration,
-        onClear: levels.clearCurations,
-        onMatchAllChanged: levels.setCurationsMatchAll,
-      ),
-      FilterPicker.facet(
-        label: l10n.tags,
-        description: l10n.findByTheTags,
-        catalog: levels.tagCatalog,
-        selected: levels.selectedTagIds,
-        matchAll: levels.tagsMatchAll,
-        onToggle: levels.toggleTag,
-        onClear: levels.clearTags,
-        onMatchAllChanged: levels.setTagsMatchAll,
-      ),
-    ],
     active: levels.activeFilterCount > 0,
     onReset: levels.resetFilters,
+    children: [
+      DifficultyFilterHeader(choice: levels, catalog: catalog),
+      const SizedBox(height: 8),
+      // Three pickers on the left, the Q difficulty slider on the right (when Q is included).
+      Row(
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilterPicker<String>(
+                label: l10n.specialDifficulties,
+                description: l10n.selectedDifficultiesAreShown,
+                groups: [
+                  for (final group in catalog.specialGroups)
+                    (
+                      title: group.title,
+                      items: [for (final d in group.items) (value: d.name, name: d.name, icon: d.icon)],
+                    ),
+                ],
+                selected: levels.selectedSpecials,
+                onToggle: levels.toggleSpecial,
+                onClear: levels.toggleAllSpecials,
+                onSelectAll: levels.toggleAllSpecials,
+              ),
+              FilterPicker.facet(
+                label: l10n.curationTypes,
+                description: l10n.findByTheGrades,
+                catalog: levels.curationCatalog,
+                selected: levels.selectedCurationIds,
+                matchAll: levels.curationsMatchAll,
+                onToggle: levels.toggleCuration,
+                onClear: levels.clearCurations,
+                onMatchAllChanged: levels.setCurationsMatchAll,
+              ),
+              FilterPicker.facet(
+                label: l10n.tags,
+                description: l10n.findByTheTags,
+                catalog: levels.tagCatalog,
+                selected: levels.selectedTagIds,
+                matchAll: levels.tagsMatchAll,
+                onToggle: levels.toggleTag,
+                onClear: levels.clearTags,
+                onMatchAllChanged: levels.setTagsMatchAll,
+              ),
+            ],
+          ),
+          const SizedBox(width: 24),
+          Expanded(
+            child: QDifficultySlider(choice: levels, catalog: catalog),
+          ),
+        ],
+      ),
+      const Divider(height: 32),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 16,
+        children: [
+          Expanded(
+            child: FilterOption(
+              label: l10n.clearedFilter,
+              expand: true,
+              values: _states,
+              labelOf: (value) => switch (value) {
+                FilterState.show => l10n.filterAll,
+                FilterState.only => l10n.clearedFilterYes,
+                FilterState.hide => l10n.clearedFilterNo,
+              },
+              selected: levels.clearedFilter,
+              onChanged: levels.setClearedFilter,
+            ),
+          ),
+          Expanded(
+            child: FilterOption(
+              label: l10n.downloadFilter,
+              expand: true,
+              values: _states,
+              labelOf: (value) => switch (value) {
+                FilterState.show => l10n.filterAll,
+                FilterState.only => l10n.downloadFilterYes,
+                FilterState.hide => l10n.downloadFilterNo,
+              },
+              selected: levels.availableDlFilter,
+              onChanged: levels.setAvailableDlFilter,
+            ),
+          ),
+        ],
+      ),
+    ],
   );
 }
 

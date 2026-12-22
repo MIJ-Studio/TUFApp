@@ -95,32 +95,58 @@ class _ClearFilters extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FilterCard(
-    difficulty: DifficultyFilterSection(choice: clears, catalog: catalog),
-    options: [
-      FilterOption(
-        label: l10n.keyCountFilter,
-        values: KeyCountFilter.values,
-        labelOf: (value) => value.label,
-        selected: clears.keyCount,
-        onChanged: clears.setKeyCount,
-      ),
-      FilterOption(
-        label: l10n.worldsFirst,
-        values: WorldsFirstFilter.values,
-        labelOf: (value) => value.label,
-        selected: clears.worldsFirst,
-        onChanged: clears.setWorldsFirst,
-      ),
-      FilterOption(
-        label: l10n.gameVersion,
-        values: GameVersionFilter.values,
-        labelOf: (value) => value.label,
-        selected: clears.version,
-        onChanged: clears.setVersion,
-      ),
-    ],
     active: clears.activeFilterCount > 0,
     onReset: clears.resetFilters,
+    children: [
+      DifficultyFilterHeader(choice: clears, catalog: catalog),
+      QDifficultySlider(choice: clears, catalog: catalog),
+      if (catalog.special.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(l10n.includeSpecialDifficulties, style: Theme.of(context).textTheme.labelLarge),
+            for (final difficulty in catalog.special)
+              FilterChip(
+                avatar: NetworkIcon(difficulty.icon, size: 18),
+                label: Text(difficulty.name),
+                selected: clears.selectedSpecials.contains(difficulty.name),
+                onSelected: (_) => clears.toggleSpecial(difficulty.name),
+              ),
+          ],
+        ),
+      ],
+      const Divider(height: 32),
+      Wrap(
+        spacing: 24,
+        runSpacing: 16,
+        children: [
+          FilterOption(
+            label: l10n.keyCountFilter,
+            values: KeyCountFilter.values,
+            labelOf: (value) => value.label,
+            selected: clears.keyCount,
+            onChanged: clears.setKeyCount,
+          ),
+          FilterOption(
+            label: l10n.worldsFirst,
+            values: WorldsFirstFilter.values,
+            labelOf: (value) => value.label,
+            selected: clears.worldsFirst,
+            onChanged: clears.setWorldsFirst,
+          ),
+          FilterOption(
+            label: l10n.gameVersion,
+            values: GameVersionFilter.values,
+            labelOf: (value) => value.label,
+            selected: clears.version,
+            onChanged: clears.setVersion,
+          ),
+        ],
+      ),
+    ],
   );
 }
 

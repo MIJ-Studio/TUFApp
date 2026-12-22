@@ -152,9 +152,6 @@ abstract interface class DifficultyChoice {
   void setQRange(int lower, int upper);
   void setIncludeQ(bool value);
   void toggleSpecial(String name);
-
-  /// Clears all if any is selected, otherwise selects all.
-  void toggleAllSpecials();
 }
 
 /// The server takes the PGU range as two names and Q difficulties as a list of full names.

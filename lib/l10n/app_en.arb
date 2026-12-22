@@ -818,6 +818,8 @@
   "findByTheGrades": "Find by the grades curators gave.",
   "tags": "Tags",
   "findByTheTags": "Find by the tags on a level.",
+  "includeSpecialDifficulties": "Include special difficulties",
+  "allStatuses": "All statuses",
   "filterAll": "All",
   "resetFilters": "Reset filters",
   "clearedFilter": "Clears",
