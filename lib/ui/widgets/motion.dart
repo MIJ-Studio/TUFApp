@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Animation durations and easing shared across the app, from the Material 3 motion tokens
 /// (Flutter's [Durations] and [Easing]).

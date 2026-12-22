@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tufapp/ui/widgets/labels.dart';
 import 'package:tufapp/ui/widgets/pass_badges.dart';
 

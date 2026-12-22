@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tufapp/app/controllers.dart';
 import 'package:tufapp/core/models/profile.dart';
 import 'package:tufapp/core/tuf_api_client.dart';

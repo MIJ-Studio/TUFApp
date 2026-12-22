@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tufapp/app/controllers.dart';
 import 'package:tufapp/core/models/level.dart';
 import 'package:tufapp/ui/widgets/level_info_dialog.dart';

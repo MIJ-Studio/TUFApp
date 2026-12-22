@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tufapp/app/controllers.dart';
 import 'package:tufapp/core/l10n.dart';
 import 'package:tufapp/core/models/browse.dart';
@@ -14,9 +14,9 @@ import 'package:tufapp/core/models/profile.dart';
 import 'package:tufapp/core/models/search_models.dart';
 import 'package:tufapp/core/tuf_api_client.dart';
 import 'package:tufapp/ui/pages/clears_page.dart';
-import 'package:tufapp/ui/widgets/difficulty_slider.dart';
 import 'package:tufapp/ui/pages/creators_page.dart';
 import 'package:tufapp/ui/pages/leaderboard_page.dart';
+import 'package:tufapp/ui/widgets/difficulty_slider.dart';
 
 /// Renders the passes, leaderboard and creators pages against a fake server returning real responses (2026-10).
 void main() {

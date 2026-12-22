@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tufapp/ui/widgets/motion.dart';
 
 /// No animation may be left behind when animate turns false mid-appearance and the widget is removed right away.
