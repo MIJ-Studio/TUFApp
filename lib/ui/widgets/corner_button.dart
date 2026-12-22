@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/l10n.dart';
+import '../theme.dart';
 import 'motion.dart';
 
 /// What a page offers in its bottom right corner.
@@ -16,31 +17,21 @@ class CornerButton extends StatelessWidget {
   final bool showToTop;
   final VoidCallback onToTop;
 
-  static const height = 48.0;
+  // Same size, shape, colors and shadow as the plain button back to the top (a small FloatingActionButton).
+  static const height = 40.0;
 
   /// Room to leave under a page's content so the button doesn't cover its end.
-  static const clearance = height + 40;
-
-  // The website's Web ADOFAI button.
-  static const _gradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFF5339B2), Color(0xFF2F0565)],
-  );
-  static const _foreground = Colors.white;
+  static const clearance = height + 48;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: const ShapeDecoration(
-      shape: StadiumBorder(),
-      shadows: [BoxShadow(color: Color(0x73000000), blurRadius: 20, offset: Offset(0, 6))],
-    ),
-    child: Material(
-      type: MaterialType.transparency,
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: colors.surfaceContainerHigh,
+      elevation: 6,
       clipBehavior: Clip.antiAlias,
-      shape: const StadiumBorder(side: BorderSide(color: Color(0x2EFFFFFF))),
-      child: Ink(
-        decoration: const BoxDecoration(gradient: _gradient),
+      shape: const RoundedRectangleBorder(borderRadius: Corners.medium),
+      child: SizedBox(
         height: height,
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -49,21 +40,17 @@ class CornerButton extends StatelessWidget {
               tween: Tween<double>(end: showToTop ? 1 : 0),
               duration: Motion.slow,
               curve: Motion.curve,
-              builder: (context, open, _) => open == 0 ? const SizedBox.shrink() : _toTop(open),
+              builder: (context, open, _) => open == 0 ? const SizedBox.shrink() : _toTop(colors, open),
             ),
             InkWell(
               onTap: action.onPressed,
               child: Padding(
-                padding: const EdgeInsets.only(left: 16, right: 20),
+                padding: const EdgeInsets.only(left: 12, right: 16),
                 child: Row(
                   spacing: 8,
                   children: [
-                    Icon(action.icon, size: 20, color: _foreground),
-                    Text(
-                      action.label,
-                      style: Theme.of(context).textTheme.labelLarge
-                          ?.copyWith(color: _foreground, fontWeight: FontWeight.w700),
-                    ),
+                    Icon(action.icon, size: 20, color: colors.primary),
+                    Text(action.label, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: colors.primary)),
                   ],
                 ),
               ),
@@ -71,11 +58,11 @@ class CornerButton extends StatelessWidget {
           ],
         ),
       ),
-    ),
-  );
+    );
+  }
 
   /// [open] goes from 0 (closed) to 1: the arrow rises into place while its part gets wider.
-  Widget _toTop(double open) => IgnorePointer(
+  Widget _toTop(ColorScheme colors, double open) => IgnorePointer(
     ignoring: !showToTop,
     // Home does the same from the keyboard, and focus must not stay on a button that disappears.
     child: ExcludeFocus(
@@ -88,17 +75,16 @@ class CornerButton extends StatelessWidget {
             child: InkWell(
               onTap: onToTop,
               child: Container(
-                width: height + 4,
+                width: height,
                 height: height,
-                padding: const EdgeInsets.only(left: 4),
-                decoration: const BoxDecoration(
-                  border: Border(right: BorderSide(color: Color(0x3DFFFFFF))),
+                decoration: BoxDecoration(
+                  border: Border(right: BorderSide(color: colors.outlineVariant)),
                 ),
                 child: Opacity(
                   opacity: open,
                   child: Transform.translate(
                     offset: Offset(0, 16 * (1 - open)),
-                    child: const Icon(Icons.arrow_upward, size: 20, color: _foreground),
+                    child: Icon(Icons.arrow_upward, color: colors.primary),
                   ),
                 ),
               ),

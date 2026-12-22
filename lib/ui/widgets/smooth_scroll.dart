@@ -376,7 +376,11 @@ class _SmoothScrollbarState extends State<SmoothScrollbar> {
               scale: true,
               alignment: Alignment.bottomRight,
               child: switch (widget.cornerAction) {
-                final action? => CornerButton(action: action, showToTop: show, onToTop: toTop),
+                // The plain button has this much room around it for tapping.
+                final action? => Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: CornerButton(action: action, showToTop: show, onToTop: toTop),
+                ),
                 null => show ? _ToTopButton(onPressed: toTop) : const SizedBox.shrink(),
               },
             ),
