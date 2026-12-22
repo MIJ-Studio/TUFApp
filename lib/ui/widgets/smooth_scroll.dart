@@ -465,6 +465,8 @@ class _ToTopButton extends StatelessWidget {
     return ExcludeFocus(
       child: FloatingActionButton.small(
         heroTag: null,
+        // The same room around it as around a CornerButton.
+        materialTapTargetSize: MaterialTapTargetSize.padded,
         tooltip: l10n.backToTop,
         backgroundColor: colors.surfaceContainerHigh,
         foregroundColor: colors.primary,

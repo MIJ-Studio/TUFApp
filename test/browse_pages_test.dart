@@ -16,6 +16,7 @@ import 'package:tufapp/core/tuf_api_client.dart';
 import 'package:tufapp/ui/pages/clears_page.dart';
 import 'package:tufapp/ui/pages/creators_page.dart';
 import 'package:tufapp/ui/pages/leaderboard_page.dart';
+import 'package:tufapp/ui/widgets/connected_buttons.dart';
 import 'package:tufapp/ui/widgets/difficulty_slider.dart';
 
 /// Renders the passes, leaderboard and creators pages against a fake server returning real responses (2026-10).
@@ -322,7 +323,7 @@ void main() {
         for (final label in ['12키', '둘 중 하나', '최신'])
           tester
               .getSize(
-                find.ancestor(of: find.text(label), matching: find.byWidgetPredicate((w) => w is SegmentedButton)),
+                find.ancestor(of: find.text(label), matching: find.byWidgetPredicate((w) => w is ConnectedButtons)),
               )
               .height,
       };

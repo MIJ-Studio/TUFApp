@@ -158,7 +158,7 @@ class JobProgressIndicator extends StatelessWidget {
         ),
         IconButton(
           tooltip: l10n.cancel,
-          visualDensity: VisualDensity.compact,
+          style: IconButton.styleFrom(sizeVariant: ButtonSizeVariant.xSmall),
           onPressed: job.cancel,
           icon: const Icon(Icons.close),
         ),
@@ -204,9 +204,12 @@ class LoadMoreError extends StatelessWidget {
 
 /// Placeholder for empty or failed content.
 class EmptyState extends StatelessWidget {
-  const EmptyState({super.key, required this.icon, required this.title, this.message, this.action});
+  const EmptyState({super.key, required Widget this.icon, required this.title, this.message, this.action});
 
-  final Widget icon;
+  const EmptyState.loading({super.key, required this.title}) : icon = null, message = null, action = null;
+
+  /// null while loading.
+  final Widget? icon;
   final String title;
   final String? message;
   final Widget? action;
@@ -217,12 +220,23 @@ class EmptyState extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        IconTheme.merge(
-          data: IconThemeData(size: 40, color: theme.colorScheme.onSurfaceVariant),
-          child: icon,
-        ),
+        if (icon case final icon?)
+          Container(
+            width: 72,
+            height: 72,
+            decoration: ShapeDecoration(
+              color: theme.colorScheme.secondaryContainer,
+              shape: MaterialShapeBorder(shape: MaterialShapes.cookie9Sided),
+            ),
+            child: IconTheme.merge(
+              data: IconThemeData(size: 32, color: theme.colorScheme.onSecondaryContainer),
+              child: icon,
+            ),
+          )
+        else
+          const LoadingIndicator(),
         const SizedBox(height: 12),
-        Text(title, style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
+        Text(title, style: theme.textTheme.titleMediumEmphasized, textAlign: TextAlign.center),
         if (message != null) ...[
           const SizedBox(height: 4),
           Text(

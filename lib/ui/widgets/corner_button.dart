@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n.dart';
@@ -40,9 +42,9 @@ class CornerButton extends StatelessWidget {
           children: [
             TweenAnimationBuilder(
               tween: Tween<double>(end: showToTop ? 1 : 0),
-              duration: Motion.slow,
-              curve: Motion.curve,
-              builder: (context, open, _) => open == 0 ? const SizedBox.shrink() : _toTop(colors, open),
+              duration: Motion.slowSpring.duration,
+              curve: Motion.slowSpring,
+              builder: (context, open, _) => open <= 0 ? const SizedBox.shrink() : _toTop(colors, open),
             ),
             InkWell(
               onTap: action.onPressed,
@@ -63,7 +65,7 @@ class CornerButton extends StatelessWidget {
     );
   }
 
-  /// [open] goes from 0 (closed) to 1: the arrow rises into place while its part gets wider.
+  /// [open] goes from 0 (closed) to 1 and a little past it: the arrow rises into place while its part gets wider.
   Widget _toTop(ColorScheme colors, double open) => IgnorePointer(
     ignoring: !showToTop,
     // Home does the same from the keyboard, and focus must not stay on a button that disappears.
@@ -83,7 +85,7 @@ class CornerButton extends StatelessWidget {
                   border: Border(right: BorderSide(color: colors.outlineVariant)),
                 ),
                 child: Opacity(
-                  opacity: open,
+                  opacity: min(open, 1),
                   child: Transform.translate(
                     offset: Offset(0, 16 * (1 - open)),
                     child: Icon(Icons.arrow_upward, color: colors.primary),

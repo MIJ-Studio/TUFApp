@@ -354,7 +354,7 @@ class _PackRow extends StatelessWidget {
           progress: value,
           action: IconButton(
             tooltip: l10n.stop,
-            visualDensity: VisualDensity.compact,
+            style: IconButton.styleFrom(sizeVariant: ButtonSizeVariant.xSmall),
             onPressed: download.cancelled ? null : app.packs.cancelDownload,
             icon: const Icon(Icons.close),
           ),
@@ -417,7 +417,7 @@ class _JobRow extends StatelessWidget {
     if (running) {
       return IconButton(
         tooltip: l10n.cancel,
-        visualDensity: VisualDensity.compact,
+        style: IconButton.styleFrom(sizeVariant: ButtonSizeVariant.xSmall),
         onPressed: job.isCancelling ? null : job.cancel,
         icon: const Icon(Icons.close),
       );
@@ -425,7 +425,7 @@ class _JobRow extends StatelessWidget {
     if (failed) {
       return IconButton(
         tooltip: l10n.retry,
-        visualDensity: VisualDensity.compact,
+        style: IconButton.styleFrom(sizeVariant: ButtonSizeVariant.xSmall),
         onPressed: () => app.installs.retry(job),
         icon: const Icon(Icons.refresh),
       );
@@ -434,7 +434,7 @@ class _JobRow extends StatelessWidget {
     if (app.library.library?.get(job.levelId) == null) return null;
     return IconButton(
       tooltip: l10n.showInLibrary,
-      visualDensity: VisualDensity.compact,
+      style: IconButton.styleFrom(sizeVariant: ButtonSizeVariant.xSmall),
       onPressed: () {
         MenuController.maybeOf(context)?.close();
         app.setPage(AppPage.library);

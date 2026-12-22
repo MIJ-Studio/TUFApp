@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Animation durations and easing shared across the app, from the Material 3 motion tokens
@@ -23,6 +24,41 @@ abstract final class Motion {
 
   /// Small utility changes such as colors, opacity and state layers (M3 "standard").
   static const standard = Easing.standard;
+
+  /// Something small turns, scales or slides into place (M3 Expressive "fast spatial").
+  ///
+  /// Springs go a little past their end before they settle, so they don't suit sizes, colors or opacity.
+  static final spring = SpringCurve(Springs.expressiveFastSpatial);
+
+  /// The same for larger parts (M3 Expressive "default spatial").
+  static final slowSpring = SpringCurve(Springs.expressiveDefaultSpatial);
+}
+
+/// A Material spring for everything in Flutter that takes a duration and a curve. Use it with its own [duration].
+class SpringCurve extends Curve {
+  SpringCurve(SpringDescription spring)
+    : _simulation = SpringSimulation(
+        spring,
+        0,
+        1,
+        0,
+        // Of the distance traveled; closer than this no difference is visible.
+        tolerance: const Tolerance(distance: 0.005, velocity: 0.05),
+      );
+
+  final SpringSimulation _simulation;
+
+  /// Until the spring has settled.
+  late final Duration duration = () {
+    var milliseconds = 0;
+    while (!_simulation.isDone(milliseconds / 1000)) {
+      milliseconds += 10;
+    }
+    return Duration(milliseconds: milliseconds);
+  }();
+
+  @override
+  double transformInternal(double t) => _simulation.x(t * duration.inMilliseconds / 1000);
 }
 
 /// Cross-fades when the content changes. The child needs a different key or widget type to switch.
@@ -139,9 +175,12 @@ class _AppearState extends State<Appear> with SingleTickerProviderStateMixin {
     super.initState();
     if (!widget.animate) return;
 
-    final controller = _controller = AnimationController(vsync: this, duration: Motion.slow);
-    final curved = _curved = CurvedAnimation(parent: controller, curve: Motion.enter);
-    _offset = Tween(begin: const Offset(0, 0.12), end: Offset.zero).animate(curved);
+    final controller = _controller = AnimationController(vsync: this, duration: Motion.slowSpring.duration);
+    _curved = CurvedAnimation(parent: controller, curve: Motion.enter);
+    _offset = Tween(
+      begin: const Offset(0, 0.12),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(parent: controller, curve: Motion.slowSpring));
     if (widget.delay == Duration.zero) {
       controller.forward();
     } else {

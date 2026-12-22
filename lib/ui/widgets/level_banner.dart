@@ -121,7 +121,7 @@ class _Info extends StatelessWidget {
                       style: theme.textTheme.bodyMedium?.copyWith(color: muted),
                     ),
                   ),
-                  SlideOverflow(child: slidingText(level.song, style: theme.textTheme.titleLarge)),
+                  SlideOverflow(child: slidingText(level.song, style: theme.textTheme.titleLargeEmphasized)),
                   const SizedBox(height: 8),
                   _TagLine(level: level),
                 ],
@@ -311,8 +311,8 @@ class _Tags extends StatelessWidget {
                 decoration: BoxDecoration(color: colors.surfaceContainerHighest, borderRadius: Corners.small),
                 child: AnimatedRotation(
                   turns: open ? 0.5 : 0,
-                  duration: Motion.medium,
-                  curve: Motion.curve,
+                  duration: Motion.spring.duration,
+                  curve: Motion.spring,
                   child: Icon(
                     Icons.arrow_drop_down,
                     size: 24,

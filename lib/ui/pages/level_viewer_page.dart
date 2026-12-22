@@ -162,7 +162,7 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
                   padding: const EdgeInsets.only(top: 24, bottom: 12),
                   child: Row(
                     children: [
-                      Text(l10n.leaderboard, style: Theme.of(context).textTheme.titleLarge),
+                      Text(l10n.leaderboard, style: Theme.of(context).textTheme.titleLargeEmphasized),
                       const SizedBox(width: 12),
                       if (summary != null)
                         Text(
@@ -223,7 +223,7 @@ class _Footer extends StatelessWidget {
       content = const Padding(
         key: ValueKey('loading'),
         padding: EdgeInsets.all(32),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: LoadingIndicator()),
       );
     } else if (summary?.passes.isEmpty ?? false) {
       content = Padding(

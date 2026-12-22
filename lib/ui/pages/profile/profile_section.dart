@@ -47,8 +47,8 @@ class _ProfileSectionState extends State<ProfileSection> {
               onPressed: () => setState(() => _expanded = !_expanded),
               icon: AnimatedRotation(
                 turns: _expanded ? 0 : 0.5,
-                duration: Motion.medium,
-                curve: Motion.curve,
+                duration: Motion.spring.duration,
+                curve: Motion.spring,
                 child: const Icon(Icons.expand_less),
               ),
             ),
@@ -74,7 +74,7 @@ class ProfileSectionHeader extends StatelessWidget {
       padding: const EdgeInsets.only(top: 24, bottom: 12),
       child: Row(
         children: [
-          Text(title, style: theme.textTheme.titleLarge),
+          Text(title, style: theme.textTheme.titleLargeEmphasized),
           if (subtitle case final text?) ...[
             const SizedBox(width: 12),
             Text(text, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),

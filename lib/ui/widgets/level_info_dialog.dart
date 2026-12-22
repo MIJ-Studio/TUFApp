@@ -48,7 +48,9 @@ class LevelInfoDialog extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: SlideOverflow(child: slidingText(level.song, style: theme.textTheme.headlineSmall)),
+                    child: SlideOverflow(
+                      child: slidingText(level.song, style: theme.textTheme.headlineSmallEmphasized),
+                    ),
                   ),
                   IconButton(
                     tooltip: l10n.close,

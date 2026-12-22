@@ -170,7 +170,7 @@ class _ProfilePageFrameState<T> extends State<ProfilePageFrame<T>> {
         ),
       );
     } else {
-      body = const Center(key: ValueKey('loading'), child: CircularProgressIndicator());
+      body = const Center(key: ValueKey('loading'), child: LoadingIndicator());
     }
 
     return PageCommandScope(

@@ -7,6 +7,7 @@ import '../../core/models/facet.dart';
 import '../../core/models/profile.dart';
 import '../../core/profile_stats.dart';
 import '../widgets/common.dart';
+import '../widgets/connected_buttons.dart';
 import '../widgets/filters.dart';
 import '../widgets/labels.dart';
 import '../widgets/motion.dart';
@@ -115,14 +116,13 @@ class _CreatorFilters extends StatelessWidget {
               Expanded(
                 child: FilterHeading(title: l10n.curationTypes, description: l10n.onlyShowsCreatorsWith),
               ),
-              SegmentedButton<bool>(
-                showSelectedIcon: false,
-                segments: [
-                  ButtonSegment(value: false, label: Text(l10n.matchAny)),
-                  ButtonSegment(value: true, label: Text(l10n.matchAll)),
+              ConnectedButtons<bool>(
+                choices: [
+                  ConnectedChoice(false, label: l10n.matchAny),
+                  ConnectedChoice(true, label: l10n.matchAll),
                 ],
-                selected: {creators.curationsMatchAll},
-                onSelectionChanged: (selection) => creators.setCurationsMatchAll(selection.first),
+                selected: creators.curationsMatchAll,
+                onChanged: creators.setCurationsMatchAll,
               ),
             ],
           ),

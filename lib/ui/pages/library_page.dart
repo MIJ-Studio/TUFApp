@@ -810,7 +810,7 @@ class _Header extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(l10n.library, style: theme.textTheme.headlineMedium),
+              Text(l10n.library, style: theme.textTheme.headlineMediumEmphasized),
               const SizedBox(height: 4),
               FadeSwitcher(
                 alignment: Alignment.centerLeft,
@@ -910,8 +910,8 @@ class _UpdatePanelState extends State<_UpdatePanel> {
                   iconAlignment: IconAlignment.end,
                   icon: AnimatedRotation(
                     turns: _expanded ? 0.5 : 0,
-                    duration: Motion.medium,
-                    curve: Motion.curve,
+                    duration: Motion.spring.duration,
+                    curve: Motion.spring,
                     child: const Icon(Icons.expand_more),
                   ),
                   label: Text(_expanded ? l10n.showLess : l10n.showList),
@@ -1174,8 +1174,8 @@ class _FloatingSelectionBar extends StatelessWidget {
     ignoring: !visible,
     child: AnimatedSlide(
       offset: visible ? Offset.zero : const Offset(0, 0.5),
-      duration: Motion.fast,
-      curve: Motion.curve,
+      duration: Motion.spring.duration,
+      curve: Motion.spring,
       child: AnimatedOpacity(
         opacity: visible ? 1 : 0,
         duration: Motion.fast,
@@ -1548,7 +1548,7 @@ class _MoveDialogState extends State<_MoveDialog> {
             const Divider(),
             Expanded(
               child: switch (contents) {
-                null => const Center(child: CircularProgressIndicator()),
+                null => const Center(child: LoadingIndicator()),
                 FolderContents(folders: []) => Center(
                   child: Text(
                     l10n.noSubfolders,

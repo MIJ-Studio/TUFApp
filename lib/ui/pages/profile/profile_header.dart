@@ -124,7 +124,9 @@ class ProfileHeader extends StatelessWidget {
                               Flexible(
                                 child: HoverTip(
                                   message: aliases.isEmpty ? '' : l10n.alsoKnownAs(aliases.join(', ')),
-                                  child: SlideOverflow(child: slidingText(name, style: theme.textTheme.headlineSmall)),
+                                  child: SlideOverflow(
+                                    child: slidingText(name, style: theme.textTheme.headlineSmallEmphasized),
+                                  ),
                                 ),
                               ),
                               if (country != null) ...[
@@ -146,7 +148,7 @@ class ProfileHeader extends StatelessWidget {
                                 if (panel != null)
                                   IconButton(
                                     tooltip: iconPanelTitle ?? l10n.showAll,
-                                    visualDensity: VisualDensity.compact,
+                                    style: IconButton.styleFrom(sizeVariant: ButtonSizeVariant.xSmall),
                                     onPressed: () => showDialog<void>(
                                       context: context,
                                       builder: (context) =>
@@ -367,7 +369,7 @@ class ProfileStatsDialog extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Expanded(child: Text(l10n.titleStats(title), style: theme.textTheme.headlineSmall)),
+                  Expanded(child: Text(l10n.titleStats(title), style: theme.textTheme.headlineSmallEmphasized)),
                   IconButton(
                     tooltip: l10n.close,
                     onPressed: () => Navigator.of(context).pop(),
@@ -575,7 +577,7 @@ class ProfileLoading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     height: height,
-    child: const Center(child: CircularProgressIndicator()),
+    child: const Center(child: LoadingIndicator()),
   );
 }
 
@@ -608,8 +610,8 @@ class ProfileGroupRow extends StatelessWidget {
         children: [
           AnimatedRotation(
             turns: open ? 0.25 : 0,
-            duration: Motion.medium,
-            curve: Motion.curve,
+            duration: Motion.spring.duration,
+            curve: Motion.spring,
             child: Icon(Icons.chevron_right, color: theme.colorScheme.onSurfaceVariant),
           ),
           const SizedBox(width: 8),

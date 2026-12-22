@@ -6,6 +6,7 @@ import '../../core/l10n.dart';
 import '../../core/models/facet.dart';
 import '../../core/models/search_models.dart';
 import 'common.dart';
+import 'connected_buttons.dart';
 import 'difficulty_slider.dart';
 import 'motion.dart';
 import 'smooth_scroll.dart';
@@ -44,7 +45,7 @@ class FilterCard extends StatelessWidget {
   );
 }
 
-/// One filter with a few exclusive values, shown as a labeled segmented button.
+/// One filter with a few exclusive values, shown as a labeled group of buttons.
 class FilterOption<T> extends StatelessWidget {
   const FilterOption({
     super.key,
@@ -72,20 +73,11 @@ class FilterOption<T> extends StatelessWidget {
     spacing: 8,
     children: [
       Text(label, style: Theme.of(context).textTheme.labelLarge),
-      SegmentedButton<T>(
-        showSelectedIcon: false,
-        // The segments share the given width, so the labels need the room more than the padding does.
-        style: expand ? const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 4))) : null,
-        segments: [
-          for (final value in values)
-            ButtonSegment(
-              value: value,
-              // Shrinks a little in a small window instead of breaking into two lines.
-              label: FittedBox(fit: BoxFit.scaleDown, child: Text(labelOf(value))),
-            ),
-        ],
-        selected: {selected},
-        onSelectionChanged: (selection) => onChanged(selection.first),
+      ConnectedButtons<T>(
+        expand: expand,
+        choices: [for (final value in values) ConnectedChoice(value, label: labelOf(value))],
+        selected: selected,
+        onChanged: onChanged,
       ),
     ],
   );
@@ -248,8 +240,8 @@ class FilterPicker<T> extends StatelessWidget {
             ),
             AnimatedRotation(
               turns: controller.isOpen ? 0.5 : 0,
-              duration: Motion.medium,
-              curve: Motion.curve,
+              duration: Motion.spring.duration,
+              curve: Motion.spring,
               child: const Icon(Icons.arrow_drop_down),
             ),
           ],
@@ -307,14 +299,13 @@ class _PickerPanelState<T> extends State<_PickerPanel<T>> {
             if (picker.onMatchAllChanged case final onChanged?)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: SegmentedButton<bool>(
-                  showSelectedIcon: false,
-                  segments: [
-                    ButtonSegment(value: false, label: Text(l10n.matchAny)),
-                    ButtonSegment(value: true, label: Text(l10n.matchAll)),
+                child: ConnectedButtons<bool>(
+                  choices: [
+                    ConnectedChoice(false, label: l10n.matchAny),
+                    ConnectedChoice(true, label: l10n.matchAll),
                   ],
-                  selected: {picker.matchAll},
-                  onSelectionChanged: (value) => onChanged(value.first),
+                  selected: picker.matchAll,
+                  onChanged: onChanged,
                 ),
               ),
             const SizedBox(height: 4),

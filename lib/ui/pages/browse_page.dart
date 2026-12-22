@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/paged_list.dart';
 import '../../core/l10n.dart';
+import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
 import '../widgets/page_layout.dart';
@@ -106,9 +107,7 @@ class _BrowsePageState<T> extends State<BrowsePage<T>> {
         builder: (context, _) {
           _afterBuild(list);
           final searching = list.loading && list.items.isNotEmpty;
-          final countText = list.error != null || (list.loading && list.items.isEmpty)
-              ? ''
-              : widget.countText(list.total);
+          final countText = list.error != null || (list.loading && list.items.isEmpty) ? '' : widget.countText(list.total);
 
           return SmoothScrollbar(
             controller: _scroll,
@@ -123,7 +122,7 @@ class _BrowsePageState<T> extends State<BrowsePage<T>> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(widget.title, style: theme.textTheme.headlineMedium),
+                        Text(widget.title, style: theme.textTheme.headlineMediumEmphasized),
                         const SizedBox(height: 4),
                         Text(
                           widget.subtitle,
@@ -153,7 +152,7 @@ class _BrowsePageState<T> extends State<BrowsePage<T>> {
                             enabled: list.loading,
                             child: const Padding(
                               padding: EdgeInsets.only(left: 12),
-                              child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                              child: SizedBox.square(dimension: 24, child: LoadingIndicator()),
                             ),
                           ),
                         ),
@@ -220,7 +219,7 @@ class _Footer extends StatelessWidget {
       content = const Padding(
         key: ValueKey('loading'),
         padding: EdgeInsets.all(24),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: LoadingIndicator()),
       );
     } else if (!list.loading && list.items.isEmpty) {
       content = Padding(
@@ -369,8 +368,8 @@ class OrderButton extends StatelessWidget {
     onPressed: onPressed,
     icon: AnimatedRotation(
       turns: descending ? 0 : 0.5,
-      duration: Motion.medium,
-      curve: Motion.curve,
+      duration: Motion.spring.duration,
+      curve: Motion.spring,
       child: const Icon(Icons.arrow_downward),
     ),
   );
@@ -385,18 +384,15 @@ class FilterButton extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) {
-    const icon = Icon(Icons.tune);
-    final label = Text(l10n.filter);
-    return Badge(
-      isLabelVisible: count > 0,
-      label: Text('$count'),
-      child: FadeSwitcher(
-        duration: Motion.fast,
-        child: open
-            ? FilledButton.tonalIcon(key: const ValueKey('open'), onPressed: onPressed, icon: icon, label: label)
-            : OutlinedButton.icon(key: const ValueKey('closed'), onPressed: onPressed, icon: icon, label: label),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Badge(
+    isLabelVisible: count > 0,
+    label: Text('$count'),
+    child: FilledButton.tonalIcon(
+      isSelected: open,
+      style: toggleButtonStyle(Theme.of(context).colorScheme),
+      onPressed: onPressed,
+      icon: const Icon(Icons.tune),
+      label: Text(l10n.filter),
+    ),
+  );
 }

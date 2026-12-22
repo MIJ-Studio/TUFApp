@@ -10,6 +10,7 @@ import '../../../core/profile_stats.dart';
 import '../../../core/tuf_api_client.dart';
 import '../../app_shortcuts.dart';
 import '../../widgets/common.dart';
+import '../../widgets/connected_buttons.dart';
 import '../../widgets/hover_tip.dart';
 import '../../widgets/labels.dart';
 import '../../widgets/smooth_scroll.dart';
@@ -148,7 +149,7 @@ class _BadgesPageState extends State<BadgesPage> {
           hasScrollBody: false,
           child: Center(
             child: error == null
-                ? const CircularProgressIndicator()
+                ? const LoadingIndicator()
                 : Column(
                     mainAxisSize: MainAxisSize.min,
                     spacing: 12,
@@ -226,26 +227,24 @@ class _BadgesPageState extends State<BadgesPage> {
           runSpacing: 12,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            SegmentedButton<_Status>(
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(value: _Status.all, label: Text(l10n.badgeStatusAll)),
-                ButtonSegment(value: _Status.earned, label: Text(l10n.badgeStatusEarned)),
-                ButtonSegment(value: _Status.locked, label: Text(l10n.badgeStatusLocked)),
-                ButtonSegment(value: _Status.equipped, label: Text(l10n.badgeStatusEquipped)),
+            ConnectedButtons<_Status>(
+              choices: [
+                ConnectedChoice(_Status.all, label: l10n.badgeStatusAll),
+                ConnectedChoice(_Status.earned, label: l10n.badgeStatusEarned),
+                ConnectedChoice(_Status.locked, label: l10n.badgeStatusLocked),
+                ConnectedChoice(_Status.equipped, label: l10n.badgeStatusEquipped),
               ],
-              selected: {_status},
-              onSelectionChanged: (selection) => setState(() => _status = selection.first),
+              selected: _status,
+              onChanged: (value) => setState(() => _status = value),
             ),
-            SegmentedButton<_Tone>(
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(value: _Tone.all, label: Text(l10n.badgeToneAll)),
-                ButtonSegment(value: _Tone.purple, label: Text(l10n.badgeTonePurple)),
-                ButtonSegment(value: _Tone.plain, label: Text(l10n.badgeTonePlain)),
+            ConnectedButtons<_Tone>(
+              choices: [
+                ConnectedChoice(_Tone.all, label: l10n.badgeToneAll),
+                ConnectedChoice(_Tone.purple, label: l10n.badgeTonePurple),
+                ConnectedChoice(_Tone.plain, label: l10n.badgeTonePlain),
               ],
-              selected: {_tone},
-              onSelectionChanged: (selection) => setState(() => _tone = selection.first),
+              selected: _tone,
+              onChanged: (value) => setState(() => _tone = value),
             ),
             Text(
               l10n.badgesShowing(shown, collection.badges.length),

@@ -6,6 +6,7 @@ import '../../../core/models/profile.dart';
 import '../../../core/profile_stats.dart';
 import '../../../core/tuf_api_client.dart';
 import '../../widgets/common.dart';
+import '../../widgets/connected_buttons.dart';
 import '../../widgets/hover_tip.dart';
 import '../../widgets/level_card.dart';
 import '../../widgets/motion.dart';
@@ -143,8 +144,7 @@ class _TournamentsModuleState extends State<TournamentsModule> {
                   ? null
                   : IconButton(
                       tooltip: l10n.openPack,
-                      visualDensity: VisualDensity.compact,
-                      iconSize: 18,
+                      style: IconButton.styleFrom(sizeVariant: ButtonSizeVariant.xSmall),
                       onPressed: () => ProfileNavigation.openPack(context, pack),
                       icon: const Icon(Icons.inventory_2_outlined),
                     ),
@@ -469,23 +469,19 @@ class _RankHistoryModuleState extends State<RankHistoryModule> {
               spacing: 12,
               runSpacing: 8,
               children: [
-                SegmentedButton<bool>(
-                  showSelectedIcon: false,
-                  segments: [
-                    ButtonSegment(value: false, label: Text(l10n.rankedScoreLine)),
-                    ButtonSegment(value: true, label: Text(l10n.generalScore)),
+                ConnectedButtons<bool>(
+                  choices: [
+                    ConnectedChoice(false, label: l10n.rankedScoreLine),
+                    ConnectedChoice(true, label: l10n.generalScore),
                   ],
-                  selected: {_general},
-                  onSelectionChanged: (value) => setState(() => _general = value.first),
+                  selected: _general,
+                  onChanged: (value) => setState(() => _general = value),
                 ),
-                SegmentedButton<_RankRange>(
-                  showSelectedIcon: false,
-                  segments: [
-                    for (final range in _RankRange.values) ButtonSegment(value: range, label: Text(range.label)),
-                  ],
-                  selected: {_range},
-                  onSelectionChanged: (value) {
-                    setState(() => _range = value.first);
+                ConnectedButtons<_RankRange>(
+                  choices: [for (final range in _RankRange.values) ConnectedChoice(range, label: range.label)],
+                  selected: _range,
+                  onChanged: (value) {
+                    setState(() => _range = value);
                     _load();
                   },
                 ),
@@ -497,7 +493,7 @@ class _RankHistoryModuleState extends State<RankHistoryModule> {
                   ? const SizedBox(
                       key: ValueKey('loading'),
                       height: RankHistoryChart.height,
-                      child: Center(child: CircularProgressIndicator()),
+                      child: Center(child: LoadingIndicator()),
                     )
                   : status != null
                   ? SizedBox(

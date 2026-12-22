@@ -5,6 +5,7 @@ import '../../app/controllers.dart';
 import '../../core/l10n.dart';
 import '../../core/models/search_models.dart';
 import '../widgets/common.dart';
+import '../widgets/connected_buttons.dart';
 import '../widgets/filters.dart';
 import '../widgets/level_card.dart';
 import '../widgets/motion.dart';
@@ -243,11 +244,7 @@ class _StartupState extends StatelessWidget {
   Widget build(BuildContext context) => Center(
     child: FadeSwitcher(
       child: error == null
-          ? EmptyState(
-              key: const ValueKey('loading'),
-              icon: const CircularProgressIndicator(),
-              title: l10n.loadingDifficulties,
-            )
+          ? EmptyState.loading(key: const ValueKey('loading'), title: l10n.loadingDifficulties)
           : EmptyState(
               key: const ValueKey('error'),
               icon: const Icon(Icons.cloud_off),
@@ -268,7 +265,7 @@ class _Header extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l10n.levels, style: theme.textTheme.headlineMedium),
+        Text(l10n.levels, style: theme.textTheme.headlineMediumEmphasized),
         const SizedBox(height: 4),
         Text(
           l10n.findLevelsOnTUF,
@@ -431,19 +428,18 @@ class _ResultsHeader extends StatelessWidget {
             enabled: levels.isSearching,
             child: const Padding(
               padding: EdgeInsets.only(left: 12),
-              child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+              child: SizedBox.square(dimension: 24, child: LoadingIndicator()),
             ),
           ),
         ),
         const Spacer(),
-        SegmentedButton<bool>(
-          showSelectedIcon: false,
-          segments: [
-            ButtonSegment(value: false, icon: const Icon(Icons.view_agenda_outlined), tooltip: l10n.detailedView),
-            ButtonSegment(value: true, icon: const Icon(Icons.view_headline), tooltip: l10n.compactView),
+        ConnectedButtons<bool>(
+          choices: [
+            ConnectedChoice(false, icon: Icons.view_agenda_outlined, tooltip: l10n.detailedView),
+            ConnectedChoice(true, icon: Icons.view_headline, tooltip: l10n.compactView),
           ],
-          selected: {levels.compact},
-          onSelectionChanged: (selection) => levels.setCompact(selection.first),
+          selected: levels.compact,
+          onChanged: levels.setCompact,
         ),
       ],
     );
@@ -477,7 +473,7 @@ class _Footer extends StatelessWidget {
       content = const Padding(
         key: ValueKey('loading'),
         padding: EdgeInsets.all(16),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: LoadingIndicator()),
       );
     } else if (levels.hasSearched && !levels.isSearching && levels.levels.isEmpty) {
       content = Padding(

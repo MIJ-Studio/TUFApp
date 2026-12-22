@@ -228,7 +228,9 @@ class _PlayerCard extends StatelessWidget {
                     Row(
                       children: [
                         Flexible(
-                          child: SlideOverflow(child: slidingText(pass.playerName, style: theme.textTheme.titleLarge)),
+                          child: SlideOverflow(
+                            child: slidingText(pass.playerName, style: theme.textTheme.titleLargeEmphasized),
+                          ),
                         ),
                         const SizedBox(width: 8),
                         CountryFlag(country: pass.country, height: 16),
@@ -611,7 +613,7 @@ class _PassReplayState extends State<_PassReplay> {
                     ),
                     Center(
                       child: switch (url) {
-                        null when widget.loading => const CircularProgressIndicator(),
+                        null when widget.loading => const LoadingIndicator.contained(),
                         null => Text(
                           l10n.noReplay,
                           style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),

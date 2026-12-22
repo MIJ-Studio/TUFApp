@@ -277,8 +277,8 @@ class _DifficultySliderState extends State<DifficultySlider> {
             child: IgnorePointer(
               child: AnimatedScale(
                 scale: active ? 1.15 : 1,
-                duration: Durations.short3,
-                curve: Motion.standard,
+                duration: Motion.spring.duration,
+                curve: Motion.spring,
                 child: Stack(
                   clipBehavior: Clip.none,
                   alignment: Alignment.center,

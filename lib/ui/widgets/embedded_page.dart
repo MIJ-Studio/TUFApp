@@ -292,7 +292,7 @@ class _EmbeddedPageState extends State<EmbeddedPage> {
             child: FadeSwitcher(
               child: _loaded
                   ? const SizedBox.expand(key: ValueKey('loaded'))
-                  : const Center(key: ValueKey('loading'), child: CircularProgressIndicator()),
+                  : const Center(key: ValueKey('loading'), child: LoadingIndicator.contained()),
             ),
           ),
         ],

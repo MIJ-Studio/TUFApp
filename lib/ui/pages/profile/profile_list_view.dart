@@ -132,7 +132,7 @@ class ProfileListFooter extends StatelessWidget {
       content = const Padding(
         key: ValueKey('loading'),
         padding: EdgeInsets.all(24),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: LoadingIndicator()),
       );
     } else if (list.items.isEmpty) {
       content = Padding(

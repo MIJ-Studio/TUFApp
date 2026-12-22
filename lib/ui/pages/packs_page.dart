@@ -178,7 +178,7 @@ class _ListHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l10n.levelPacks, style: theme.textTheme.headlineMedium),
+        Text(l10n.levelPacks, style: theme.textTheme.headlineMediumEmphasized),
         const SizedBox(height: 4),
         Text(
           l10n.browseLevelPacksMade,
@@ -244,7 +244,7 @@ class _ListResultsHeader extends StatelessWidget {
             enabled: packs.isSearching,
             child: const Padding(
               padding: EdgeInsets.only(left: 12),
-              child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+              child: SizedBox.square(dimension: 24, child: LoadingIndicator()),
             ),
           ),
         ),
@@ -280,7 +280,7 @@ class _ListFooter extends StatelessWidget {
       content = const Padding(
         key: ValueKey('loading'),
         padding: EdgeInsets.all(24),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: LoadingIndicator()),
       );
     } else if (packs.hasSearched && !packs.isSearching && packs.packs.isEmpty) {
       content = Padding(
@@ -506,6 +506,10 @@ class _PackCardBar extends StatelessWidget {
         builder: (context, value, _) => LinearProgressIndicator(
           value: value,
           minHeight: _activeHeight,
+          // Flush with the edges of the card, so without the rounded ends and gaps.
+          borderRadius: BorderRadius.zero,
+          trackGap: 0,
+          stopIndicatorColor: Colors.transparent,
           color: color,
           backgroundColor: color.withValues(alpha: 0.2),
         ),
@@ -1044,7 +1048,9 @@ class _DetailHeader extends StatelessWidget {
                   Row(
                     children: [
                       Flexible(
-                        child: SlideOverflow(child: slidingText(pack.name, style: theme.textTheme.headlineSmall)),
+                        child: SlideOverflow(
+                          child: slidingText(pack.name, style: theme.textTheme.headlineSmallEmphasized),
+                        ),
                       ),
                       if (pack.isPinned) ...[
                         const SizedBox(width: 8),
@@ -1116,7 +1122,7 @@ class _ItemsHeader extends StatelessWidget {
 
     return Row(
       children: [
-        Text(l10n.items, style: theme.textTheme.titleLarge),
+        Text(l10n.items, style: theme.textTheme.titleLargeEmphasized),
         const Spacer(),
         if (hasFolders)
           TextButton.icon(
@@ -1164,8 +1170,8 @@ class _FolderHeader extends StatelessWidget {
         children: [
           AnimatedRotation(
             turns: open ? 0 : -0.25,
-            duration: Motion.medium,
-            curve: Motion.curve,
+            duration: Motion.spring.duration,
+            curve: Motion.spring,
             child: Icon(Icons.expand_more, color: muted),
           ),
           const SizedBox(width: 8),
@@ -1327,7 +1333,7 @@ class _PackDownloadButton extends StatelessWidget {
             ),
             IconButton(
               tooltip: l10n.stop,
-              visualDensity: VisualDensity.compact,
+              style: IconButton.styleFrom(sizeVariant: ButtonSizeVariant.xSmall),
               onPressed: download.cancelled ? null : packs.cancelDownload,
               icon: const Icon(Icons.close),
             ),
@@ -1361,7 +1367,7 @@ class _DetailFooter extends StatelessWidget {
       content = const Padding(
         key: ValueKey('loading'),
         padding: EdgeInsets.all(32),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: LoadingIndicator()),
       );
     } else if (packs.detail?.items.isEmpty ?? false) {
       content = Padding(
