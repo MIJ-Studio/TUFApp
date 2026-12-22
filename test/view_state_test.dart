@@ -73,6 +73,8 @@ void main() {
       ..setPguRange(1, 5)
       ..setIncludeQ(true)
       ..setQRange(2, 4)
+      ..toggleTag(7)
+      ..setTagsMatchAll(true)
       ..setKeyCount(KeyCountFilter.values.last);
     first.creators.toggleOrder();
     first.library.setSort(LibrarySort.size);
@@ -93,6 +95,8 @@ void main() {
     expect((second.clears.pguLower, second.clears.pguUpper), (1, 5));
     expect((second.clears.includeQ, second.clears.qLower, second.clears.qUpper), (true, 2, 4));
     expect(second.clears.keyCount, KeyCountFilter.values.last);
+    expect(second.clears.selectedTagIds, {7});
+    expect(second.clears.tagsMatchAll, isTrue);
     expect(second.creators.descending, isFalse);
     expect(second.library.sort, LibrarySort.size);
 

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/controllers.dart';
 import '../../core/l10n.dart';
 import '../../core/models/browse.dart';
+import '../../core/models/facet.dart';
 import '../../core/models/pass.dart';
 import '../../core/models/profile.dart';
 import '../../core/models/search_models.dart';
@@ -40,7 +41,7 @@ class ClearsPage extends StatelessWidget {
                   visible: clears.filterOpen,
                   child: Padding(
                     padding: const EdgeInsets.only(top: 16),
-                    child: _ClearFilters(clears: clears, catalog: catalog),
+                    child: _ClearFilters(clears: clears, catalog: catalog, tags: app.levels.tagCatalog),
                   ),
                 ),
           countText: (total) => l10n.passCount(total),
@@ -88,10 +89,13 @@ class _Toolbar extends StatelessWidget {
 }
 
 class _ClearFilters extends StatelessWidget {
-  const _ClearFilters({required this.clears, required this.catalog});
+  const _ClearFilters({required this.clears, required this.catalog, required this.tags});
 
   final ClearsController clears;
   final DifficultyCatalog catalog;
+
+  /// null when they couldn't be loaded.
+  final FacetCatalog? tags;
 
   @override
   Widget build(BuildContext context) => FilterCard(
@@ -99,50 +103,76 @@ class _ClearFilters extends StatelessWidget {
     onReset: clears.resetFilters,
     children: [
       DifficultyFilterHeader(choice: clears, catalog: catalog),
-      QDifficultySlider(choice: clears, catalog: catalog),
-      if (catalog.special.isNotEmpty) ...[
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(l10n.includeSpecialDifficulties, style: Theme.of(context).textTheme.labelLarge),
-            for (final difficulty in catalog.special)
-              FilterChip(
-                avatar: NetworkIcon(difficulty.icon, size: 18),
-                label: Text(difficulty.name),
-                selected: clears.selectedSpecials.contains(difficulty.name),
-                onSelected: (_) => clears.toggleSpecial(difficulty.name),
-              ),
-          ],
-        ),
-      ],
-      const Divider(height: 32),
-      Wrap(
-        spacing: 24,
-        runSpacing: 16,
+      const SizedBox(height: 8),
+      // Same arrangement as the levels filter: pickers in the left half, the Q slider in the right one.
+      Row(
         children: [
-          FilterOption(
-            label: l10n.keyCountFilter,
-            values: KeyCountFilter.values,
-            labelOf: (value) => value.label,
-            selected: clears.keyCount,
-            onChanged: clears.setKeyCount,
+          Expanded(
+            child: Row(
+              spacing: 8,
+              children: [
+                Expanded(
+                  child: FilterPicker.specials(choice: clears, catalog: catalog),
+                ),
+                Expanded(
+                  child: FilterPicker.facet(
+                    label: l10n.tags,
+                    description: l10n.findByTheTags,
+                    catalog: tags,
+                    selected: clears.selectedTagIds,
+                    matchAll: clears.tagsMatchAll,
+                    onToggle: clears.toggleTag,
+                    onClear: clears.clearTags,
+                    onMatchAllChanged: clears.setTagsMatchAll,
+                  ),
+                ),
+              ],
+            ),
           ),
-          FilterOption(
-            label: l10n.worldsFirst,
-            values: WorldsFirstFilter.values,
-            labelOf: (value) => value.label,
-            selected: clears.worldsFirst,
-            onChanged: clears.setWorldsFirst,
+          const SizedBox(width: 24),
+          Expanded(
+            child: QDifficultySlider(choice: clears, catalog: catalog),
           ),
-          FilterOption(
-            label: l10n.gameVersion,
-            values: GameVersionFilter.values,
-            labelOf: (value) => value.label,
-            selected: clears.version,
-            onChanged: clears.setVersion,
+        ],
+      ),
+      const Divider(height: 32),
+      // Widths by the number of values, with one more for the long labels in the middle.
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 16,
+        children: [
+          Expanded(
+            flex: KeyCountFilter.values.length,
+            child: FilterOption(
+              label: l10n.keyCountFilter,
+              expand: true,
+              values: KeyCountFilter.values,
+              labelOf: (value) => value.label,
+              selected: clears.keyCount,
+              onChanged: clears.setKeyCount,
+            ),
+          ),
+          Expanded(
+            flex: WorldsFirstFilter.values.length + 1,
+            child: FilterOption(
+              label: l10n.worldsFirst,
+              expand: true,
+              values: WorldsFirstFilter.values,
+              labelOf: (value) => value.label,
+              selected: clears.worldsFirst,
+              onChanged: clears.setWorldsFirst,
+            ),
+          ),
+          Expanded(
+            flex: GameVersionFilter.values.length,
+            child: FilterOption(
+              label: l10n.gameVersion,
+              expand: true,
+              values: GameVersionFilter.values,
+              labelOf: (value) => value.label,
+              selected: clears.version,
+              onChanged: clears.setVersion,
+            ),
           ),
         ],
       ),

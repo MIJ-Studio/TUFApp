@@ -216,7 +216,6 @@
   "findByTheGrades": "큐레이터가 매긴 등급으로 찾습니다.",
   "tags": "태그",
   "findByTheTags": "레벨에 붙은 태그로 찾습니다.",
-  "includeSpecialDifficulties": "특수 난이도도 보기",
   "allStatuses": "모든 상태",
   "filterAll": "전체",
   "resetFilters": "필터 초기화",

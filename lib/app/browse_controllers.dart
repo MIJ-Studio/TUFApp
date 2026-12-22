@@ -34,6 +34,10 @@ class ClearsController extends PagedList<PlayerPassEntry> implements RemembersVi
   bool includeQ = false;
   @override
   final Set<String> selectedSpecials = {};
+
+  /// Tags of the level. Matches any of them, or all with [tagsMatchAll].
+  final Set<int> selectedTagIds = {};
+  bool tagsMatchAll = false;
   KeyCountFilter keyCount = KeyCountFilter.all;
   WorldsFirstFilter worldsFirst = WorldsFirstFilter.none;
   GameVersionFilter version = GameVersionFilter.all;
@@ -66,6 +70,8 @@ class ClearsController extends PagedList<PlayerPassEntry> implements RemembersVi
       },
       if (includeQ) 'includeQ': true,
       if (selectedSpecials.isNotEmpty) 'special': [...selectedSpecials],
+      if (selectedTagIds.isNotEmpty) 'tags': [...selectedTagIds],
+      if (tagsMatchAll) 'tagsMatchAll': true,
       if (keyCount != KeyCountFilter.all) 'keyCount': keyCount.name,
       if (worldsFirst != WorldsFirstFilter.none) 'worldsFirst': worldsFirst.name,
       if (version != GameVersionFilter.all) 'version': version.name,
@@ -79,6 +85,8 @@ class ClearsController extends PagedList<PlayerPassEntry> implements RemembersVi
     filterOpen = saved.flag('filterOpen');
     includeQ = saved.flag('includeQ');
     selectedSpecials.addAll(saved.items('special'));
+    selectedTagIds.addAll(saved.items('tags'));
+    tagsMatchAll = saved.flag('tagsMatchAll');
     keyCount = saved.choice('keyCount', KeyCountFilter.values) ?? keyCount;
     worldsFirst = saved.choice('worldsFirst', WorldsFirstFilter.values) ?? worldsFirst;
     version = saved.choice('version', GameVersionFilter.values) ?? version;
@@ -112,6 +120,7 @@ class ClearsController extends PagedList<PlayerPassEntry> implements RemembersVi
       rangeChanged,
       includeQ,
       selectedSpecials.isNotEmpty,
+      selectedTagIds.isNotEmpty,
       keyCount != KeyCountFilter.all,
       worldsFirst != WorldsFirstFilter.none,
       version != GameVersionFilter.all,
@@ -151,6 +160,9 @@ class ClearsController extends PagedList<PlayerPassEntry> implements RemembersVi
         minDifficulty: filter?.pguFrom.name,
         maxDifficulty: filter?.pguTo.name,
         specialDifficulties: [...?filter?.includedQNames, ...selectedSpecials],
+        facetQuery: buildFacetQuery(
+          tags: FacetSelection(ids: selectedTagIds, matchAll: tagsMatchAll),
+        ),
         keyCount: keyCount,
         worldsFirst: worldsFirst,
         version: version,
@@ -214,6 +226,33 @@ class ClearsController extends PagedList<PlayerPassEntry> implements RemembersVi
     reload();
   }
 
+  @override
+  void toggleAllSpecials() {
+    if (selectedSpecials.isNotEmpty) {
+      selectedSpecials.clear();
+    } else {
+      selectedSpecials.addAll([for (final d in catalog()?.special ?? const <Difficulty>[]) d.name]);
+    }
+    reload();
+  }
+
+  void toggleTag(int id) {
+    if (!selectedTagIds.remove(id)) selectedTagIds.add(id);
+    reload();
+  }
+
+  void clearTags() {
+    if (selectedTagIds.isEmpty) return;
+    selectedTagIds.clear();
+    reload();
+  }
+
+  void setTagsMatchAll(bool value) {
+    if (tagsMatchAll == value) return;
+    tagsMatchAll = value;
+    selectedTagIds.length > 1 ? reload() : notifyListeners();
+  }
+
   void setKeyCount(KeyCountFilter value) {
     keyCount = value;
     reload();
@@ -237,6 +276,8 @@ class ClearsController extends PagedList<PlayerPassEntry> implements RemembersVi
     qUpper = null;
     includeQ = false;
     selectedSpecials.clear();
+    selectedTagIds.clear();
+    tagsMatchAll = false;
     keyCount = KeyCountFilter.all;
     worldsFirst = WorldsFirstFilter.none;
     version = GameVersionFilter.all;

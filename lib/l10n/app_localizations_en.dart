@@ -821,9 +821,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get findByTheTags => 'Find by the tags on a level.';
 
   @override
-  String get includeSpecialDifficulties => 'Include special difficulties';
-
-  @override
   String get allStatuses => 'All statuses';
 
   @override

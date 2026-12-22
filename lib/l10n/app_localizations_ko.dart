@@ -809,9 +809,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get findByTheTags => '레벨에 붙은 태그로 찾습니다.';
 
   @override
-  String get includeSpecialDifficulties => '특수 난이도도 보기';
-
-  @override
   String get allStatuses => '모든 상태';
 
   @override

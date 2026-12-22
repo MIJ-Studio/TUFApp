@@ -232,11 +232,66 @@ void main() {
       await tester.tap(find.text('Q 난이도 포함'));
       await settle(tester);
       // A single name must still be sent as an array: the server fails otherwise.
+      await tester.tap(find.text('특수 난이도'));
+      await settle(tester);
       await tester.tap(find.widgetWithText(FilterChip, 'Censored'));
       await settle(tester);
       expect(asked(), ['Censored']);
       expect(tester.widget<FilterChip>(find.widgetWithText(FilterChip, 'Censored')).selected, isTrue);
       await tester.tap(find.widgetWithText(FilterChip, 'Censored'));
+      await settle(tester);
+      expect(asked(), isNull);
+
+      await tester.tap(find.text('전체 선택'));
+      await settle(tester);
+      expect(asked(), [for (final d in app.levels.catalog!.special) d.name]);
+      app.clears.toggleAllSpecials();
+      await settle(tester);
+      expect(asked(), isNull);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('레벨 태그로 좁히고, 두 버튼은 왼쪽 절반을 똑같이 나눈다', (tester) async {
+      final app = await pump(tester, const ClearsPage(), size: const Size(1280, 900));
+      app.levels.tagCatalog = FacetCatalog([
+        for (final (id, name) in [(3, '7K'), (5, '물결')]) FacetItem.fromJson({'id': id, 'name': name, 'group': 'g'}),
+      ]);
+      app.clears.ensureLoaded();
+      app.clears.toggleFilterOpen();
+      await settle(tester);
+      Map<String, dynamic>? asked() {
+        final value = last('/v2/database/passes').queryParameters['facetQuery'];
+        return value == null ? null : (jsonDecode(value) as Map<String, dynamic>)['tags'] as Map<String, dynamic>;
+      }
+
+      expect(asked(), isNull);
+      final pickers = [
+        for (final name in ['특수 난이도', '태그']) tester.getRect(find.widgetWithText(OutlinedButton, name)),
+      ];
+      expect(pickers[0].width, pickers[1].width);
+      final divider = tester.getRect(find.byType(Divider).first);
+      expect(pickers[1].right, closeTo(divider.center.dx, 13));
+
+      await tester.tap(find.text('태그'));
+      await settle(tester);
+      await tester.tap(find.widgetWithText(FilterChip, '7K'));
+      await settle(tester);
+      expect(asked(), {
+        'mode': 'simple',
+        'op': 'or',
+        'ids': [3],
+      });
+      app.clears
+        ..toggleTag(5)
+        ..setTagsMatchAll(true);
+      await settle(tester);
+      expect(asked(), {
+        'mode': 'simple',
+        'op': 'and',
+        'ids': [3, 5],
+      });
+      expect(app.clears.activeFilterCount, 1);
+      app.clears.resetFilters();
       await settle(tester);
       expect(asked(), isNull);
       expect(tester.takeException(), isNull);
@@ -262,6 +317,16 @@ void main() {
       await settle(tester);
       expect(tester.takeException(), isNull);
       expect(find.text('게임 버전'), findsOneWidget);
+      // Every row of buttons keeps one line, so all are equally high.
+      final heights = {
+        for (final label in ['12키', '둘 중 하나', '최신'])
+          tester
+              .getSize(
+                find.ancestor(of: find.text(label), matching: find.byWidgetPredicate((w) => w is SegmentedButton)),
+              )
+              .height,
+      };
+      expect(heights, hasLength(1));
     });
   });
 

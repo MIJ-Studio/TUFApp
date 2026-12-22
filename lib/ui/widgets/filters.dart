@@ -74,7 +74,16 @@ class FilterOption<T> extends StatelessWidget {
       Text(label, style: Theme.of(context).textTheme.labelLarge),
       SegmentedButton<T>(
         showSelectedIcon: false,
-        segments: [for (final value in values) ButtonSegment(value: value, label: Text(labelOf(value)))],
+        // The segments share the given width, so the labels need the room more than the padding does.
+        style: expand ? const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 4))) : null,
+        segments: [
+          for (final value in values)
+            ButtonSegment(
+              value: value,
+              // Shrinks a little in a small window instead of breaking into two lines.
+              label: FittedBox(fit: BoxFit.scaleDown, child: Text(labelOf(value))),
+            ),
+        ],
         selected: {selected},
         onSelectionChanged: (selection) => onChanged(selection.first),
       ),
@@ -181,6 +190,21 @@ class FilterPicker<T> extends StatelessWidget {
     matchAll: matchAll,
     onMatchAllChanged: onMatchAllChanged,
   );
+
+  /// Picker for the special difficulties of a list.
+  static FilterPicker<String> specials({required DifficultyChoice choice, required DifficultyCatalog catalog}) =>
+      FilterPicker<String>(
+        label: l10n.specialDifficulties,
+        description: l10n.selectedDifficultiesAreShown,
+        groups: [
+          for (final group in catalog.specialGroups)
+            (title: group.title, items: [for (final d in group.items) (value: d.name, name: d.name, icon: d.icon)]),
+        ],
+        selected: choice.selectedSpecials,
+        onToggle: choice.toggleSpecial,
+        onClear: choice.toggleAllSpecials,
+        onSelectAll: choice.toggleAllSpecials,
+      );
 
   final String label;
   final String description;

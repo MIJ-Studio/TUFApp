@@ -93,6 +93,7 @@ class ClearSearchQuery {
     this.minDifficulty,
     this.maxDifficulty,
     this.specialDifficulties = const [],
+    this.facetQuery,
     this.keyCount = KeyCountFilter.all,
     this.worldsFirst = WorldsFirstFilter.none,
     this.version = GameVersionFilter.all,
@@ -109,6 +110,9 @@ class ClearSearchQuery {
   final String? minDifficulty;
   final String? maxDifficulty;
   final List<String> specialDifficulties;
+
+  /// Filter by the level's tags, built with [buildFacetQuery]. The server ignores curation types here.
+  final String? facetQuery;
   final KeyCountFilter keyCount;
   final WorldsFirstFilter worldsFirst;
   final GameVersionFilter version;
@@ -132,6 +136,7 @@ class ClearSearchQuery {
     'maxDiff': ?maxDifficulty,
     // The server only accepts an array. Without the brackets a single name isn't one, and it answers with an error.
     if (specialDifficulties.isNotEmpty) 'specialDifficulties[]': specialDifficulties,
+    'facetQuery': ?facetQuery,
     if (sort == ClearSort.random && seed != null) 'seed': '$seed',
   };
 }

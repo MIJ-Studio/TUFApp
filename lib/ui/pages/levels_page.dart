@@ -340,21 +340,7 @@ class _LevelFilters extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              FilterPicker<String>(
-                label: l10n.specialDifficulties,
-                description: l10n.selectedDifficultiesAreShown,
-                groups: [
-                  for (final group in catalog.specialGroups)
-                    (
-                      title: group.title,
-                      items: [for (final d in group.items) (value: d.name, name: d.name, icon: d.icon)],
-                    ),
-                ],
-                selected: levels.selectedSpecials,
-                onToggle: levels.toggleSpecial,
-                onClear: levels.toggleAllSpecials,
-                onSelectAll: levels.toggleAllSpecials,
-              ),
+              FilterPicker.specials(choice: levels, catalog: catalog),
               FilterPicker.facet(
                 label: l10n.curationTypes,
                 description: l10n.findByTheGrades,
