@@ -107,7 +107,7 @@ class _BrowsePageState<T> extends State<BrowsePage<T>> {
         builder: (context, _) {
           _afterBuild(list);
           final searching = list.loading && list.items.isNotEmpty;
-          final countText = list.error != null || (list.loading && list.items.isEmpty) ? '' : widget.countText(list.total);
+          final countText = list.error != null || list.awaitsFirstItems ? '' : widget.countText(list.total);
 
           return SmoothScrollbar(
             controller: _scroll,
@@ -215,7 +215,7 @@ class _Footer extends StatelessWidget {
       );
     } else if (list.loadMoreError case final message?) {
       content = LoadMoreError(key: const ValueKey('more-error'), message: message, onRetry: list.retryLoadMore);
-    } else if (list.loadingMore || (list.loading && list.items.isEmpty)) {
+    } else if (list.loadingMore || list.awaitsFirstItems) {
       content = const Padding(
         key: ValueKey('loading'),
         padding: EdgeInsets.all(24),

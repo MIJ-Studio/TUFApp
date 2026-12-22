@@ -29,6 +29,9 @@ abstract class PagedList<T> extends ChangeNotifier {
 
   /// Whether the list was loaded or is loading for the first time.
   bool get isStarted => _started;
+
+  /// Nothing to show yet, not even that nothing was found.
+  bool get awaitsFirstItems => items.isEmpty && (loading || !_started);
   bool _disposed = false;
   Timer? _debounce;
 

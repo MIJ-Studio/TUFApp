@@ -16,6 +16,7 @@ import 'package:tufapp/core/tuf_api_client.dart';
 import 'package:tufapp/ui/pages/clears_page.dart';
 import 'package:tufapp/ui/pages/creators_page.dart';
 import 'package:tufapp/ui/pages/leaderboard_page.dart';
+import 'package:tufapp/ui/widgets/common.dart';
 import 'package:tufapp/ui/widgets/connected_buttons.dart';
 import 'package:tufapp/ui/widgets/difficulty_slider.dart';
 
@@ -309,6 +310,14 @@ void main() {
       expect(to('/v2/database/passes/byId/66795'), hasLength(1));
       expect(find.text('클리어 1개'), findsOneWidget);
       expect(find.text('sirack'), findsOneWidget);
+    });
+
+    testWidgets('불러오기 전에는 결과가 없다고 하지 않는다', (tester) async {
+      final app = await pump(tester, const ClearsPage());
+      expect(app.clears.isStarted, isFalse);
+      expect(find.byType(EmptyState), findsNothing);
+      expect(find.textContaining('0개'), findsNothing);
+      expect(find.byType(LoadingIndicator), findsWidgets);
     });
 
     testWidgets('필터를 열어도 좁은 창에서 넘치지 않는다', (tester) async {
