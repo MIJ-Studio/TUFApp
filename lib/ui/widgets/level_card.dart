@@ -36,8 +36,8 @@ class LevelCard extends StatelessWidget {
   /// Tapping opens the level details. Off for the card inside the details page.
   final bool openable;
 
-  /// For narrow places inside other content (a profile's bio): the same card without the clears and likes,
-  /// links and download columns.
+  /// For narrow places inside other content (a profile's bio): the same card without the time, tiles and BPM and
+  /// the clears and likes, links and download columns.
   final bool embedded;
 
   /// In a pack's contents, where the website also shows the C0/V0 curation icons hidden elsewhere.
@@ -77,7 +77,7 @@ class LevelCard extends StatelessWidget {
           _DifficultyIcon(level: level, compact: compact, allCurations: inPack),
           // Time, tiles and BPM only sit on the tag line, so the title and artist lines extend over that space.
           Expanded(
-            child: _SongInfo(level: level, compact: compact),
+            child: _SongInfo(level: level, compact: compact, showMeta: !embedded),
           ),
           SizedBox(
             width: embedded ? _creatorWidth : _creatorWidth + _columnGap + _statsWidth,
@@ -367,7 +367,7 @@ class _BaseScoreBadge extends StatelessWidget {
 }
 
 class _SongInfo extends StatelessWidget {
-  const _SongInfo({required this.level, required this.compact});
+  const _SongInfo({required this.level, required this.compact, required this.showMeta});
 
   /// Fixed line heights keep titles and tags in the same place on every card.
   static const titleLine = 26.0;
@@ -382,6 +382,9 @@ class _SongInfo extends StatelessWidget {
 
   final Level level;
   final bool compact;
+
+  /// Whether the time, tiles and BPM are shown.
+  final bool showMeta;
 
   @override
   Widget build(BuildContext context) {
@@ -423,8 +426,7 @@ class _SongInfo extends StatelessWidget {
                   child: _Tags(tags: level.tags),
                 ),
               ],
-              const SizedBox(width: 16),
-              _Meta(level: level),
+              if (showMeta) ...[const SizedBox(width: 16), _Meta(level: level)],
             ],
           ),
         ],
@@ -445,13 +447,15 @@ class _SongInfo extends StatelessWidget {
         const SizedBox(height: tagGap),
         SizedBox(
           height: tagLine,
-          // In narrow cards (inside a bio) the values shrink to the line instead of overflowing it.
+          // In narrow cards the values shrink to the line instead of overflowing it.
           child: LayoutBuilder(
             builder: (context, constraints) => Row(
               children: [
                 Expanded(child: level.tags.isEmpty ? const SizedBox.shrink() : _Tags(tags: level.tags)),
-                const SizedBox(width: 16),
-                _Meta(level: level, maxWidth: min(_Meta.defaultMaxWidth, constraints.maxWidth - 16)),
+                if (showMeta) ...[
+                  const SizedBox(width: 16),
+                  _Meta(level: level, maxWidth: min(_Meta.defaultMaxWidth, constraints.maxWidth - 16)),
+                ],
               ],
             ),
           ),
