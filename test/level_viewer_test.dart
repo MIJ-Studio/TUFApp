@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tufapp/app/controllers.dart';
 import 'package:tufapp/core/models/level.dart';
 import 'package:tufapp/ui/pages/level_viewer_page.dart';
+import 'package:tufapp/ui/widgets/level_banner.dart';
 import 'package:tufapp/ui/widgets/level_card.dart';
 
 /// Tapping a level card opens the details, which must render even when passes fail to load.
@@ -57,8 +58,7 @@ void main() {
     expect(find.text('총 클리어 수'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    // The card inside the details page doesn't open again.
-    expect(tester.widget<LevelCard>(find.byType(LevelCard).last).openable, isFalse);
+    expect(find.byType(LevelBanner), findsOneWidget);
   });
 
   testWidgets('기록을 불러오지 못하면 다시 시도할 수 있다', (tester) async {

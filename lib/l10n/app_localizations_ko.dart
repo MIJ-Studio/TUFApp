@@ -2181,6 +2181,27 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get levelTags => '레벨 태그';
+
+  @override
+  String get weeklyAppearances => '주간 노출';
+
+  @override
+  String get weeklyPrimary => '1순위';
+
+  @override
+  String get weeklySecondary => '2순위';
+
+  @override
+  String get packAppearances => '팩 수록';
+
+  @override
+  String get tournamentAppearances => '토너먼트 수록';
+
+  @override
+  String get changeHistory => '변경 기록';
+
+  @override
   String get rerateHistory => '난이도 변경 기록';
 
   @override

@@ -1,5 +1,7 @@
 import '../json.dart';
 import 'level.dart';
+import 'pack.dart';
+import 'profile.dart';
 
 /// Everything the level details page shows besides passes. GET /v2/database/levels/{id}
 class LevelDetail {
@@ -9,6 +11,7 @@ class LevelDetail {
     this.creatorDescription,
     this.rerates = const [],
     this.curationChanges = const [],
+    this.weeks = const [],
   });
 
   /// [json] is the whole response: the level next to its histories.
@@ -24,6 +27,11 @@ class LevelDetail {
       creatorDescription: asStringOrNull(level['description'])?.trim(),
       rerates: asObjectList(json['rerateHistory']).map(LevelRerate.fromJson).toList().reversed.toList(),
       curationChanges: asObjectList(json['curationHistory']).map(CurationChange.fromJson).toList().reversed.toList(),
+      weeks: [
+        for (final row in asObjectList(level['curationSchedules']))
+          if (DateTime.tryParse(asStringOrNull(row['weekStart']) ?? '') case final start?)
+            (start: start, primary: row['listType'] == 'primary'),
+      ]..sort((a, b) => b.start.compareTo(a.start)),
     );
   }
 
@@ -36,7 +44,18 @@ class LevelDetail {
   final String? creatorDescription;
   final List<LevelRerate> rerates;
   final List<CurationChange> curationChanges;
+
+  /// Weeks the level was on the website's weekly list, newest first.
+  final List<WeeklyAppearance> weeks;
+
+  bool get hasHistory => rerates.isNotEmpty || curationChanges.isNotEmpty;
 }
+
+/// A week starting at [start] that featured a level; [primary] is the main list of the two.
+typedef WeeklyAppearance = ({DateTime start, bool primary});
+
+/// Public packs and tournaments a level is part of.
+typedef LevelAppearances = ({List<LevelPack> packs, List<TournamentPlacement> tournaments});
 
 /// One change of a level's difficulty or base score.
 class LevelRerate {

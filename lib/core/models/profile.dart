@@ -627,7 +627,7 @@ class TournamentPlacement {
     final series = _map(tournament?['series']);
     final level = _map(json['level']);
     return TournamentPlacement(
-      id: asInt(json['creditId'] ?? json['id']),
+      id: asInt(json['creditId'] ?? json['placementId'] ?? json['id']),
       tierLabel: asStringOrNull(tier['label']) ?? asStringOrNull(tier['code']) ?? '',
       tierRankWeight: asIntOrNull(tier['rankWeight']),
       tournamentId: asIntOrNull(tournament?['id']),
@@ -643,7 +643,7 @@ class TournamentPlacement {
       seriesId: asIntOrNull(series?['id']),
       seriesName: asStringOrNull(series?['name']),
       seriesSortWeight: asIntOrNull(series?['sortWeight']) ?? unseriesedSortWeight,
-      packRef: asStringOrNull(json['packRef']),
+      packRef: asStringOrNull(json['packRef']) ?? asStringOrNull(tournament?['packRef']),
       teamName: asStringOrNull(json['teamName']),
       levelId: asIntOrNull(json['levelId']) ?? asIntOrNull(level?['id']),
       levelName: asStringOrNull(level?['song']) ?? asStringOrNull(level?['name']),

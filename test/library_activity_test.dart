@@ -17,7 +17,9 @@ import 'package:tufapp/core/level_manager.dart';
 import 'package:tufapp/core/models/level.dart';
 import 'package:tufapp/core/tuf_api_client.dart';
 import 'package:tufapp/main.dart';
+import 'package:tufapp/ui/pages/level_viewer_page.dart';
 import 'package:tufapp/ui/widgets/activity_button.dart';
+import 'package:tufapp/ui/widgets/common.dart';
 
 /// Downloads run when the test says so.
 class _FakeManager extends LevelManager {
@@ -86,6 +88,40 @@ void main() {
           ).toJson(),
       ]),
     );
+  }
+
+  for (final width in [1300.0, 700.0]) {
+    testWidgets('레벨 페이지에서 받는 동안 배너에 진행 상황이 보인다 (폭 $width)', (tester) async {
+      await tester.binding.setSurfaceSize(Size(width, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final app = AppController(api: TufApiClient(client: MockClient((_) async => http.Response('{}', 404))));
+      addTearDown(app.dispose);
+      final library = (await tester.runAsync(() => LevelLibrary.open(root.path)))!;
+      final manager = app.installs.manager = _FakeManager(app.api, library);
+      const level = Level(
+        id: 7,
+        song: 'Song',
+        artist: 'Artist',
+        dlLink: 'https://api.tuforums.com/cdn/01345520-f812-4f61-8da2-4edbf1a5f58a',
+      );
+      await tester.pumpWidget(
+        AppScope(
+          controller: app,
+          child: const MaterialApp(home: LevelViewerPage(level: level)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('받기'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(manager.started, [7]);
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.byType(JobProgressIndicator)).width, greaterThan(100));
+
+      manager.finish(7);
+      await tester.pumpAndSettle();
+      expect(find.byType(JobProgressIndicator), findsNothing);
+    });
   }
 
   group('다운로드 대기열', () {

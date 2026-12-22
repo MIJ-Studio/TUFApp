@@ -1729,6 +1729,13 @@
       }
     }
   },
+  "levelTags": "Level tags",
+  "weeklyAppearances": "Weekly appearances",
+  "weeklyPrimary": "Primary",
+  "weeklySecondary": "Secondary",
+  "packAppearances": "Pack appearances",
+  "tournamentAppearances": "Tournament appearances",
+  "changeHistory": "Change history",
   "rerateHistory": "Rerate history",
   "curationHistory": "Curation history",
   "curationDescription": "About this curation",

@@ -3776,6 +3776,48 @@ abstract class AppLocalizations {
   /// **'{earned}/{total} earned'**
   String badgesEarned(int earned, int total);
 
+  /// No description provided for @levelTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Level tags'**
+  String get levelTags;
+
+  /// No description provided for @weeklyAppearances.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly appearances'**
+  String get weeklyAppearances;
+
+  /// No description provided for @weeklyPrimary.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary'**
+  String get weeklyPrimary;
+
+  /// No description provided for @weeklySecondary.
+  ///
+  /// In en, this message translates to:
+  /// **'Secondary'**
+  String get weeklySecondary;
+
+  /// No description provided for @packAppearances.
+  ///
+  /// In en, this message translates to:
+  /// **'Pack appearances'**
+  String get packAppearances;
+
+  /// No description provided for @tournamentAppearances.
+  ///
+  /// In en, this message translates to:
+  /// **'Tournament appearances'**
+  String get tournamentAppearances;
+
+  /// No description provided for @changeHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Change history'**
+  String get changeHistory;
+
   /// No description provided for @rerateHistory.
   ///
   /// In en, this message translates to:

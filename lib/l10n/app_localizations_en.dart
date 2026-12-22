@@ -2226,6 +2226,27 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get levelTags => 'Level tags';
+
+  @override
+  String get weeklyAppearances => 'Weekly appearances';
+
+  @override
+  String get weeklyPrimary => 'Primary';
+
+  @override
+  String get weeklySecondary => 'Secondary';
+
+  @override
+  String get packAppearances => 'Pack appearances';
+
+  @override
+  String get tournamentAppearances => 'Tournament appearances';
+
+  @override
+  String get changeHistory => 'Change history';
+
+  @override
   String get rerateHistory => 'Rerate history';
 
   @override

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/controllers.dart';
 import '../../core/image_cache_store.dart';
 import '../../core/l10n.dart';
+import '../theme.dart';
 import 'hover_tip.dart';
 import 'motion.dart';
 
@@ -273,4 +274,28 @@ String formatDate(DateTime? date) {
   if (date == null) return '';
   final local = date.toLocal();
   return formatLongDate(local);
+}
+
+/// Pack icon, or a box placeholder.
+class PackIcon extends StatelessWidget {
+  const PackIcon({super.key, required this.url, required this.size});
+
+  final String? url;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return ClipRRect(
+      borderRadius: size >= 96 ? Corners.large : Corners.small,
+      child: Container(
+        width: size,
+        height: size,
+        color: colors.surfaceContainerHighest,
+        child: url == null
+            ? Icon(Icons.inventory_2_outlined, size: size * 0.5, color: colors.onSurfaceVariant)
+            : NetworkIcon(url, size: size),
+      ),
+    );
+  }
 }

@@ -66,6 +66,21 @@ class TufApiClient {
     return LevelDetail.fromJson(json);
   }
 
+  /// Packs and tournaments with this level. Either is empty if it can't be loaded; the level page works without them.
+  Future<LevelAppearances> getLevelAppearances(int id) async {
+    Future<List<TournamentPlacement>> tournaments() async {
+      final json = await _getJson('v2/database/levels/$id/tournament-appearances');
+      final rows = json is Map<String, dynamic> ? asObjectList(json['appearances']) : const <Map<String, dynamic>>[];
+      return rows.map(TournamentPlacement.fromJson).toList();
+    }
+
+    Future<List<T>> orEmpty<T>(Future<List<T>> list) => list.catchError((Object _) => <T>[]);
+    // viewMode 1 is public.
+    final packs = searchPacks(query: 'levelId:$id,viewMode:1', limit: 100).then((result) => result.packs);
+    final (foundPacks, foundTournaments) = await (orEmpty(packs), orEmpty(tournaments())).wait;
+    return (packs: foundPacks, tournaments: foundTournaments);
+  }
+
   Future<List<Difficulty>> getDifficulties() async {
     final json = await _getJson('v2/database/difficulties');
     if (json is! List) throw TufApiException(l10n.unexpectedDifficultyListResponse);

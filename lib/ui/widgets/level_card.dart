@@ -21,20 +21,10 @@ import 'video_backdrop.dart';
 
 /// One card in the levels list.
 class LevelCard extends StatelessWidget {
-  const LevelCard({
-    super.key,
-    required this.level,
-    required this.compact,
-    this.openable = true,
-    this.embedded = false,
-    this.inPack = false,
-  });
+  const LevelCard({super.key, required this.level, required this.compact, this.embedded = false, this.inPack = false});
 
   final Level level;
   final bool compact;
-
-  /// Tapping opens the level details. Off for the card inside the details page.
-  final bool openable;
 
   /// For narrow places inside other content (a profile's bio): the same card without the time, tiles and BPM and
   /// the clears and likes, links and download columns.
@@ -62,7 +52,7 @@ class LevelCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => HoverCard(
-    onTap: openable ? () => LevelViewerPage.open(context, level) : null,
+    onTap: () => LevelViewerPage.open(context, level),
     padding: EdgeInsets.symmetric(horizontal: 12, vertical: compact ? _compactPadding : _padding),
     background: switch (level.videoLink) {
       final link? => (context, hovered) => VideoBackdrop(videoLink: link, hovered: hovered),
@@ -113,20 +103,20 @@ class LevelCard extends StatelessWidget {
               // The button always stays vertically centered and the count is attached below it,
               // so the button doesn't move whether or not there is a count.
               child: compact || !(level.downloadCount > 0 || LevelDownloader.isTufCdnLink(level.dlLink))
-                  ? Center(child: _InstallButton(level: level))
+                  ? Center(child: LevelInstallButton(level: level))
                   : SizedBox(
                       height: contentHeight,
                       child: Stack(
                         alignment: Alignment.center,
                         clipBehavior: Clip.none,
                         children: [
-                          _InstallButton(level: level),
+                          LevelInstallButton(level: level),
                           Positioned(
                             left: 0,
                             right: 0,
                             // 4 below the button (40). It may reach slightly into the card's bottom padding.
                             top: contentHeight / 2 + 20 + 4,
-                            child: Center(child: _DownloadInfo(level: level)),
+                            child: Center(child: LevelDownloadInfo(level: level)),
                           ),
                         ],
                       ),
@@ -147,6 +137,20 @@ List<double> curationArcAngles(int count) {
   if (count <= 0) return const [];
   final offset = 90.0 / count;
   return [for (var i = 0; i < count; i++) arcCenter + i * offset - (count - 1) * offset / 2];
+}
+
+/// A level's difficulty icon with its name on hover.
+class DifficultyIcon extends StatelessWidget {
+  const DifficultyIcon({super.key, required this.level, required this.size});
+
+  final Level level;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => HoverTip(
+    message: level.difficulty?.name ?? '#${level.diffId}',
+    child: _Shadowed(child: NetworkIcon(level.difficulty?.icon, size: size)),
+  );
 }
 
 /// Difficulty icon. Levels with a base score different from the difficulty's default show it above the icon.
@@ -255,10 +259,7 @@ class _CuratedDifficultyIcon extends StatelessWidget {
               .toList();
 
     // The difficulty icon keeps its size with or without curations.
-    final difficulty = HoverTip(
-      message: level.difficulty?.name ?? '#${level.diffId}',
-      child: _Shadowed(child: NetworkIcon(level.difficulty?.icon, size: size)),
-    );
+    final difficulty = DifficultyIcon(level: level, size: size);
     final baseScore = this.baseScore;
     if (curations.isEmpty && baseScore == null) {
       return SizedBox.square(
@@ -426,7 +427,7 @@ class _SongInfo extends StatelessWidget {
                   child: _Tags(tags: level.tags),
                 ),
               ],
-              if (showMeta) ...[const SizedBox(width: 16), _Meta(level: level)],
+              if (showMeta) ...[const SizedBox(width: 16), LevelMeta(level: level)],
             ],
           ),
         ],
@@ -454,7 +455,7 @@ class _SongInfo extends StatelessWidget {
                 Expanded(child: level.tags.isEmpty ? const SizedBox.shrink() : _Tags(tags: level.tags)),
                 if (showMeta) ...[
                   const SizedBox(width: 16),
-                  _Meta(level: level, maxWidth: min(_Meta.defaultMaxWidth, constraints.maxWidth - 16)),
+                  LevelMeta(level: level, maxWidth: min(LevelMeta.defaultMaxWidth, constraints.maxWidth - 16)),
                 ],
               ],
             ),
@@ -467,8 +468,8 @@ class _SongInfo extends StatelessWidget {
 
 /// Time, tile count and BPM, right-aligned on the tag line with equal gaps.
 /// Widths follow the values, so long ones like "486.06 BPM" aren't cut off.
-class _Meta extends StatelessWidget {
-  const _Meta({required this.level, this.maxWidth = defaultMaxWidth});
+class LevelMeta extends StatelessWidget {
+  const LevelMeta({super.key, required this.level, this.maxWidth = defaultMaxWidth});
 
   /// Same gap as between flag chips.
   static const _gap = 6.0;
@@ -532,7 +533,7 @@ class _Tags extends StatelessWidget {
             // Each tag reserves room for its ring (1 on each side), so a gap of 2 keeps the visible spacing at 4.
             Padding(
               padding: const EdgeInsets.only(right: 2),
-              child: _TagBadge(tag: tag),
+              child: LevelTagBadge(tag: tag),
             ),
         ],
       ),
@@ -540,12 +541,14 @@ class _Tags extends StatelessWidget {
   );
 }
 
-class _TagBadge extends StatelessWidget {
-  const _TagBadge({required this.tag});
-
-  static const size = 18.0;
+class LevelTagBadge extends StatelessWidget {
+  const LevelTagBadge({super.key, required this.tag, this.size = 18, this.tip = true});
 
   final LevelTag tag;
+  final double size;
+
+  /// Whether hovering shows the name. Off where the name is written next to the badge.
+  final bool tip;
 
   @override
   Widget build(BuildContext context) {
@@ -557,7 +560,7 @@ class _TagBadge extends StatelessWidget {
             backgroundColor: color.withValues(alpha: 0.3),
             child: Text(
               tag.name.isEmpty ? '?' : tag.name.substring(0, 1).toUpperCase(),
-              style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: color),
+              style: TextStyle(fontSize: size / 2, fontWeight: FontWeight.bold, color: color),
             ),
           );
     final score = tag.isCommunity ? (tag.score ?? 0).clamp(0.0, 1.0) : null;
@@ -567,13 +570,12 @@ class _TagBadge extends StatelessWidget {
       if (tag.description case final text? when text.trim().isNotEmpty) text.trim(),
       if (score != null) '${(score * 100).round()}%',
     ].join(' — ');
+    final ringed = score == null
+        ? Padding(padding: const EdgeInsets.all(TagConfidenceOutline.stroke), child: badge)
+        : TagConfidenceOutline(score: score, size: size, iconUrl: tag.icon, child: badge);
+    if (!tip) return ringed;
     // Every tag reserves the ring space, so rings aren't clipped by the row and tag spacing looks even.
-    return HoverTip(
-      message: message,
-      child: score == null
-          ? Padding(padding: const EdgeInsets.all(TagConfidenceOutline.stroke), child: badge)
-          : TagConfidenceOutline(score: score, size: size, iconUrl: tag.icon, child: badge),
-    );
+    return HoverTip(message: message, child: ringed);
   }
 }
 
@@ -863,8 +865,8 @@ class _Links extends StatelessWidget {
 
 /// Small line under the download button: download count on the website and zip size.
 /// The size isn't in list responses, so it is asked separately when the card shows; only the count shows meanwhile.
-class _DownloadInfo extends StatelessWidget {
-  const _DownloadInfo({required this.level});
+class LevelDownloadInfo extends StatelessWidget {
+  const LevelDownloadInfo({super.key, required this.level});
 
   final Level level;
 
@@ -910,8 +912,8 @@ class _DownloadInfo extends StatelessWidget {
   }
 }
 
-class _InstallButton extends StatelessWidget {
-  const _InstallButton({required this.level});
+class LevelInstallButton extends StatelessWidget {
+  const LevelInstallButton({super.key, required this.level});
 
   final Level level;
 

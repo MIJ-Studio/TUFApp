@@ -346,7 +346,7 @@ class _PackCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _PackIcon(url: pack.iconUrl, size: 52),
+                PackIcon(url: pack.iconUrl, size: 52),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -715,30 +715,6 @@ class _PreviewRow extends StatelessWidget {
   }
 }
 
-/// Pack icon, or a box placeholder.
-class _PackIcon extends StatelessWidget {
-  const _PackIcon({required this.url, required this.size});
-
-  final String? url;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return ClipRRect(
-      borderRadius: size >= 96 ? Corners.large : Corners.small,
-      child: Container(
-        width: size,
-        height: size,
-        color: colors.surfaceContainerHighest,
-        child: url == null
-            ? Icon(Icons.inventory_2_outlined, size: size * 0.5, color: colors.onSurfaceVariant)
-            : NetworkIcon(url, size: size),
-      ),
-    );
-  }
-}
-
 // ───────────────────────── Pack contents ─────────────────────────
 
 /// The folder tree flattened into rows. Rows of a closed folder are only in the list while it animates closed.
@@ -1059,7 +1035,7 @@ class _DetailHeader extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         child: Row(
           children: [
-            _PackIcon(url: pack.iconUrl, size: 96),
+            PackIcon(url: pack.iconUrl, size: 96),
             const SizedBox(width: 20),
             Expanded(
               child: Column(

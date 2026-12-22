@@ -11,12 +11,11 @@ import '../../core/models/pass.dart';
 import '../../core/tuf_api_client.dart';
 import '../widgets/common.dart';
 import '../widgets/corner_button.dart';
-import '../widgets/detail_notes.dart';
 import '../widgets/embedded_video.dart';
 import '../widgets/side_by_side.dart';
 import '../widgets/hover_tip.dart';
 import '../widgets/labels.dart';
-import '../widgets/level_card.dart';
+import '../widgets/level_banner.dart';
 import '../widgets/level_info_dialog.dart';
 import 'pass_viewer_page.dart';
 import 'profile/profile_navigation.dart';
@@ -31,7 +30,7 @@ import '../widgets/profile_avatar.dart';
 import '../widgets/page_layout.dart';
 import '../theme.dart';
 
-/// Level details: card, pass summary, video and leaderboard.
+/// Level details: banner, pass summary, video and leaderboard.
 /// Opens on top when a level card is tapped in a list or pack.
 class LevelViewerPage extends StatefulWidget {
   const LevelViewerPage({super.key, required this.level});
@@ -50,6 +49,7 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
 
   late Level _level = widget.level;
   LevelDetail? _detail;
+  LevelAppearances? _appearances;
   LevelPassSummary? _summary;
   bool _loading = true;
   String? _error;
@@ -99,6 +99,7 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
   }
 
   Future<void> _refreshLevel(TufApiClient api) async {
+    final appearances = api.getLevelAppearances(_level.id);
     try {
       final detail = await api.getLevelDetail(_level.id);
       if (!mounted) return;
@@ -107,19 +108,12 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
         _detail = detail;
       });
     } on Object {
-      // The card already has what it needs.
+      // The banner already has what it needs.
     }
+    // Shown after the details, so buttons are only ever added at the end of the banner's row.
+    final found = await appearances;
+    if (mounted) setState(() => _appearances = found);
   }
-
-  /// Descriptions and histories, for levels that have them.
-  static List<Widget> _notes(LevelDetail? detail) => [
-    if (detail?.curationDescription case final text?)
-      NoteCard(icon: Icons.auto_awesome_outlined, title: l10n.curationDescription, text: text),
-    if (detail?.creatorDescription case final text?)
-      NoteCard(icon: Icons.handyman_outlined, title: l10n.creatorDescription, text: text),
-    if (detail != null && (detail.rerates.isNotEmpty || detail.curationChanges.isNotEmpty))
-      LevelHistoryCards(detail: detail),
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -154,7 +148,7 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
               PageSection(
                 child: Padding(
                   padding: const EdgeInsets.only(top: 16),
-                  child: LevelCard(level: _level, compact: false, openable: false),
+                  child: LevelBanner(level: _level, detail: _detail, appearances: _appearances),
                 ),
               ),
               PageSection(
@@ -163,10 +157,6 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
                   child: _Overview(level: _level, summary: summary),
                 ),
               ),
-              for (final note in _notes(_detail))
-                PageSection(
-                  child: Padding(padding: const EdgeInsets.only(top: 16), child: note),
-                ),
               PageSection(
                 child: Padding(
                   padding: const EdgeInsets.only(top: 24, bottom: 12),
