@@ -908,6 +908,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get highestAccuracy => '최고 정확도';
 
   @override
+  String get fewestKeys => '최저 키 개수';
+
+  @override
   String get totalClears => '총 클리어 수';
 
   @override

@@ -244,6 +244,7 @@
   "highestScore": "최고 점수",
   "highestSpeed": "최고 속도",
   "highestAccuracy": "최고 정확도",
+  "fewestKeys": "최저 키 개수",
   "totalClears": "총 클리어 수",
   "fullInfo": "전체 정보",
   "feeling": "체감 {feeling}",

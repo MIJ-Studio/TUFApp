@@ -1556,6 +1556,12 @@ abstract class AppLocalizations {
   /// **'Highest accuracy'**
   String get highestAccuracy;
 
+  /// No description provided for @fewestKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewest keys'**
+  String get fewestKeys;
+
   /// No description provided for @totalClears.
   ///
   /// In en, this message translates to:

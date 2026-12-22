@@ -175,6 +175,22 @@ void main() {
     );
   });
 
+  test('기록이 같으면 먼저 낸 사람을 보여 준다', () {
+    LevelPass make(int id, String name, String date, {int? keys}) =>
+        LevelPass.fromJson({...pass(id, name, 100, accuracy: 1, date: date), 'keyCount': keys});
+    final summary = LevelPassSummary.of([
+      make(1, 'late', '2026-03-01T00:00:00.000Z', keys: 2),
+      make(2, 'first', '2026-01-01T00:00:00.000Z'),
+      make(3, 'early', '2026-02-01T00:00:00.000Z', keys: 2),
+      make(4, 'many', '2026-01-15T00:00:00.000Z', keys: 4),
+    ]);
+    expect(summary.firstClear?.playerName, 'first');
+    expect(summary.bestScore?.playerName, 'first');
+    expect(summary.bestAccuracy?.playerName, 'first');
+    expect((summary.fewestKeys?.playerName, summary.fewestKeys?.keyCount), ('early', 2));
+    expect(LevelPassSummary.of([make(1, 'a', '2026-01-01T00:00:00.000Z')]).fewestKeys, isNull);
+  });
+
   test('기록을 낸 사람의 점수와 순위를 읽는다', () {
     final player = PlayerProfile.fromJson({
       'id': 25,

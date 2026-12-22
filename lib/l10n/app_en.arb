@@ -870,6 +870,7 @@
   "highestScore": "Highest score",
   "highestSpeed": "Highest speed",
   "highestAccuracy": "Highest accuracy",
+  "fewestKeys": "Fewest keys",
   "totalClears": "Total clears",
   "fullInfo": "Full info",
   "feeling": "Feeling {feeling}",

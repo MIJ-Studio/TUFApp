@@ -429,20 +429,38 @@ enum Judgement {
 
 /// Summary of a level's passes (first clear, best score, ...).
 class LevelPassSummary {
-  const LevelPassSummary({required this.passes, this.firstClear, this.bestScore, this.bestSpeed, this.bestAccuracy});
+  const LevelPassSummary({
+    required this.passes,
+    this.firstClear,
+    this.bestScore,
+    this.bestSpeed,
+    this.bestAccuracy,
+    this.fewestKeys,
+  });
 
   factory LevelPassSummary.of(List<LevelPass> passes) {
     if (passes.isEmpty) return const LevelPassSummary(passes: []);
 
-    LevelPass best(LevelPass Function(LevelPass a, LevelPass b) pick) => passes.reduce(pick);
-    final dated = passes.where((pass) => pass.clearedAt != null).toList();
+    // Like the website, the first to set a record keeps it when others only equal it.
+    final byDate = [...passes]
+      ..sort(
+        (a, b) => switch ((a.clearedAt, b.clearedAt)) {
+          (final first?, final second?) when first != second => first.compareTo(second),
+          (null, _?) => 1,
+          (_?, null) => -1,
+          _ => a.id.compareTo(b.id),
+        },
+      );
+    LevelPass best(LevelPass Function(LevelPass a, LevelPass b) pick) => byDate.reduce(pick);
+    final keyed = byDate.where((pass) => pass.keyCount != null);
 
     return LevelPassSummary(
       passes: passes,
-      firstClear: dated.isEmpty ? null : dated.reduce((a, b) => a.clearedAt!.isBefore(b.clearedAt!) ? a : b),
+      firstClear: byDate.first.clearedAt == null ? null : byDate.first,
       bestScore: best((a, b) => b.score > a.score ? b : a),
       bestSpeed: best((a, b) => b.speed > a.speed ? b : a),
       bestAccuracy: best((a, b) => b.accuracy > a.accuracy ? b : a),
+      fewestKeys: keyed.isEmpty ? null : keyed.reduce((a, b) => b.keyCount! < a.keyCount! ? b : a),
     );
   }
 
@@ -451,6 +469,9 @@ class LevelPassSummary {
   final LevelPass? bestScore;
   final LevelPass? bestSpeed;
   final LevelPass? bestAccuracy;
+
+  /// Null if no pass says how many keys were used.
+  final LevelPass? fewestKeys;
 
   int get totalClears => passes.length;
   int get uniquePlayers => {for (final pass in passes) pass.playerName}.length;

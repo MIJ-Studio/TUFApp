@@ -303,6 +303,8 @@ class _Records extends StatelessWidget {
         child: Column(
           // Spread the rows to fill the column (matching the video's height).
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          // Next to a small video the rows are the taller side, and still need a gap.
+          spacing: 4,
           children: [
             _RecordRow(
               label: l10n.firstClear,
@@ -332,10 +334,12 @@ class _Records extends StatelessWidget {
               label: l10n.totalClears,
               value: summary == null
                   ? null
-                  : '${formatNumber(summary.uniquePlayers)}'
-                        '${summary.totalClears != summary.uniquePlayers ? ' (${formatNumber(summary.totalClears)})' : ''}',
+                  : '${formatNumber(summary.totalClears)}'
+                        '${summary.totalClears != summary.uniquePlayers ? ' (${formatNumber(summary.uniquePlayers)})' : ''}',
               last: true,
             ),
+            if (summary?.fewestKeys case final pass?)
+              _RecordRow(label: l10n.fewestKeys, by: pass, value: pass.keyCountLabel, last: true),
             // Like the website, the rest of the info opens in a dialog.
             SizedBox(
               width: double.infinity,

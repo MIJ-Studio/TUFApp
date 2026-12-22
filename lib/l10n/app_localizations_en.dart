@@ -922,6 +922,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get highestAccuracy => 'Highest accuracy';
 
   @override
+  String get fewestKeys => 'Fewest keys';
+
+  @override
   String get totalClears => 'Total clears';
 
   @override
