@@ -191,6 +191,9 @@ void main() {
     expect(open.width, greaterThan(closed.width));
     expect(tester.getRect(find.text('open')), label, reason: '원래 버튼은 움직이지 않는다');
     expect(find.byType(FloatingActionButton), findsNothing);
+    for (final part in tester.widgetList(find.descendant(of: pill, matching: find.byType(InkWell)))) {
+      expect(tester.getSize(find.byWidget(part)).height, open.height, reason: '눌리는 곳은 버튼 높이 전체다');
+    }
     await tester.tap(find.text('open'));
     expect((opened, controller.offset), (1, 5000));
 

@@ -35,6 +35,8 @@ class CornerButton extends StatelessWidget {
         height: height,
         child: Row(
           mainAxisSize: MainAxisSize.min,
+          // Both parts light up over their full height.
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             TweenAnimationBuilder(
               tween: Tween<double>(end: showToTop ? 1 : 0),
