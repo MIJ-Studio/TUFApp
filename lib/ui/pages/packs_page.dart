@@ -1094,6 +1094,7 @@ class _DetailHeader extends StatelessWidget {
               items: toDownload,
               idleText: detail == null ? l10n.downloadPack : l10n.downloadPackCount(toDownload.length),
               filled: true,
+              ready: detail != null,
             ),
           ],
         ),
@@ -1238,6 +1239,7 @@ class _PackDownloadButton extends StatelessWidget {
     required this.items,
     required this.idleText,
     required this.filled,
+    this.ready = true,
     this.doneText,
   });
 
@@ -1250,6 +1252,9 @@ class _PackDownloadButton extends StatelessWidget {
   final List<PackDownloadItem> items;
   final String idleText;
   final bool filled;
+
+  /// Whether the contents are known. Until then having no [items] doesn't mean that they are all downloaded.
+  final bool ready;
 
   /// Text shown when there is nothing to download; "All downloaded" if null.
   final String? doneText;
@@ -1271,15 +1276,12 @@ class _PackDownloadButton extends StatelessWidget {
   }
 
   Widget _button(BuildContext context) {
+    final done = ready && items.isEmpty;
     final onPressed = packs.isDownloading || items.isEmpty
         ? null
         : () => _confirmDownload(context, packs, scope, label, items);
-    final text = Text(
-      items.isEmpty ? doneText ?? l10n.allDownloaded : idleText,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-    );
-    final icon = Icon(items.isEmpty ? Icons.check : Icons.download, size: 18);
+    final text = Text(done ? doneText ?? l10n.allDownloaded : idleText, maxLines: 1, overflow: TextOverflow.ellipsis);
+    final icon = Icon(done ? Icons.check : Icons.download, size: 18);
 
     return filled
         ? FilledButton.icon(key: const ValueKey('button'), onPressed: onPressed, icon: icon, label: text)
