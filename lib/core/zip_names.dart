@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:typed_data';
@@ -7,10 +8,14 @@ import 'package:ffi/ffi.dart';
 /// Decodes file names stored in a zip.
 ///
 /// Zips have a flag marking names as UTF-8, but old archivers store names without it in the machine's code page
-/// (949 for Korean, 932 for Japanese, ...). The archive package returns such names byte for byte (one char per byte),
-/// so extracting them as is turns '자산 49oz.png' into 'À¯»ê 49oz.png' and the level can't find its music.
+/// (949 for Korean, 932 for Japanese, ...). [encoding] keeps such names byte for byte (one char per byte), so
+/// extracting them as is turns '자산 49oz.png' into 'À¯»ê 49oz.png' and the level can't find its music.
 /// This picks a code page and decodes again (the same thing 7-Zip and NanaZip do).
 abstract final class ZipNames {
+  /// Given to the archive package for names without the UTF-8 flag. On its own it reads them as CP437,
+  /// which loses the bytes [decoder] needs.
+  static const Encoding encoding = _RawNameEncoding();
+
   /// Tried after the machine's code page: Korean, Japanese, Simplified Chinese, Traditional Chinese, Western European.
   static const _fallbacks = [949, 932, 936, 950, 1252];
 
@@ -170,5 +175,32 @@ abstract final class ZipNames {
     final page = acp();
     // 65001 (UTF-8) was already tried by the archive package.
     return page == 65001 ? null : page;
+  }
+}
+
+/// Reads UTF-8 names as they are and any other name byte for byte.
+class _RawNameEncoding extends Encoding {
+  const _RawNameEncoding();
+
+  @override
+  String get name => 'zip-name';
+
+  @override
+  Converter<String, List<int>> get encoder => utf8.encoder;
+
+  @override
+  Converter<List<int>, String> get decoder => const _RawNameDecoder();
+}
+
+class _RawNameDecoder extends Converter<List<int>, String> {
+  const _RawNameDecoder();
+
+  @override
+  String convert(List<int> input) {
+    try {
+      return utf8.decode(input);
+    } on FormatException {
+      return latin1.decode(input);
+    }
   }
 }

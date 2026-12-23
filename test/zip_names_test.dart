@@ -70,6 +70,27 @@ void main() {
     expect(namesIn(out), ['별 하늘.png']);
   });
 
+  test('UTF-8 표시가 없어도 UTF-8로 적힌 이름은 그대로 둔다', () {
+    final out = extractTo(
+      buildZip([
+        ZipEntry(utf8.encode('별 하늘.png'), [1]),
+      ]),
+      folder: 'utf8-no-flag',
+    );
+
+    expect(namesIn(out), ['별 하늘.png']);
+  });
+
+  test('손상된 zip은 빈 파일로 풀지 않고 실패한다', () {
+    final chart = utf8.encode('{"angleData":[${List.filled(5000, '0, 90').join(', ')}]}');
+    final zip = ZipEncoder().encode(Archive()..addFile(ArchiveFile('level.adofai', chart.length, chart)));
+    final damaged = [...zip]..fillRange(30 + 'level.adofai'.length, 30 + 'level.adofai'.length + 20, 0xFF);
+
+    expect(namesIn(extractTo(zip, folder: 'whole')), ['level.adofai']);
+    expect(() => extractTo(damaged, folder: 'damaged'), throwsFormatException);
+    expect(() => extractTo(zip.sublist(0, zip.length ~/ 2), folder: 'cut'), throwsFormatException);
+  });
+
   test('ASCII 이름은 건드리지 않는다', () {
     final out = extractTo(
       buildZip([

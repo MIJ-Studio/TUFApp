@@ -271,7 +271,8 @@ abstract final class LevelArchive {
 
     final input = InputFileStream(zipPath);
     try {
-      final archive = ZipDecoder().decodeStream(input);
+      // Without throwOnError a damaged zip extracts as empty files and counts as a success.
+      final archive = ZipDecoder(filenameEncoding: ZipNames.encoding).decodeStream(input, throwOnError: true);
       final entries = archive.files.where((f) => !_isJunk(f.name)).toList();
 
       // Decode names (Korean, Japanese, ...) that old zip tools stored without the UTF-8 flag.
