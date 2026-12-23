@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../app/controllers.dart';
-import 'app_window.dart';
+import '../core/app_window.dart';
 
 /// Shows the progress of work in the background on the app's taskbar button, so it can be followed from other windows.
 class TaskbarProgress {
@@ -15,7 +15,7 @@ class TaskbarProgress {
   static const _interval = Duration(milliseconds: 250);
 
   final AppController _app;
-  late final _work = Listenable.merge([_app.installs, _app.packs, _app.library]);
+  late final _work = Listenable.merge([_app.installs, _app.packs, _app.library, _app.updates]);
   Timer? _timer;
   int? _shown;
 

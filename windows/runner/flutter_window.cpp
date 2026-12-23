@@ -38,6 +38,13 @@ bool FlutterWindow::OnCreate() {
       SetFullScreen(*on);
     } else if (call.method_name() == "setProgress" && percent != nullptr) {
       SetTaskbarProgress(*percent);
+    } else if (call.method_name() == "getVersion") {
+      result->Success(flutter::EncodableValue(FLUTTER_VERSION));
+      return;
+    } else if (call.method_name() == "getHandle") {
+      result->Success(flutter::EncodableValue(
+          static_cast<int64_t>(reinterpret_cast<intptr_t>(GetHandle()))));
+      return;
     } else {
       result->NotImplemented();
       return;

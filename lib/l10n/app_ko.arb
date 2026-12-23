@@ -653,5 +653,18 @@
   "clearHistory": "기록 지우기",
   "updateDone": "업데이트 완료",
   "backToTop": "맨 위로",
-  "updatesFailed": "레벨 {count}개를 업데이트하지 못했습니다."
+  "updatesFailed": "레벨 {count}개를 업데이트하지 못했습니다.",
+  "appUpdate": "앱 업데이트",
+  "appUpdateTitle": "TUFApp {version}",
+  "appUpdateCurrent": "지금 쓰는 버전: {version}",
+  "appUpdateRestarts": "업데이트하면 앱이 잠시 닫혔다가 새 버전으로 다시 켜집니다. 설정과 레벨은 그대로 남습니다.",
+  "appUpdateManual": "새 버전은 다운로드 페이지에서 받을 수 있습니다.",
+  "appUpdateDownloading": "새 버전을 받는 중...",
+  "appUpdateWaiting": "진행 중인 레벨 작업이 끝나면 설치합니다.",
+  "appUpdateInstalling": "설치를 시작하는 중입니다. 곧 앱이 닫힙니다.",
+  "appUpdateFailed": "업데이트하지 못했습니다: {error}",
+  "appUpdateNotInstalled": "설치가 취소되었거나 시작되지 않았습니다.",
+  "appUpdateDamaged": "받은 파일이 손상되었습니다.",
+  "openDownloadPage": "다운로드 페이지",
+  "later": "나중에"
 }

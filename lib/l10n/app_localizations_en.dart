@@ -2366,4 +2366,50 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'levels', one: 'level');
     return '$count $_temp0 could not be updated.';
   }
+
+  @override
+  String get appUpdate => 'App update';
+
+  @override
+  String appUpdateTitle(Object version) {
+    return 'TUFApp $version';
+  }
+
+  @override
+  String appUpdateCurrent(Object version) {
+    return 'Your version: $version';
+  }
+
+  @override
+  String get appUpdateRestarts =>
+      'Updating closes the app for a moment and opens the new version. Your settings and levels stay as they are.';
+
+  @override
+  String get appUpdateManual => 'You can get the new version from its download page.';
+
+  @override
+  String get appUpdateDownloading => 'Downloading the new version...';
+
+  @override
+  String get appUpdateWaiting => 'It will be installed when the current work on your levels is done.';
+
+  @override
+  String get appUpdateInstalling => 'Starting the installation. The app will close in a moment.';
+
+  @override
+  String appUpdateFailed(Object error) {
+    return 'Couldn\'t update: $error';
+  }
+
+  @override
+  String get appUpdateNotInstalled => 'The installation was cancelled or didn\'t start.';
+
+  @override
+  String get appUpdateDamaged => 'The downloaded file is damaged.';
+
+  @override
+  String get openDownloadPage => 'Download page';
+
+  @override
+  String get later => 'Later';
 }

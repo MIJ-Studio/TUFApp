@@ -64,7 +64,7 @@ class LevelInfoDialog extends StatelessWidget {
                 Text(l10n.addedOn(formatDate(date)), style: theme.textTheme.bodySmall?.copyWith(color: muted)),
               const SizedBox(height: 16),
               Flexible(
-                child: _Scrollable(
+                child: SmoothScrollView(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -139,34 +139,6 @@ class LevelInfoDialog extends StatelessWidget {
 }
 
 /// Scrolls long content (with the app's smooth scrolling).
-class _Scrollable extends StatefulWidget {
-  const _Scrollable({required this.child});
-
-  final Widget child;
-
-  @override
-  State<_Scrollable> createState() => _ScrollableState();
-}
-
-class _ScrollableState extends State<_Scrollable> {
-  final _scroll = SmoothScrollController();
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => SmoothScrollbar(
-    controller: _scroll,
-    builder: (context, behavior) => ScrollConfiguration(
-      behavior: behavior,
-      child: SingleChildScrollView(controller: _scroll, child: widget.child),
-    ),
-  );
-}
-
 /// One "Difficulty   U16" row.
 class _InfoRow extends StatelessWidget {
   const _InfoRow({required this.label, required this.value});

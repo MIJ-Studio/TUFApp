@@ -5,6 +5,7 @@ An unofficial Windows app for browsing and downloading ADOFAI custom levels and 
 - Search levels, packs, passes, leaderboard and creators
 - One-click download into your ADOFAI custom level folder
 - Manage downloaded levels and check for updates
+- Updates itself from GitHub releases
 
 ## Build
 
@@ -24,6 +25,16 @@ powershell -ExecutionPolicy Bypass -File tool\build_installer.ps1
 ```
 
 The installer includes the Visual C++ runtime, so it runs on PCs without the redistributable. It installs for the current user without administrator rights, or for all users if chosen.
+
+### Releasing a new version
+
+Installed copies look for the latest GitHub release when they start and can update themselves with its installer.
+
+1. Raise `version` in `pubspec.yaml`, e.g. to `1.0.1+2`.
+2. Build the installer.
+3. Create a GitHub release with the tag `v1.0.1` and attach `TUFApp-Setup-1.0.1.exe` under that name. The release text is shown in the app as what's new.
+
+Pre-releases and drafts are not offered. The installer is not signed, so Windows may warn when it is downloaded with a browser.
 
 ## Translations
 
