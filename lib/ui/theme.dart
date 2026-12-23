@@ -1,25 +1,27 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'widgets/smooth_scroll.dart';
+import 'widgets/button_ink.dart';
 
 /// Material 3 Expressive dark theme seeded with the TUF purple.
 ///
 /// Expressive looks are chosen per component; components without a variant here have none in material_ui yet.
 ThemeData buildAppTheme() => ThemeData(
   colorScheme: _colors,
+  splashFactory: const WideRippleFactory(),
   // Adds the emphasized text styles.
   typography: Typography.material2025(platform: TargetPlatform.windows, colorScheme: _colors),
-  filledButtonTheme: const FilledButtonThemeData(style: _tightTapTarget, variant: StyleVariant.material3Expressive),
-  outlinedButtonTheme: const OutlinedButtonThemeData(style: _tightTapTarget, variant: StyleVariant.material3Expressive),
+  filledButtonTheme: FilledButtonThemeData(style: _buttonStyle, variant: StyleVariant.material3Expressive),
+  outlinedButtonTheme: OutlinedButtonThemeData(style: _buttonStyle, variant: StyleVariant.material3Expressive),
   textButtonTheme: TextButtonThemeData(
     // Disabled text buttons are only text here, such as the open folder in the path above the library.
-    style: TextButton.styleFrom(
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      disabledBackgroundColor: Colors.transparent,
+    style: _buttonStyle.copyWith(
+      backgroundColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.disabled) ? Colors.transparent : null,
+      ),
     ),
     variant: StyleVariant.material3Expressive,
   ),
-  iconButtonTheme: const IconButtonThemeData(style: _tightTapTarget, variant: StyleVariant.material3Expressive),
+  iconButtonTheme: IconButtonThemeData(style: _buttonStyle, variant: StyleVariant.material3Expressive),
   floatingActionButtonTheme: const FloatingActionButtonThemeData(variant: StyleVariant.material3Expressive),
   progressIndicatorTheme: const ProgressIndicatorThemeData(
     // The newer look, with rounded ends and a gap before the track, becomes the default when this flag goes away.
@@ -35,16 +37,12 @@ ThemeData buildAppTheme() => ThemeData(
   fontFamilyFallback: const ['Malgun Gothic', 'Microsoft YaHei UI', 'Yu Gothic UI', 'Segoe UI'],
   // Wide windows would stretch messages over the whole page.
   snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating, width: 560),
-  // Covers every menu and dropdown.
-  menuButtonTheme: MenuButtonThemeData(
-    style: ButtonStyle(backgroundBuilder: (context, _, child) => SmoothWheel(child: child ?? const SizedBox.shrink())),
-  ),
 );
 
 final _colors = ColorScheme.fromSeed(seedColor: const Color(0xFF8D70FF), brightness: Brightness.dark);
 
 /// Expressive buttons keep 48 px free for fingers by default; with a mouse that is only empty space.
-const _tightTapTarget = ButtonStyle(tapTargetSize: MaterialTapTargetSize.shrinkWrap);
+final _buttonStyle = ButtonInk.style.copyWith(tapTargetSize: MaterialTapTargetSize.shrinkWrap);
 
 /// Purple for the selected state of toggle buttons; the default is a light gray that outshines everything around it.
 ButtonStyle toggleButtonStyle(ColorScheme colors, {Color? unselected}) => ButtonStyle(

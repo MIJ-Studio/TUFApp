@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/controllers.dart';
@@ -14,69 +12,7 @@ import '../theme.dart';
 import 'common.dart';
 import 'labels.dart';
 import 'level_card.dart';
-import 'smooth_scroll.dart';
-
-/// A button that opens a panel under it. The panel scrolls when its [children] get too tall.
-class PopupAnchor extends StatelessWidget {
-  const PopupAnchor({super.key, required this.children, required this.builder});
-
-  final List<Widget> children;
-
-  /// Builds the button. toggle opens the panel, or closes it if it is open.
-  final Widget Function(BuildContext context, bool open, VoidCallback toggle) builder;
-
-  @override
-  Widget build(BuildContext context) => MenuAnchor(
-    alignmentOffset: const Offset(0, 4),
-    style: const MenuStyle(
-      padding: WidgetStatePropertyAll(EdgeInsets.zero),
-      shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: Corners.medium)),
-    ),
-    menuChildren: [_PopupPanel(children: children)],
-    builder: (context, menu, _) => builder(context, menu.isOpen, () => menu.isOpen ? menu.close() : menu.open()),
-  );
-}
-
-class _PopupPanel extends StatefulWidget {
-  const _PopupPanel({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  State<_PopupPanel> createState() => _PopupPanelState();
-}
-
-class _PopupPanelState extends State<_PopupPanel> {
-  static const _maxHeight = 480.0;
-
-  /// Menus keep this far from the top and bottom of the window, together.
-  static const _windowMargin = 16.0;
-
-  final _scroll = SmoothScrollController();
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => ConstrainedBox(
-    constraints: BoxConstraints(maxHeight: min(_maxHeight, MediaQuery.sizeOf(context).height - _windowMargin)),
-    child: SmoothScrollbar(
-      controller: _scroll,
-      builder: (context, behavior) => ScrollConfiguration(
-        behavior: behavior,
-        // Not a ListView: menus measure their content, which lazy lists don't support.
-        child: SingleChildScrollView(
-          controller: _scroll,
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: widget.children),
-        ),
-      ),
-    ),
-  );
-}
+import 'menu.dart';
 
 /// Title and content of a [PopupAnchor]'s panel. All panels are equally wide.
 class PopupContent extends StatelessWidget {
@@ -260,14 +196,12 @@ class _MenuItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return MenuItemButton(
-      style: const ButtonStyle(
-        padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 16)),
-        minimumSize: WidgetStatePropertyAll(Size(PopupContent.width, 56)),
-      ),
-      onPressed: onPressed,
-      child: SizedBox(
-        width: PopupContent.width - 32,
+    return MenuChoice(
+      onSelected: onPressed,
+      child: Container(
+        width: PopupContent.width,
+        height: 56,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(
           spacing: 12,
           children: [

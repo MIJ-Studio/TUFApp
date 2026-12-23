@@ -11,6 +11,7 @@ import 'package:tufapp/ui/pages/library_page.dart';
 import 'package:tufapp/ui/theme.dart';
 import 'package:tufapp/ui/widgets/context_menu.dart';
 import 'package:tufapp/ui/widgets/level_popups.dart';
+import 'package:tufapp/ui/widgets/menu.dart';
 
 /// The wheel glides in menus, popups and dialogs too, not only on pages.
 void main() {
@@ -65,9 +66,9 @@ void main() {
         width: 220,
       ),
     );
-    await tester.tap(find.byType(DropdownMenu<LeaderboardSort>));
+    await tester.tap(find.byType(SortMenu<LeaderboardSort>));
     await tester.pumpAndSettle();
-    final item = find.widgetWithText(MenuItemButton, LeaderboardSort.wfScore.name).last;
+    final item = find.widgetWithText(MenuRow, LeaderboardSort.wfScore.name);
     final list = listOf(tester, item);
     // Next to the text, where only the item itself is.
     final at = tester.getRect(item).centerRight - const Offset(6, 0);
@@ -95,7 +96,7 @@ void main() {
             title: '목록',
             child: Column(children: [for (var i = 0; i < 30; i++) SizedBox(height: 30, child: Text('줄 $i'))]),
           ),
-          MenuItemButton(onPressed: () {}, child: const Text('끝')),
+          MenuRow(label: '끝', onSelected: () {}),
         ],
         builder: (context, open, toggle) => TextButton(onPressed: toggle, child: const Text('열기')),
       ),
@@ -105,9 +106,8 @@ void main() {
     await tester.pumpAndSettle();
     final list = listOf(tester, find.text('줄 1'));
     expect(list.viewportDimension, lessThanOrEqualTo(360 - 16));
-    // The menu around it has nothing left to scroll, or there would be two scrollbars.
-    final outer = find.ancestor(of: find.text('줄 1'), matching: find.byType(Scrollable)).at(1);
-    expect(tester.state<ScrollableState>(outer).position.maxScrollExtent, 0);
+    // Nothing around it scrolls too, or there would be two scrollbars.
+    expect(find.ancestor(of: find.text('줄 1'), matching: find.byType(Scrollable)), findsOneWidget);
     await expectGlide(tester, list, tester.getCenter(find.text('줄 1')));
   });
 

@@ -13,7 +13,12 @@ Future<bool> confirmDelete(BuildContext context, {required String title, require
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.cancel)),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: colors.error, foregroundColor: colors.onError),
+          style: FilledButton.styleFrom(
+            backgroundColor: colors.error,
+            foregroundColor: colors.onError,
+            // See ButtonInk.
+            overlayColor: Colors.transparent,
+          ),
           onPressed: () => Navigator.of(context).pop(true),
           child: Text(l10n.delete),
         ),

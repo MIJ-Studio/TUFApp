@@ -416,12 +416,9 @@ void main() {
       await tester.tap(find.descendant(of: find.byType(ActivityButton), matching: find.byType(IconButton)));
       await settle(tester);
 
-      ScrollPosition around(Finder finder, int index) => tester
-          .state<ScrollableState>(find.ancestor(of: finder, matching: find.byType(Scrollable)).at(index))
-          .position;
-      final row = find.text('Song 11 - Artist').last;
-      expect(around(row, 0).maxScrollExtent, greaterThan(0));
-      expect(around(row, 1).maxScrollExtent, 0, reason: '목록을 감싼 메뉴는 스크롤되지 않는다');
+      final list = find.ancestor(of: find.text('Song 11 - Artist').last, matching: find.byType(Scrollable));
+      expect(list, findsOneWidget, reason: '목록을 감싼 메뉴는 스크롤되지 않는다');
+      expect(tester.state<ScrollableState>(list).position.maxScrollExtent, greaterThan(0));
       app.installs.cancelAll();
       await settle(tester);
       expect(tester.takeException(), isNull);

@@ -13,6 +13,7 @@ import '../widgets/context_menu.dart';
 import '../widgets/delete_dialog.dart';
 import '../widgets/hover_tip.dart';
 import '../widgets/labels.dart';
+import '../widgets/menu.dart';
 import '../widgets/motion.dart';
 import '../widgets/page_layout.dart';
 import '../widgets/selection_bar.dart';
@@ -1075,24 +1076,18 @@ class _Toolbar extends StatelessWidget {
               onPressed: library.openFolderPath,
               icon: const Icon(Icons.open_in_new),
             ),
-            MenuAnchor(
-              menuChildren: [
-                MenuItemButton(
-                  leadingIcon: const Icon(Icons.drive_file_move_outline),
-                  onPressed: library.changeFolder,
-                  child: Text(l10n.changeLibraryFolder),
+            PopupAnchor(
+              alignEnd: true,
+              children: [
+                MenuRow(
+                  icon: Icons.drive_file_move_outline,
+                  label: l10n.changeLibraryFolder,
+                  onSelected: library.changeFolder,
                 ),
-                MenuItemButton(
-                  leadingIcon: const Icon(Icons.refresh),
-                  onPressed: library.refreshContents,
-                  child: Text(l10n.refreshLibrary),
-                ),
+                MenuRow(icon: Icons.refresh, label: l10n.refreshLibrary, onSelected: library.refreshContents),
               ],
-              builder: (context, controller, _) => IconButton(
-                tooltip: l10n.more,
-                onPressed: () => controller.isOpen ? controller.close() : controller.open(),
-                icon: const Icon(Icons.more_vert),
-              ),
+              builder: (context, open, toggle) =>
+                  IconButton(tooltip: l10n.more, onPressed: toggle, icon: const Icon(Icons.more_vert)),
             ),
           ],
         ),

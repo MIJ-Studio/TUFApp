@@ -1,17 +1,10 @@
-import 'dart:math' as math;
-
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'motion.dart';
-import 'smooth_scroll.dart';
-import '../theme.dart';
+import 'menu.dart';
 
 /// One line of a [ContextMenuHost] menu: an action, a title or a divider.
 sealed class ContextMenuEntry {
   const ContextMenuEntry();
-
-  double get height;
 }
 
 class ContextMenuAction extends ContextMenuEntry {
@@ -32,9 +25,6 @@ class ContextMenuAction extends ContextMenuEntry {
 
   /// Drawn in the error color (deleting).
   final bool destructive;
-
-  @override
-  double get height => 40;
 }
 
 /// Small text saying what the menu acts on ("3 selected").
@@ -42,16 +32,10 @@ class ContextMenuTitle extends ContextMenuEntry {
   const ContextMenuTitle(this.text);
 
   final String text;
-
-  @override
-  double get height => 32;
 }
 
 class ContextMenuDivider extends ContextMenuEntry {
   const ContextMenuDivider();
-
-  @override
-  double get height => 9;
 }
 
 /// Shows context menus over [child], like the ones in Explorer.
@@ -70,59 +54,18 @@ class ContextMenuHost extends StatefulWidget {
   State<ContextMenuHost> createState() => ContextMenuHostState();
 }
 
-class ContextMenuHostState extends State<ContextMenuHost> with SingleTickerProviderStateMixin {
+class ContextMenuHostState extends State<ContextMenuHost> with SingleTickerProviderStateMixin, MenuHost {
   static const _width = 256.0;
-  static const _padding = 8.0;
-  static const _margin = 8.0;
-
-  final _menu = MenuController();
-  final _panelFocus = FocusScopeNode(
-    debugLabel: 'context menu',
-    traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
-  );
-  final _scroll = SmoothScrollController();
-  late final AnimationController _animation;
-  late final CurvedAnimation _curve;
 
   List<ContextMenuEntry> _entries = const [];
   bool _alignEnd = false;
-
-  /// What had the focus before the menu opened; it gets it back.
-  FocusNode? _previousFocus;
 
   /// The button that opened the menu, and when the menu was last closed. Pressing the button again closes the menu
   /// (it is a press outside), and that same click must not open it again.
   Object? _button;
   DateTime _closedAt = DateTime(0);
 
-  bool get isOpen => _menu.isOpen;
-
-  @override
-  void initState() {
-    super.initState();
-    _animation = AnimationController(vsync: this, duration: Motion.fast, reverseDuration: Durations.short2);
-    _curve = CurvedAnimation(parent: _animation, curve: Motion.enter, reverseCurve: Motion.exitReversed);
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // The page went to the background (another tab was opened with a shortcut).
-    if (!TickerMode.valuesOf(context).enabled && isOpen) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _menu.close();
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    _curve.dispose();
-    _animation.dispose();
-    _scroll.dispose();
-    _panelFocus.dispose();
-    super.dispose();
-  }
+  bool get isOpen => menu.isOpen;
 
   /// Opens the menu with its corner at [globalPosition], or with its right edge there if [alignEnd].
   /// [button] identifies the button that opens it, so clicking it again closes the menu.
@@ -132,50 +75,21 @@ class ContextMenuHostState extends State<ContextMenuHost> with SingleTickerProvi
       _button = null;
       return;
     }
-    FocusManager.instance.applyFocusChangesIfNeeded();
-    if (!_panelFocus.hasFocus) _previousFocus = FocusManager.instance.primaryFocus;
     final box = context.findRenderObject()! as RenderBox;
     setState(() {
       _entries = entries;
       _alignEnd = alignEnd;
       _button = button;
     });
-    _menu.open(position: box.globalToLocal(globalPosition));
+    showMenuAt(box.globalToLocal(globalPosition));
   }
 
-  void hide() {
-    if (isOpen) _menu.close();
-  }
+  void hide() => hideMenu();
 
-  void _onOpen(Offset? position, VoidCallback showOverlay) {
-    showOverlay();
-    _animation.forward(from: 0);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && isOpen) _panelFocus.requestFocus();
-    });
-  }
-
-  void _onClose(VoidCallback hideOverlay) {
-    if (_animation.status == AnimationStatus.reverse) return;
-    _closedAt = DateTime.now();
-    if (_panelFocus.hasFocus && (_previousFocus?.context?.mounted ?? false)) _previousFocus!.requestFocus();
-    _previousFocus = null;
-    _animation.reverse().whenComplete(hideOverlay);
-  }
-
-  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    if (event is KeyUpEvent) return KeyEventResult.ignored;
-    switch (event.logicalKey) {
-      case LogicalKeyboardKey.arrowDown:
-        _panelFocus.nextFocus();
-      case LogicalKeyboardKey.arrowUp:
-        _panelFocus.previousFocus();
-      case LogicalKeyboardKey.escape:
-        hide();
-      default:
-        return KeyEventResult.ignored;
-    }
-    return KeyEventResult.handled;
+  @override
+  void handleMenuClose(VoidCallback hideOverlay) {
+    if (isMenuOpen) _closedAt = DateTime.now();
+    super.handleMenuClose(hideOverlay);
   }
 
   @override
@@ -187,85 +101,42 @@ class ContextMenuHostState extends State<ContextMenuHost> with SingleTickerProvi
       Positioned.fill(
         child: IgnorePointer(
           child: RawMenuAnchor(
-            controller: _menu,
-            onOpenRequested: _onOpen,
-            onCloseRequested: _onClose,
-            overlayBuilder: _buildMenu,
+            controller: menu,
+            onOpenRequested: handleMenuOpen,
+            onCloseRequested: handleMenuClose,
+            overlayBuilder: (context, info) => buildMenu(
+              info,
+              anchor: (info.anchorRect.topLeft + (info.position ?? Offset.zero)) & Size.zero,
+              minWidth: _width,
+              alignEnd: _alignEnd,
+              child: SizedBox(
+                width: _width,
+                child: MenuList(
+                  // As tall as the window allows.
+                  maxHeight: double.infinity,
+                  children: [
+                    for (final entry in _entries)
+                      switch (entry) {
+                        ContextMenuAction() => MenuRow(
+                          icon: entry.icon,
+                          label: entry.label,
+                          shortcut: entry.shortcut,
+                          destructive: entry.destructive,
+                          onSelected: entry.onSelected,
+                        ),
+                        ContextMenuTitle(:final text) => _TitleRow(text: text),
+                        ContextMenuDivider() => const Divider(height: 9),
+                      },
+                  ],
+                ),
+              ),
+            ),
             child: const SizedBox.expand(),
           ),
         ),
       ),
     ],
   );
-
-  Widget _buildMenu(BuildContext context, RawMenuOverlayInfo info) {
-    final colors = Theme.of(context).colorScheme;
-    final corner = info.anchorRect.topLeft + (info.position ?? Offset.zero);
-    final room = info.overlaySize;
-    final height = math.min(
-      _entries.fold(_padding * 2, (sum, entry) => sum + entry.height),
-      math.max(0.0, room.height - _margin * 2),
-    );
-
-    // Opens down and to the right of the pointer, or to the other side where there is no room.
-    final toLeft = _alignEnd || corner.dx + _width + _margin > room.width;
-    final up = corner.dy + height + _margin > room.height && corner.dy - height >= _margin;
-    double fit(double value, double size, double room) =>
-        value.clamp(_margin, math.max(_margin, room - size - _margin)).toDouble();
-
-    return Positioned(
-      left: fit(toLeft ? corner.dx - _width : corner.dx, _width, room.width),
-      top: fit(up ? corner.dy - height : corner.dy, height, room.height),
-      width: _width,
-      height: height,
-      child: TapRegion(
-        onTapOutside: (_) => hide(),
-        child: AnimatedBuilder(
-          animation: _animation,
-          // A closing menu must not catch clicks anymore.
-          builder: (context, child) =>
-              IgnorePointer(ignoring: _animation.status == AnimationStatus.reverse, child: child),
-          child: FadeTransition(
-            opacity: _curve,
-            child: ScaleTransition(
-              scale: Tween(begin: 0.92, end: 1.0).animate(_curve),
-              // Grows out of the pointer.
-              alignment: Alignment(toLeft ? 1 : -1, up ? 1 : -1),
-              child: FocusScope(
-                node: _panelFocus,
-                onKeyEvent: _onKey,
-                child: Material(
-                  color: colors.surfaceContainerHigh,
-                  elevation: 3,
-                  shadowColor: colors.shadow,
-                  borderRadius: Corners.medium,
-                  clipBehavior: Clip.antiAlias,
-                  child: SingleChildScrollView(
-                    controller: _scroll,
-                    padding: const EdgeInsets.symmetric(vertical: _padding),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (final entry in _entries)
-                          SizedBox(
-                            height: entry.height,
-                            child: switch (entry) {
-                              ContextMenuAction() => _ActionRow(action: entry, onClose: hide),
-                              ContextMenuTitle(:final text) => _TitleRow(text: text),
-                              ContextMenuDivider() => const Divider(height: 9),
-                            },
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _TitleRow extends StatelessWidget {
@@ -276,64 +147,15 @@ class _TitleRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
+    return Container(
+      height: 32,
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Text(
-          text,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-        ),
-      ),
-    );
-  }
-}
-
-class _ActionRow extends StatelessWidget {
-  const _ActionRow({required this.action, required this.onClose});
-
-  final ContextMenuAction action;
-  final VoidCallback onClose;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return Semantics(
-      button: true,
-      child: InkWell(
-        onTap: () {
-          onClose();
-          // Runs once the focus is back where it was, so a dialog opened by the action keeps its own focus.
-          WidgetsBinding.instance.addPostFrameCallback((_) => action.onSelected());
-          WidgetsBinding.instance.scheduleFrame();
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            children: [
-              Icon(action.icon, size: 20, color: action.destructive ? colors.error : colors.onSurfaceVariant),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  action.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: action.destructive ? colors.error : colors.onSurface,
-                  ),
-                ),
-              ),
-              if (action.shortcut case final shortcut?) ...[
-                const SizedBox(width: 12),
-                Text(shortcut, style: theme.textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant)),
-              ],
-            ],
-          ),
-        ),
+      alignment: Alignment.centerLeft,
+      child: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
       ),
     );
   }

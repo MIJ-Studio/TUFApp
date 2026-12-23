@@ -8,6 +8,7 @@ import 'package:tufapp/core/models/browse.dart';
 import 'package:tufapp/core/models/facet.dart';
 import 'package:tufapp/core/tuf_api_client.dart';
 import 'package:tufapp/main.dart';
+import 'package:tufapp/ui/widgets/select_menu.dart';
 
 void main() {
   tearDown(() => appLanguage = AppLanguage.ko);
@@ -83,7 +84,7 @@ void main() {
     // Pick from the menu on the settings page.
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(DropdownMenu<String>));
+    await tester.tap(find.byType(SelectMenu<String>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('한국어').last);
     await tester.pumpAndSettle();

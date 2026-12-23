@@ -8,6 +8,7 @@ import '../../core/models/search_models.dart';
 import 'common.dart';
 import 'connected_buttons.dart';
 import 'difficulty_slider.dart';
+import 'menu.dart';
 import 'motion.dart';
 import 'smooth_scroll.dart';
 
@@ -217,10 +218,10 @@ class FilterPicker<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     width: _width,
-    child: MenuAnchor(
-      menuChildren: [_PickerPanel(picker: this)],
-      builder: (context, controller, _) => OutlinedButton(
-        onPressed: groups.isEmpty ? null : () => controller.isOpen ? controller.close() : controller.open(),
+    child: PopupAnchor.panel(
+      panel: _PickerPanel(picker: this),
+      builder: (context, open, toggle) => OutlinedButton(
+        onPressed: groups.isEmpty ? null : toggle,
         style: OutlinedButton.styleFrom(
           minimumSize: const Size.fromHeight(40),
           padding: const EdgeInsets.only(left: 16, right: 8),
@@ -239,7 +240,7 @@ class FilterPicker<T> extends StatelessWidget {
                   : const SizedBox.shrink(),
             ),
             AnimatedRotation(
-              turns: controller.isOpen ? 0.5 : 0,
+              turns: open ? 0.5 : 0,
               duration: Motion.spring.duration,
               curve: Motion.spring,
               child: const Icon(Icons.arrow_drop_down),
@@ -315,7 +316,7 @@ class _PickerPanelState<T> extends State<_PickerPanel<T>> {
                 controller: _scroll,
                 builder: (context, behavior) => ScrollConfiguration(
                   behavior: behavior,
-                  // Not a ListView: menus measure their content, which lazy lists don't support.
+                  // Not a ListView: the panel is only as tall as its content.
                   child: SingleChildScrollView(
                     controller: _scroll,
                     padding: const EdgeInsets.symmetric(vertical: 8),

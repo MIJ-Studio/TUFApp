@@ -13,6 +13,7 @@ import 'hover_tip.dart';
 import 'labels.dart';
 import 'level_card.dart';
 import 'level_popups.dart';
+import 'menu.dart';
 import 'motion.dart';
 import 'name_link.dart';
 import 'slide_overflow.dart';
@@ -453,7 +454,7 @@ class _ListButton extends StatelessWidget {
           : IconButton(
               tooltip: label,
               onPressed: toggle,
-              color: Theme.of(context).colorScheme.primary,
+              style: ButtonStyle(foregroundColor: WidgetStatePropertyAll(Theme.of(context).colorScheme.primary)),
               iconSize: 20,
               icon: Icon(icon),
             ),

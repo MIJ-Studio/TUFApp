@@ -6,6 +6,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
 import '../widgets/page_layout.dart';
+import '../widgets/select_menu.dart';
 import '../app_shortcuts.dart';
 import '../widgets/smooth_scroll.dart';
 
@@ -349,18 +350,12 @@ class SortMenu<T> extends StatelessWidget {
   final double width;
 
   @override
-  Widget build(BuildContext context) => DropdownMenu<T>(
-    // The selected label is only filled in on creation, so recreate the menu when it changes from outside
-    // or the language changes.
-    key: ValueKey((selected, appLanguage)),
-    initialSelection: selected,
-    label: Text(l10n.sort),
+  Widget build(BuildContext context) => SelectMenu<T>(
+    label: l10n.sort,
     width: width,
-    menuHeight: 420,
-    onSelected: (value) {
-      if (value != null) onChanged(value);
-    },
-    dropdownMenuEntries: [for (final value in values) DropdownMenuEntry(value: value, label: labelOf(value))],
+    choices: [for (final value in values) (value, labelOf(value))],
+    selected: selected,
+    onChanged: onChanged,
   );
 }
 

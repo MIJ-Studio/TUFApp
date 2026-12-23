@@ -5,10 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/controllers.dart';
 import '../../core/l10n.dart';
 import 'common.dart';
+import 'menu.dart';
 import 'motion.dart';
 import 'smooth_scroll.dart';
 import 'pack_progress.dart';
-import '../theme.dart';
 
 /// App bar button for work in the background (downloads, pack downloads, changes to the whole library). It shows the
 /// overall progress; clicking it lists what is running, waiting, finished and failed.
@@ -17,24 +17,16 @@ class ActivityButton extends StatelessWidget {
 
   static const _panelWidth = 420.0;
 
-  /// The icon button and the gap before it.
-  static const _buttonWidth = 48.0 + 8;
-
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final (installs, packs, library) = (app.installs, app.packs, app.library);
     final colors = Theme.of(context).colorScheme;
 
-    return MenuAnchor(
-      // The panel's right edge lines up with the button's.
-      alignmentOffset: const Offset(_buttonWidth - _panelWidth, 4),
-      style: const MenuStyle(
-        padding: WidgetStatePropertyAll(EdgeInsets.zero),
-        shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: Corners.medium)),
-      ),
-      menuChildren: const [_ActivityPanel()],
-      builder: (context, menu, _) => ListenableBuilder(
+    return PopupAnchor.panel(
+      alignEnd: true,
+      panel: const _ActivityPanel(),
+      builder: (context, open, toggle) => ListenableBuilder(
         listenable: Listenable.merge([installs, packs, library]),
         builder: (context, _) {
           final download = packs.download;
@@ -54,7 +46,7 @@ class ActivityButton extends StatelessWidget {
                       padding: const EdgeInsets.only(left: 8),
                       child: IconButton(
                         tooltip: busy ? l10n.showActivity : l10n.downloadHistory,
-                        onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+                        onPressed: toggle,
                         icon: Badge(
                           offset: const Offset(10, -8),
                           isLabelVisible: count > 0 || failed > 0,

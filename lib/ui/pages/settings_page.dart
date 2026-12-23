@@ -7,8 +7,8 @@ import '../../core/models/difficulty.dart';
 import '../../core/models/level.dart';
 import '../../core/tuf_api_client.dart';
 import '../app_shortcuts.dart';
-import '../theme.dart';
 import '../widgets/hover_tip.dart';
+import '../widgets/select_menu.dart';
 import '../widgets/setting_tiles.dart';
 import '../widgets/smooth_scroll.dart';
 
@@ -97,50 +97,20 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 }
 
-/// The dropdown of a setting: filled instead of outlined, since it already sits in a tile.
-class _Choice<T> extends StatelessWidget {
-  const _Choice({super.key, required this.selected, required this.choices, required this.onChanged});
-
-  final T selected;
-  final List<(T, String)> choices;
-  final ValueChanged<T> onChanged;
-
-  @override
-  Widget build(BuildContext context) => DropdownMenu<T>(
-    initialSelection: selected,
-    width: 200,
-    menuHeight: 420,
-    inputDecorationTheme: InputDecorationThemeData(
-      filled: true,
-      fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-      isDense: true,
-      constraints: const BoxConstraints.tightFor(height: 40),
-      // Puts the text right above the texts of the open menu.
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-      border: const OutlineInputBorder(borderRadius: Corners.medium, borderSide: BorderSide.none),
-    ),
-    onSelected: (value) {
-      if (value != null) onChanged(value);
-    },
-    dropdownMenuEntries: [for (final (value, label) in choices) DropdownMenuEntry(value: value, label: label)],
-  );
-}
-
 class _LanguageSetting extends StatelessWidget {
   const _LanguageSetting({required this.app});
 
   final AppController app;
 
-  /// The menu needs a non-null value for "follow the system", so languages are chosen by code ('' = system).
+  /// Languages are chosen by code ('' = follow the system).
   static const _system = '';
 
   @override
   Widget build(BuildContext context) => SettingTile(
     icon: Icons.translate,
     title: l10n.language,
-    control: _Choice<String>(
-      // The labels change with the language, so the menu is recreated with it.
-      key: ValueKey(appLanguage),
+    control: SelectMenu<String>(
+      width: 200,
       selected: app.languageChoice?.code ?? _system,
       choices: [
         (_system, l10n.systemLanguage(AppLanguage.system.nativeName)),
@@ -161,9 +131,8 @@ class _ZoomSetting extends StatelessWidget {
     icon: Icons.zoom_in,
     title: l10n.uiScale,
     detail: Text(l10n.uiScaleHint),
-    control: _Choice<double>(
-      // Shortcuts change the zoom too, so the menu follows it.
-      key: ValueKey((app.zoom, appLanguage)),
+    control: SelectMenu<double>(
+      width: 200,
       selected: app.zoom,
       choices: [for (final zoom in AppController.zoomLevels) (zoom, '${(zoom * 100).round()}%')],
       onChanged: app.setZoom,
