@@ -11,6 +11,7 @@ import 'core/l10n.dart';
 import 'core/level_manager.dart';
 import 'ui/app_shell.dart';
 import 'ui/app_shortcuts.dart';
+import 'ui/taskbar_progress.dart';
 import 'ui/theme.dart';
 
 Future<void> main() async {
@@ -54,6 +55,7 @@ class _TufAppState extends State<TufApp> {
   final _navigatorKey = GlobalKey<NavigatorState>();
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
   late StreamSubscription<String> _errors;
+  late TaskbarProgress _taskbar;
   late final _observer = AppNavigatorObserver(widget.controller.history);
 
   @override
@@ -61,6 +63,7 @@ class _TufAppState extends State<TufApp> {
     super.initState();
     widget.controller.addListener(_onAppChanged);
     _errors = widget.controller.errors.listen(_showError);
+    _taskbar = TaskbarProgress(widget.controller);
   }
 
   @override
@@ -71,6 +74,8 @@ class _TufAppState extends State<TufApp> {
       widget.controller.addListener(_onAppChanged);
       _errors.cancel();
       _errors = widget.controller.errors.listen(_showError);
+      _taskbar.dispose();
+      _taskbar = TaskbarProgress(widget.controller);
     }
   }
 
@@ -78,6 +83,7 @@ class _TufAppState extends State<TufApp> {
   void dispose() {
     widget.controller.removeListener(_onAppChanged);
     _errors.cancel();
+    _taskbar.dispose();
     super.dispose();
   }
 

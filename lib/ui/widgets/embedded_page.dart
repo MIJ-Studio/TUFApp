@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:webview_windows/webview_windows.dart';
 
-import '../window_full_screen.dart';
+import '../app_window.dart';
 import 'motion.dart';
 
 /// A web page shown inside the app (Edge WebView2 on Windows).
@@ -81,7 +81,7 @@ class _EmbeddedPageState extends State<EmbeddedPage> {
 
   @override
   void dispose() {
-    if (_isFullScreen) WindowFullScreen.set(false);
+    if (_isFullScreen) AppWindow.setFullScreen(false);
     for (final subscription in _subscriptions) {
       subscription.cancel();
     }
@@ -131,7 +131,7 @@ class _EmbeddedPageState extends State<EmbeddedPage> {
 
   void _setFullScreen(bool on) {
     if (on == _isFullScreen) return;
-    WindowFullScreen.set(on);
+    AppWindow.setFullScreen(on);
     setState(() {
       _isFullScreen = on;
       on ? _fullScreen.show() : _fullScreen.hide();

@@ -6,6 +6,9 @@
 #include <flutter/flutter_view_controller.h>
 #include <flutter/method_channel.h>
 
+#include <shobjidl.h>
+#include <wrl/client.h>
+
 #include <memory>
 
 #include "win32_window.h"
@@ -29,13 +32,17 @@ class FlutterWindow : public Win32Window {
   // window was before.
   void SetFullScreen(bool full_screen);
 
+  // Fills the window's taskbar button up to |percent| (0-100). Anything below
+  // removes the bar.
+  void SetTaskbarProgress(int percent);
+
   // The project to run.
   flutter::DartProject project_;
 
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
 
-  // Lets the app call |SetFullScreen| (lib/ui/window_full_screen.dart).
+  // Lets the app call the functions above (lib/ui/app_window.dart).
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_;
 
   bool full_screen_ = false;
@@ -43,6 +50,10 @@ class FlutterWindow : public Win32Window {
   // Style and place of the window before it went full screen.
   LONG_PTR windowed_style_ = 0;
   RECT windowed_frame_{};
+
+  // Created when there is progress to show for the first time.
+  Microsoft::WRL::ComPtr<ITaskbarList3> taskbar_;
+  int taskbar_progress_ = -1;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_
