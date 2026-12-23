@@ -6,6 +6,7 @@ import '../../core/models/facet.dart';
 import '../../core/models/level_detail.dart';
 import 'common.dart';
 import 'hover_tip.dart';
+import 'legacy_difficulty_icon.dart';
 import 'motion.dart';
 import '../theme.dart';
 
@@ -352,19 +353,21 @@ class _Rating extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final difficulty = AppScope.of(context).levels.catalog?.byId(rating.difficultyId);
-    final name = rating.legacy ?? difficulty?.name ?? '#${rating.difficultyId}';
+    if (rating.legacy case final legacy?) return HoverTip(message: legacy, child: LegacyDifficultyIcon(legacy));
+
+    final name = difficulty?.name ?? '#${rating.difficultyId}';
     final score = '${formatNumber(rating.baseScore > 0 ? rating.baseScore : difficulty?.baseScore ?? 0)} PP';
     return HoverTip(
-      message: rating.legacy == null ? '$name · $score' : name,
+      message: '$name · $score',
       child: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: 6,
         children: [
-          if (rating.legacy == null && difficulty?.icon != null)
+          if (difficulty?.icon != null)
             NetworkIcon(difficulty!.icon, size: 28)
           else
             Text(name, style: theme.textTheme.labelLarge),
-          if (rating.legacy == null) Text(score, style: theme.textTheme.labelMedium),
+          Text(score, style: theme.textTheme.labelMedium),
         ],
       ),
     );

@@ -17,6 +17,7 @@ import 'package:tufapp/ui/pages/level_viewer_page.dart';
 import 'package:tufapp/ui/pages/pass_viewer_page.dart';
 import 'package:tufapp/ui/widgets/detail_notes.dart';
 import 'package:tufapp/ui/widgets/hover_tip.dart';
+import 'package:tufapp/ui/widgets/legacy_difficulty_icon.dart';
 import 'package:tufapp/ui/widgets/level_card.dart';
 
 /// Histories, descriptions, likes and comments on the level and pass details pages.
@@ -144,6 +145,46 @@ void main() {
       width: 420,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('PGU 이전 난이도는 숫자가 든 아이콘으로 보여준다', (tester) async {
+    await pump(
+      tester,
+      const LevelViewerPage(
+        level: Level(id: 1, song: 'x', artist: 'y'),
+      ),
+      (path) => path == '/v2/database/levels/1'
+          ? {
+              'level': {'id': 1, 'song': 'x', 'artist': 'y'},
+              // Newest first, like the server.
+              'rerateHistory': [
+                {'oldLegacyValue': '20.4+', 'previousDiffId': null, 'newLegacyValue': null, 'newDiffId': 40},
+                {'oldLegacyValue': '21', 'previousDiffId': null, 'newLegacyValue': '20.4+', 'newDiffId': null},
+              ],
+              'curationHistory': <Object>[],
+            }
+          : null,
+    );
+    await tester.tap(tip('변경 기록'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    final icons = find.byType(LegacyDifficultyIcon);
+    expect([for (final icon in tester.widgetList<LegacyDifficultyIcon>(icons)) icon.value], ['21', '20.4+', '20.4+']);
+    expect({for (final icon in icons.evaluate()) icon.size}, {const Size.square(28)});
+    // Drawn inside the circle, however long.
+    for (final text in ['21', '20.4+']) {
+      final label = tester.getRect(find.text(text).first);
+      final circle = tester.getRect(find.ancestor(of: find.text(text), matching: icons).first);
+      expect(circle.contains(label.topLeft) && circle.contains(label.bottomRight), isTrue, reason: text);
+    }
+  });
+
+  test('옛 난이도 색: 21.0은 21과 같고, 모르는 값은 색이 없다', () {
+    expect(LegacyDifficultyIcon.colorOf('21'), const Color(0xFF2F0565));
+    expect(LegacyDifficultyIcon.colorOf('21.0'), LegacyDifficultyIcon.colorOf('21'));
+    expect(LegacyDifficultyIcon.colorOf('20.0+'), LegacyDifficultyIcon.colorOf('20+'));
+    expect(LegacyDifficultyIcon.colorOf('18'), isNull);
   });
 
   testWidgets('기록이 없는 레벨에는 아무것도 더하지 않는다', (tester) async {
