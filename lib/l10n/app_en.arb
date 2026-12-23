@@ -1835,17 +1835,6 @@
     }
   },
   "storage": "Storage",
-  "storageSummary": "{count} {count, plural, =1{level} other{levels}}  ·  {free} free on this drive",
-  "@storageSummary": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "free": {
-        "type": "Object"
-      }
-    }
-  },
   "storageImages": "Images",
   "storageVideos": "Videos",
   "storageAudio": "Music",
@@ -1890,6 +1879,19 @@
   "thisFreesSpace": "This deletes it from disk and frees {size}.",
   "@thisFreesSpace": {
     "placeholders": {
+      "size": {
+        "type": "Object"
+      }
+    }
+  },
+  "storageOutside": "Outside TUFApp",
+  "storageFree": "Free",
+  "storageDrive": "Drive {drive} {size}",
+  "@storageDrive": {
+    "placeholders": {
+      "drive": {
+        "type": "Object"
+      },
       "size": {
         "type": "Object"
       }

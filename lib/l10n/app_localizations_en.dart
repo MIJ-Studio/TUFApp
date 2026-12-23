@@ -2366,12 +2366,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get storage => 'Storage';
 
   @override
-  String storageSummary(int count, Object free) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'levels', one: 'level');
-    return '$count $_temp0  ·  $free free on this drive';
-  }
-
-  @override
   String get storageImages => 'Images';
 
   @override
@@ -2432,5 +2426,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String thisFreesSpace(Object size) {
     return 'This deletes it from disk and frees $size.';
+  }
+
+  @override
+  String get storageOutside => 'Outside TUFApp';
+
+  @override
+  String get storageFree => 'Free';
+
+  @override
+  String storageDrive(Object drive, Object size) {
+    return 'Drive $drive $size';
   }
 }

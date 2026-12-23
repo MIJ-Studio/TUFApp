@@ -4016,12 +4016,6 @@ abstract class AppLocalizations {
   /// **'Storage'**
   String get storage;
 
-  /// No description provided for @storageSummary.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} {count, plural, =1{level} other{levels}}  ·  {free} free on this drive'**
-  String storageSummary(int count, Object free);
-
   /// No description provided for @storageImages.
   ///
   /// In en, this message translates to:
@@ -4135,6 +4129,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This deletes it from disk and frees {size}.'**
   String thisFreesSpace(Object size);
+
+  /// No description provided for @storageOutside.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside TUFApp'**
+  String get storageOutside;
+
+  /// No description provided for @storageFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get storageFree;
+
+  /// No description provided for @storageDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Drive {drive} {size}'**
+  String storageDrive(Object drive, Object size);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

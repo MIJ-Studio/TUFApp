@@ -1,4 +1,5 @@
 import 'dart:isolate';
+import 'dart:math';
 
 import 'package:path/path.dart' as p;
 
@@ -36,7 +37,7 @@ class StoredLevel {
 
 /// What the library folder takes on disk.
 class LibraryStorage {
-  const LibraryStorage({required this.levels, required this.kinds, required this.leftovers, this.freeSpace});
+  const LibraryStorage({required this.levels, required this.kinds, required this.leftovers, this.drive});
 
   /// Every level, wherever it is in the library.
   final List<StoredLevel> levels;
@@ -47,8 +48,14 @@ class LibraryStorage {
   /// Bytes left in the temporary folder by downloads that were cut off (or that are running now).
   final int leftovers;
 
-  /// Bytes left on the drive of the library, or null if unknown.
-  final int? freeSpace;
+  /// The drive the library is on, or null if unknown.
+  final ({int size, int free})? drive;
+
+  /// Bytes on that drive that don't belong to the library, or null if unknown.
+  int? get outside => switch (drive) {
+    (:final size, :final free) => max(0, size - free - total),
+    null => null,
+  };
 
   int get total => kinds.values.fold(0, (sum, bytes) => sum + bytes);
 
@@ -112,7 +119,7 @@ class LibraryStorage {
       ],
       kinds: kinds,
       leftovers: leftovers,
-      freeSpace: Disk.freeSpace(root),
+      drive: Disk.driveOf(root),
     );
   }
 

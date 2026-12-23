@@ -56,7 +56,11 @@ void main() {
       expect(Disk.sizeOf(p.join(dir.path, 'nope')), 0);
     });
 
-    test('드라이브의 남은 공간을 안다', () => expect(Disk.freeSpace(root.path), greaterThan(0)), testOn: 'windows');
+    test('드라이브의 크기와 남은 공간을 안다', () {
+      final drive = Disk.driveOf(root.path)!;
+      expect(drive.free, greaterThan(0));
+      expect(drive.size, greaterThan(drive.free));
+    }, testOn: 'windows');
 
     test('다른 폴더로 가는 링크는 세지 않는다', () async {
       write('elsewhere/big.bin', 5000);
@@ -99,6 +103,14 @@ void main() {
       });
       expect(storage.total, 3165);
       expect(storage.leftovers, 0);
+    });
+
+    test('드라이브에서 레벨 폴더와 여유 공간을 뺀 나머지가 외부다', () {
+      LibraryStorage storage(({int size, int free})? drive) =>
+          LibraryStorage(levels: const [], kinds: const {FileKind.image: 30}, leftovers: 0, drive: drive);
+      expect(storage((size: 100, free: 20)).outside, 50);
+      expect(storage((size: 100, free: 90)).outside, 0, reason: '압축된 드라이브에서는 파일 크기의 합이 더 클 수 있다');
+      expect(storage(null).outside, isNull);
     });
 
     test('임시 폴더는 레벨이 아니라 남은 파일로 센다', () {
@@ -238,6 +250,11 @@ void main() {
     );
     await settle();
     expect(find.text('Zeta'), findsOneWidget);
+    if (Platform.isWindows) {
+      for (final part in ['영상', '외부', '여유 공간']) {
+        expect(find.text(part), findsOneWidget);
+      }
+    }
 
     await tester.tap(find.text('Zeta'));
     await settle();

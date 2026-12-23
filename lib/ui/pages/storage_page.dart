@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 
 import '../../app/controllers.dart';
 import '../../app/storage_controller.dart';
@@ -178,7 +179,9 @@ class _StoragePageState extends State<StoragePage> {
             controller: _scroll,
             scrollBehavior: behavior,
             slivers: [
-              PageSection(child: _Overview(storage: measured)),
+              PageSection(
+                child: _Overview(storage: measured, root: storage.library.rootPath),
+              ),
               PageSection(
                 child: TileGroup(
                   title: l10n.storageClearable,
@@ -285,9 +288,12 @@ class _StoragePageState extends State<StoragePage> {
   }
 }
 
-/// Total size, free space and what kinds of files fill the library.
+/// Total size, and a bar of the whole drive: the library by kind of file, everything else, and free space.
 class _Overview extends StatelessWidget {
-  const _Overview({required this.storage});
+  const _Overview({required this.storage, required this.root});
+
+  /// Path of the library.
+  final String root;
 
   final LibraryStorage storage;
 
@@ -313,11 +319,14 @@ class _Overview extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final muted = theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant);
-    final total = storage.total;
-    final free = storage.freeSpace;
+    final drive = storage.drive;
     final parts = [
       for (final MapEntry(key: kind, value: bytes) in storage.kinds.entries)
         if (bytes > 0) (name: _nameOf(kind), bytes: bytes, color: _colorOf(kind, colors)),
+      if (drive != null) ...[
+        (name: l10n.storageOutside, bytes: storage.outside!, color: colors.outline.withValues(alpha: 0.6)),
+        (name: l10n.storageFree, bytes: drive.free, color: colors.surfaceContainerHighest),
+      ],
     ];
 
     return Card(
@@ -327,50 +336,79 @@ class _Overview extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(formatBytes(total), style: theme.textTheme.headlineMediumEmphasized),
+            Text(formatBytes(storage.total), style: theme.textTheme.headlineMediumEmphasized),
             const SizedBox(height: 4),
             Text(
-              free == null
-                  ? l10n.levelCount(storage.levels.length)
-                  : l10n.storageSummary(storage.levels.length, formatBytes(free)),
+              [
+                l10n.levelCount(storage.levels.length),
+                if (drive != null) l10n.storageDrive(_driveName(root), formatBytes(drive.size)),
+              ].join('  ·  '),
               style: muted,
             ),
-            if (parts.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              _ShareBar(
-                parts: [
-                  for (final part in parts)
-                    (
-                      value: part.bytes,
-                      color: part.color,
-                      label: l10n.storageShare(part.name, formatBytes(part.bytes), _percent(part.bytes, total)),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 24,
-                runSpacing: 8,
-                children: [
-                  for (final part in parts)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: 8,
-                      children: [
-                        DecoratedBox(
-                          decoration: BoxDecoration(color: part.color, shape: BoxShape.circle),
-                          child: const SizedBox.square(dimension: 10),
-                        ),
-                        Text(part.name, style: theme.textTheme.bodyMedium),
-                        Text(formatBytes(part.bytes), style: muted),
-                      ],
-                    ),
-                ],
-              ),
-            ],
+            if (parts.isNotEmpty) ...[const SizedBox(height: 12), _Shares(parts: parts)],
           ],
         ),
       ),
+    );
+  }
+
+  /// "C:" of a path on that drive.
+  static String _driveName(String path) => p.rootPrefix(path).replaceFirst(RegExp(r'[\\/]+$'), '');
+}
+
+/// What a whole consists of: a bar split in proportion and the size of every part.
+class _Shares extends StatelessWidget {
+  const _Shares({required this.parts});
+
+  final List<({String name, int bytes, Color color})> parts;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final total = parts.fold(0, (sum, part) => sum + part.bytes);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        _ShareBar(
+          parts: [
+            for (final part in parts)
+              (
+                value: part.bytes,
+                color: part.color,
+                label: l10n.storageShare(part.name, formatBytes(part.bytes), _percent(part.bytes, total)),
+              ),
+          ],
+        ),
+        Wrap(
+          spacing: 24,
+          runSpacing: 8,
+          children: [
+            for (final part in parts)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 8,
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: part.color,
+                      shape: BoxShape.circle,
+                      // Free space has the color of an empty bar, which is hard to see as a dot.
+                      border: part.color == colors.surfaceContainerHighest ? Border.all(color: colors.outline) : null,
+                    ),
+                    child: const SizedBox.square(dimension: 10),
+                  ),
+                  Text(part.name, style: theme.textTheme.bodyMedium),
+                  Text(
+                    formatBytes(part.bytes),
+                    style: theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -392,8 +430,8 @@ class _ShareBar extends StatelessWidget {
   /// The pointer doesn't have to hit the thin bar exactly.
   static const _hitHeight = 24.0;
 
-  /// Tiny parts stay visible.
-  static const _minWidth = 4.0;
+  /// Tiny parts stay visible: a library is often a small part of its drive.
+  static const _minWidth = 6.0;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(

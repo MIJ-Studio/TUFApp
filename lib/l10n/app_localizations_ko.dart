@@ -2319,11 +2319,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get storage => '저장 공간';
 
   @override
-  String storageSummary(int count, Object free) {
-    return '레벨 $count개  ·  드라이브에 $free 남음';
-  }
-
-  @override
   String get storageImages => '이미지';
 
   @override
@@ -2384,5 +2379,16 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String thisFreesSpace(Object size) {
     return '디스크에서 지워지고 $size가 비워집니다.';
+  }
+
+  @override
+  String get storageOutside => '외부';
+
+  @override
+  String get storageFree => '여유 공간';
+
+  @override
+  String storageDrive(Object drive, Object size) {
+    return '$drive 드라이브 $size';
   }
 }

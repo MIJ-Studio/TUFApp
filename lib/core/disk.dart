@@ -108,15 +108,15 @@ abstract final class Disk {
     return total;
   }
 
-  /// Bytes the user can still write to the drive that [folder] is on, or null if unknown.
-  static int? freeSpace(String folder) {
+  /// Size and free space of the drive that [folder] is on, or null if unknown.
+  static ({int size, int free})? driveOf(String folder) {
     if (!Platform.isWindows) return null;
     final path = folder.toNativeUtf16();
-    final free = calloc<Uint64>();
+    final bytes = calloc<Uint64>(2);
     try {
-      return _freeSpace(path, free, nullptr, nullptr) == 0 ? null : free.value;
+      return _freeSpace(path, bytes, bytes + 1, nullptr) == 0 ? null : (size: bytes[1], free: bytes[0]);
     } finally {
-      calloc.free(free);
+      calloc.free(bytes);
       malloc.free(path);
     }
   }
