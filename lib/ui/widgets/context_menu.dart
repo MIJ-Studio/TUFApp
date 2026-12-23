@@ -95,6 +95,9 @@ class ContextMenuHostState extends State<ContextMenuHost> with SingleTickerProvi
   Object? _button;
   DateTime _closedAt = DateTime(0);
 
+  /// False once the page is in the background, where animations stand still.
+  bool _onScreen = true;
+
   bool get isOpen => _menu.isOpen;
 
   @override
@@ -107,8 +110,9 @@ class ContextMenuHostState extends State<ContextMenuHost> with SingleTickerProvi
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // The page went to the background (another tab was opened with a shortcut).
-    if (!TickerMode.valuesOf(context).enabled && isOpen) {
+    _onScreen = TickerMode.valuesOf(context).enabled;
+    // Another tab was opened. The menu may be closing already, because of the click on that tab.
+    if (!_onScreen && isOpen) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _menu.close();
       });
@@ -156,11 +160,17 @@ class ContextMenuHostState extends State<ContextMenuHost> with SingleTickerProvi
   }
 
   void _onClose(VoidCallback hideOverlay) {
-    if (_animation.status == AnimationStatus.reverse) return;
+    // In the background the animation would never finish, and the menu would stay over the other pages.
+    if (_onScreen && _animation.status == AnimationStatus.reverse) return;
     _closedAt = DateTime.now();
     if (_panelFocus.hasFocus && (_previousFocus?.context?.mounted ?? false)) _previousFocus!.requestFocus();
     _previousFocus = null;
-    _animation.reverse().whenComplete(hideOverlay);
+    if (_onScreen) {
+      _animation.reverse().whenComplete(hideOverlay);
+    } else {
+      _animation.value = 0;
+      hideOverlay();
+    }
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
