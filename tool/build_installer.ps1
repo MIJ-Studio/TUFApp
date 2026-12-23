@@ -17,12 +17,17 @@ $version = $versionLine.Matches[0].Groups[1].Value
 if (-not $SkipBuild) {
   # Incremental builds keep the icon font trimmed for an older build, so newly used icons come out blank.
   # Deleting it makes the build trim it again for the current code.
+  # The plugin list written by a failed build is kept in the same way, and an app without its plugins does not open.
   @(
+    '.dart_tool\flutter_build\dart_plugin_registrant.dart',
     'build\flutter_assets\fonts\MaterialIcons-Regular.otf',
     'build\windows\x64\runner\Release\data\flutter_assets\fonts\MaterialIcons-Regular.otf'
   ) | ForEach-Object { Join-Path $project $_ } | Where-Object { Test-Path $_ } | Remove-Item
   Push-Location $project
   try {
+    # The build alone does not notice packages missing from this computer's pub cache.
+    flutter pub get
+    if ($LASTEXITCODE -ne 0) { throw 'flutter pub get failed.' }
     flutter build windows --release
     if ($LASTEXITCODE -ne 0) { throw 'flutter build failed.' }
   } finally {

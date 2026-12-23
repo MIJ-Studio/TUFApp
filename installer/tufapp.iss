@@ -60,7 +60,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Type: filesandordirs; Name: "{app}\data"
 
 [Files]
-Source: "{#BuildDir}\*"; DestDir: "{app}"; Excludes: "*.lnk,*.pdb"; Flags: ignoreversion recursesubdirs createallsubdirs
+; kernel_blob.bin is left behind by debug builds; a release build never reads it.
+Source: "{#BuildDir}\*"; DestDir: "{app}"; Excludes: "*.lnk,*.pdb,kernel_blob.bin"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; The Visual C++ runtime sits next to the app, so PCs without the redistributable installed can still run it.
 Source: "{#VcRuntimeDir}\msvcp140.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#VcRuntimeDir}\vcruntime140.dll"; DestDir: "{app}"; Flags: ignoreversion
