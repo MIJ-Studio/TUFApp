@@ -92,6 +92,15 @@ void main() {
     expect(calls.last, (2, 4), reason: 'Page Up은 다섯 칸, 끝에서 멈춘다');
   });
 
+  testWidgets('노브 위 이름도 앱 글꼴로 쓴다', (tester) async {
+    await pumpSlider(tester);
+    final context = tester.element(find.byType(DifficultySlider));
+    for (final name in ['P0', 'P4']) {
+      final label = tester.widget<RichText>(find.descendant(of: find.text(name), matching: find.byType(RichText)));
+      expect(label.text.style?.fontFamily, Theme.of(context).textTheme.titleMedium?.fontFamily);
+    }
+  });
+
   testWidgets('화면 낭독기에 슬라이더로 알린다', (tester) async {
     final semantics = tester.ensureSemantics();
     await pumpSlider(tester, lower: 1, upper: 3);
