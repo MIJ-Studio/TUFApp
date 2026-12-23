@@ -335,6 +335,23 @@ class _PassDetails extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final flags = passFlags(pass);
+    final divider = Divider(height: 1, color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5));
+    final stats = [
+      _StatRow(label: l10n.score, value: formatScore(pass.score)),
+      _StatRow(
+        label: l10n.accuracy,
+        value: formatAccuracy(pass.accuracy),
+        glow: pass.isPureXPerfect
+            ? (JudgementColors.platinum, JudgementColors.platinumGlow)
+            : pass.isPurePerfect
+            ? (JudgementColors.perfect, JudgementColors.perfect)
+            : null,
+      ),
+      _StatRow(label: l10n.speed, value: '${formatSpeed(pass.speed)}x'),
+      // Rows without a rating are left out.
+      if (pass.feelingRating case final feeling?) _StatRow(label: l10n.feelingRating, value: feeling),
+      if (pass.expectedRating case final expected?) _StatRow(label: l10n.expectedRating, value: expected),
+    ];
 
     return Card(
       margin: EdgeInsets.zero,
@@ -344,24 +361,22 @@ class _PassDetails extends StatelessWidget {
           // Same height as the right column, so the spare space is split above and below.
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            _StatRow(label: l10n.score, value: formatScore(pass.score)),
-            _StatRow(
-              label: l10n.accuracy,
-              value: formatAccuracy(pass.accuracy),
-              glow: pass.isPureXPerfect
-                  ? (JudgementColors.platinum, JudgementColors.platinumGlow)
-                  : pass.isPurePerfect
-                  ? (JudgementColors.perfect, JudgementColors.perfect)
-                  : null,
+            // At the top right, like on the website.
+            Align(
+              alignment: Alignment.centerRight,
+              child: _Likes(count: likes),
             ),
-            _StatRow(label: l10n.speed, value: '${formatSpeed(pass.speed)}x'),
-            // Rows without a rating are left out.
-            if (pass.feelingRating case final feeling?) _StatRow(label: l10n.feelingRating, value: feeling),
-            if (pass.expectedRating case final expected?) _StatRow(label: l10n.expectedRating, value: expected),
-            _StatRow(label: l10n.likes, value: likes == null ? '-' : formatNumber(likes!), last: true),
+            const SizedBox(height: 12),
+            divider,
+            const SizedBox(height: 12),
+            for (final (index, stat) in stats.indexed)
+              Padding(
+                padding: EdgeInsets.only(bottom: index == stats.length - 1 ? 0 : 12),
+                child: stat,
+              ),
             if (flags.isNotEmpty) ...[
               const SizedBox(height: 16),
-              Divider(height: 1, color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5)),
+              divider,
               const SizedBox(height: 16),
               Wrap(
                 spacing: 8,
@@ -381,12 +396,31 @@ class _PassDetails extends StatelessWidget {
   }
 }
 
+class _Likes extends StatelessWidget {
+  const _Likes({required this.count});
+
+  /// null while it isn't known yet.
+  final int? count;
+
+  @override
+  Widget build(BuildContext context) => HoverTip(
+    message: l10n.likes,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 6,
+      children: [
+        Text(count == null ? '-' : formatNumber(count!), style: Theme.of(context).textTheme.titleMedium),
+        const Icon(Icons.favorite_border, size: 22),
+      ],
+    ),
+  );
+}
+
 class _StatRow extends StatelessWidget {
-  const _StatRow({required this.label, required this.value, this.last = false, this.glow});
+  const _StatRow({required this.label, required this.value, this.glow});
 
   final String label;
   final String value;
-  final bool last;
 
   /// Text color and glow color, to highlight special values like a pure perfect accuracy.
   final (Color, Color)? glow;
@@ -394,24 +428,21 @@ class _StatRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: EdgeInsets.only(bottom: last ? 0 : 12),
-      child: Row(
-        children: [
-          Text(label, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-          const Spacer(),
-          ValueBox(
-            child: Text(
-              value,
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: glow?.$1 ?? theme.colorScheme.onSecondaryContainer,
-                fontWeight: glow == null ? null : FontWeight.w700,
-                shadows: [if (glow case (_, final light)) Shadow(color: light.withValues(alpha: 0.8), blurRadius: 10)],
-              ),
+    return Row(
+      children: [
+        Text(label, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        const Spacer(),
+        ValueBox(
+          child: Text(
+            value,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: glow?.$1 ?? theme.colorScheme.onSecondaryContainer,
+              fontWeight: glow == null ? null : FontWeight.w700,
+              shadows: [if (glow case (_, final light)) Shadow(color: light.withValues(alpha: 0.8), blurRadius: 10)],
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

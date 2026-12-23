@@ -348,8 +348,11 @@ void main() {
           : null,
     );
     expect(tester.takeException(), isNull);
-    expect(find.text('좋아요'), findsOneWidget);
-    expect(find.text('12'), findsOneWidget);
+    // Likes are a heart at the top right of the card, above the score.
+    expect(find.text('좋아요'), findsNothing);
+    final likes = tester.getCenter(find.text('12'));
+    expect(likes.dy, lessThan(tester.getCenter(find.text('점수')).dy));
+    expect(tester.getCenter(find.byIcon(Icons.favorite_border)).dx, greaterThan(likes.dx));
     expect(find.text('U13~U14가 적당'), findsOneWidget);
     expect(find.text('이게되네'), findsOneWidget);
     expect(find.text('더 보기'), findsNothing, reason: '짧은 글은 접지 않는다');
