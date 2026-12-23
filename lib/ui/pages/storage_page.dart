@@ -180,7 +180,10 @@ class _StoragePageState extends State<StoragePage> {
             scrollBehavior: behavior,
             slivers: [
               PageSection(
-                child: _Overview(storage: measured, root: storage.library.rootPath),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: _Overview(storage: measured, root: storage.library.rootPath),
+                ),
               ),
               PageSection(
                 child: TileGroup(
@@ -331,6 +334,7 @@ class _Overview extends StatelessWidget {
 
     return Card(
       margin: EdgeInsets.zero,
+      shape: const RoundedRectangleBorder(borderRadius: Corners.large),
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(

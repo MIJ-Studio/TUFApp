@@ -43,7 +43,7 @@ class _NetworkIconState extends State<NetworkIcon> with SingleTickerProviderStat
   /// Fades in only on the first load; cached icons are drawn right away.
   /// Opacity is applied while painting. A layer like AnimatedOpacity makes lists with many icons expensive to draw,
   /// and can freeze half-faded inside a baked row ([RasterSnapshot]).
-  late final _fade = AnimationController(vsync: this, duration: Durations.short4);
+  late final _fade = AnimationController(vsync: this, duration: Motion.fast);
   late final _curve = CurvedAnimation(parent: _fade, curve: Motion.enter);
   bool _shown = false;
 
@@ -142,12 +142,10 @@ class JobProgressIndicator extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Progress updates every 100 ms, so animate between updates.
               if (job.fraction case final fraction?)
-                TweenAnimationBuilder<double>(
-                  tween: Tween(end: fraction),
-                  duration: Durations.short4,
-                  builder: (context, value, _) => LinearProgressIndicator(value: value),
+                SmoothProgress(
+                  value: fraction,
+                  builder: (context, value) => LinearProgressIndicator(value: value),
                 )
               else
                 const LinearProgressIndicator(),

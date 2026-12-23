@@ -2,6 +2,8 @@ import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'common.dart';
+import 'labels.dart';
+import 'motion.dart';
 
 /// Page content: fills the width, up to [pageMaxWidth] in the center.
 class PageWidth extends StatelessWidget {
@@ -36,6 +38,111 @@ class PageSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SliverToBoxAdapter(child: PageWidth(child: child));
+}
+
+/// Top of a tab: its name, and a line about it. Equally tall on every tab, so nothing jumps when switching between them.
+class PageTitle extends StatelessWidget {
+  const PageTitle({super.key, required this.title, required this.subtitle});
+
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 4,
+      children: [
+        EvenText(title, style: theme.textTheme.headlineMediumEmphasized),
+        FadeSwitcher(
+          alignment: Alignment.centerLeft,
+          child: EvenText(
+            subtitle,
+            key: ValueKey(subtitle),
+            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Heading of a part of a page, with buttons on the right.
+class SectionHeader extends StatelessWidget {
+  const SectionHeader({super.key, required this.title, this.subtitle, this.trailing = const []});
+
+  final String title;
+
+  /// Dim text next to the title (a count, etc.).
+  final String? subtitle;
+  final List<Widget> trailing;
+
+  /// Height of the row, that of a button, so the gaps are the same with and without buttons.
+  static const _height = 40.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 24, bottom: 12),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: _height),
+        child: Row(
+          spacing: 8,
+          children: [
+            Text(title, style: theme.textTheme.titleLargeEmphasized),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(left: 4),
+                child: Text(
+                  subtitle ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
+              ),
+            ),
+            ...trailing,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// How many results a list has.
+class ResultCount extends StatelessWidget {
+  const ResultCount({super.key, required this.text, required this.replacing});
+
+  /// Empty while the number isn't known.
+  final String text;
+
+  /// Whether other results are on the way, shown by a small indicator. Without results on screen the list has a large
+  /// one in their place, and a second one here would be too much.
+  final bool replacing;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 12,
+    children: [
+      FadeSwitcher(
+        alignment: Alignment.centerLeft,
+        child: Text(text, key: ValueKey(text), style: Theme.of(context).textTheme.titleSmall),
+      ),
+      AnimatedOpacity(
+        opacity: replacing ? 1 : 0,
+        duration: Motion.medium,
+        curve: Motion.standard,
+        // Merely making it transparent keeps it turning and repainting every frame while invisible.
+        child: TickerMode(
+          enabled: replacing,
+          child: const SizedBox.square(dimension: 24, child: LoadingIndicator()),
+        ),
+      ),
+    ],
+  );
 }
 
 /// Rows of a page whose heights are known without building them (see [KnownExtentList]).

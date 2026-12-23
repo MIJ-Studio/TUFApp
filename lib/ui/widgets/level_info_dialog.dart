@@ -40,7 +40,7 @@ class LevelInfoDialog extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 720, maxHeight: 720),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+          padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -110,7 +110,7 @@ class LevelInfoDialog extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 24),
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
@@ -140,7 +140,6 @@ class LevelInfoDialog extends StatelessWidget {
   }
 }
 
-/// Scrolls long content (with the app's smooth scrolling).
 /// One "Difficulty   U16" row.
 class _InfoRow extends StatelessWidget {
   const _InfoRow({required this.label, required this.value});
@@ -186,7 +185,7 @@ class _People extends StatelessWidget {
         const SizedBox(height: 8),
         for (final credit in credits)
           Padding(
-            padding: const EdgeInsets.only(bottom: 6),
+            padding: const EdgeInsets.only(bottom: 8),
             child: HoverTip(
               message: credit.creatorAliases.isEmpty ? '' : l10n.alsoKnownAs(credit.creatorAliases.join(', ')),
               // Tapping opens the creator page.

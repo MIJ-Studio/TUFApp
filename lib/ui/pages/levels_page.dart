@@ -96,7 +96,10 @@ class _LevelsPageState extends State<LevelsPage> {
       scrollBehavior: behavior,
       slivers: [
         PageSection(
-          child: const Padding(padding: EdgeInsets.only(top: 24), child: _Header()),
+          child: Padding(
+            padding: const EdgeInsets.only(top: 24),
+            child: PageTitle(title: l10n.levels, subtitle: l10n.findLevelsOnTUF),
+          ),
         ),
         PageSection(
           child: Padding(
@@ -123,6 +126,7 @@ class _LevelsPageState extends State<LevelsPage> {
         SliverAnimatedOpacity(
           opacity: levels.isSearching && levels.levels.isNotEmpty ? 0.45 : 1,
           duration: Motion.medium,
+          curve: Motion.standard,
           sliver: _LevelRows(
             scroll: _scroll,
             compact: levels.compact,
@@ -134,7 +138,7 @@ class _LevelsPageState extends State<LevelsPage> {
                 key: ValueKey((_resultsVersion, level.id)),
                 animate: isNew,
                 // Stagger cards that appear together.
-                delay: Duration(milliseconds: 35 * (index - _shownCount).clamp(0, 10)),
+                delay: Appear.stagger(index - _shownCount),
                 child: LevelCard(level: level, compact: levels.compact),
               );
             },
@@ -254,26 +258,6 @@ class _StartupState extends StatelessWidget {
             ),
     ),
   );
-}
-
-class _Header extends StatelessWidget {
-  const _Header();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(l10n.levels, style: theme.textTheme.headlineMediumEmphasized),
-        const SizedBox(height: 4),
-        Text(
-          l10n.findLevelsOnTUF,
-          style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-        ),
-      ],
-    );
-  }
 }
 
 // ───────────────────────── Search / sort / filter buttons ─────────────────────────
@@ -416,22 +400,7 @@ class _ResultsHeader extends StatelessWidget {
 
     return Row(
       children: [
-        FadeSwitcher(
-          alignment: Alignment.centerLeft,
-          child: Text(text, key: ValueKey(text), style: Theme.of(context).textTheme.titleSmall),
-        ),
-        AnimatedOpacity(
-          opacity: levels.isSearching ? 1 : 0,
-          duration: Motion.medium,
-          // Merely making it transparent keeps it spinning and repainting every frame while invisible.
-          child: TickerMode(
-            enabled: levels.isSearching,
-            child: const Padding(
-              padding: EdgeInsets.only(left: 12),
-              child: SizedBox.square(dimension: 24, child: LoadingIndicator()),
-            ),
-          ),
-        ),
+        ResultCount(text: text, replacing: levels.isSearching && levels.levels.isNotEmpty),
         const Spacer(),
         ConnectedButtons<bool>(
           choices: [

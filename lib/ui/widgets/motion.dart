@@ -3,12 +3,17 @@ import 'dart:async';
 import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../theme.dart';
+
 /// Animation durations and easing shared across the app, from the Material 3 motion tokens
 /// (Flutter's [Durations] and [Easing]).
 abstract final class Motion {
   static const fast = Durations.short3; // 150 ms
   static const medium = Durations.medium1; // 250 ms
   static const slow = Durations.medium3; // 350 ms
+
+  /// A chart drawing itself.
+  static const chart = Durations.extralong1; // 700 ms
 
   /// Something on screen moves or changes size, starting and ending on screen (M3 "emphasized").
   static const curve = Curves.easeInOutCubicEmphasized;
@@ -147,9 +152,28 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
   }
 }
 
+/// Glides to a progress that comes in steps, as downloads only report a few times a second.
+class SmoothProgress extends StatelessWidget {
+  const SmoothProgress({super.key, required this.value, required this.builder});
+
+  final double value;
+  final Widget Function(BuildContext context, double value) builder;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(end: value),
+    // At an even speed: easing would make a steady download stutter.
+    duration: Durations.short4,
+    builder: (context, value, _) => builder(context, value),
+  );
+}
+
 /// Slides up slightly and fades in when first built. Shown immediately if [animate] is false.
 class Appear extends StatefulWidget {
   const Appear({super.key, required this.child, this.animate = true, this.delay = Duration.zero});
+
+  /// [delay] of the rows of a list that appear together, one after another.
+  static Duration stagger(int index) => Duration(milliseconds: 35 * index.clamp(0, 10));
 
   final Widget child;
   final bool animate;
@@ -236,8 +260,6 @@ class HoverCard extends StatefulWidget {
 }
 
 class _HoverCardState extends State<HoverCard> {
-  static const _radius = 12.0;
-
   /// Material 3 focus indicator: 3 dp thick, 2 dp outside the card.
   static const _focusWidth = 3.0;
   static const _focusGap = 2.0;
@@ -271,7 +293,7 @@ class _HoverCardState extends State<HoverCard> {
     final colors = Theme.of(context).colorScheme;
     final card = Container(
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(color: colors.surfaceContainerLow, borderRadius: BorderRadius.circular(_radius)),
+      decoration: BoxDecoration(color: colors.surfaceContainerLow, borderRadius: Corners.medium),
       child: Stack(
         children: [
           if (widget.background case final background?) Positioned.fill(child: background(context, _hovered)),
@@ -337,7 +359,8 @@ class _HoverCardState extends State<HoverCard> {
                       curve: Motion.standard,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(_radius + _focusGap + _focusWidth),
+                          borderRadius:
+                              Corners.medium + const BorderRadius.all(Radius.circular(_focusGap + _focusWidth)),
                           border: Border.all(color: colors.secondary, width: _focusWidth),
                         ),
                       ),

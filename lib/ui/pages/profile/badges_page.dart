@@ -454,7 +454,7 @@ class BadgeCard extends StatelessWidget {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 10,
+        spacing: 12,
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,

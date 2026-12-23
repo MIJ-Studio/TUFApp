@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/controllers.dart';
@@ -281,8 +283,10 @@ class _PlayerCard extends StatelessWidget {
                               ],
                             ),
                     ),
-                    // Ranked score without this pass.
-                    if (score != null && score.previous > 0)
+                    // Ranked score without this pass, unless it makes no difference.
+                    if (score != null &&
+                        score.previous > 0 &&
+                        formatScore(score.previous) != formatScore(score.current))
                       HoverTip(
                         message: l10n.rankedScoreWithoutThis,
                         child: Text(
@@ -435,9 +439,8 @@ class _StatRow extends StatelessWidget {
         ValueBox(
           child: Text(
             value,
-            style: theme.textTheme.labelLarge?.copyWith(
+            style: (glow == null ? theme.textTheme.labelLarge : theme.textTheme.labelLargeEmphasized)?.copyWith(
               color: glow?.$1 ?? theme.colorScheme.onSecondaryContainer,
-              fontWeight: glow == null ? null : FontWeight.w700,
               shadows: [if (glow case (_, final light)) Shadow(color: light.withValues(alpha: 0.8), blurRadius: 10)],
             ),
           ),
@@ -459,15 +462,27 @@ class _JudgementBox extends StatelessWidget {
   /// Perfect− and Perfect+ recorded together: one Perfect cell before the center XPerfect.
   final bool combined;
 
+  static const _maxCellWidth = 88.0;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    Widget cell(Judgement judgement, int value) => _Judgement(
-      label: judgement.labelIn(xPerfect: xPerfect),
-      value: value,
-      color: JudgementColors.of(judgement, xPerfect: xPerfect),
-      big: judgement == Judgement.perfect,
-    );
+    (Judgement, int) cell(Judgement judgement, int value) => (judgement, value);
+    final near = [
+      cell(Judgement.earlyPerfect, judgements.earlyPerfect),
+      if (xPerfect && combined) cell(Judgement.perfectBand, judgements.perfectBand),
+      if (xPerfect && !combined) cell(Judgement.perfectMinus, judgements.perfectMinus),
+      cell(Judgement.perfect, judgements.perfect),
+      if (xPerfect && !combined) cell(Judgement.perfectPlus, judgements.perfectPlus),
+      cell(Judgement.latePerfect, judgements.latePerfect),
+    ];
+    final far = [
+      cell(Judgement.tooEarly, judgements.earlyDouble),
+      cell(Judgement.early, judgements.earlySingle),
+      cell(Judgement.late, judgements.lateSingle),
+      cell(Judgement.tooLate, judgements.lateDouble),
+    ];
+    final columns = max(near.length, far.length);
 
     return Container(
       width: double.infinity,
@@ -480,26 +495,31 @@ class _JudgementBox extends StatelessWidget {
         children: [
           Text(l10n.judgements, style: theme.textTheme.titleSmall),
           const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              cell(Judgement.earlyPerfect, judgements.earlyPerfect),
-              if (xPerfect && combined) cell(Judgement.perfectBand, judgements.perfectBand),
-              if (xPerfect && !combined) cell(Judgement.perfectMinus, judgements.perfectMinus),
-              cell(Judgement.perfect, judgements.perfect),
-              if (xPerfect && !combined) cell(Judgement.perfectPlus, judgements.perfectPlus),
-              cell(Judgement.latePerfect, judgements.latePerfect),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              cell(Judgement.tooEarly, judgements.earlyDouble),
-              cell(Judgement.early, judgements.earlySingle),
-              cell(Judgement.late, judgements.lateSingle),
-              cell(Judgement.tooLate, judgements.lateDouble),
-            ],
+          // Cells of one width in both rows, or the length of each label would decide where its number stands.
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: _maxCellWidth * columns),
+            child: Column(
+              spacing: 8,
+              children: [
+                for (final row in [near, far])
+                  Row(
+                    children: [
+                      if (row.length < columns) Spacer(flex: columns - row.length),
+                      for (final (judgement, value) in row)
+                        Expanded(
+                          flex: 2,
+                          child: _Judgement(
+                            label: judgement.labelIn(xPerfect: xPerfect),
+                            value: value,
+                            color: JudgementColors.of(judgement, xPerfect: xPerfect),
+                            big: judgement == Judgement.perfect,
+                          ),
+                        ),
+                      if (row.length < columns) Spacer(flex: columns - row.length),
+                    ],
+                  ),
+              ],
+            ),
           ),
         ],
       ),
@@ -521,13 +541,16 @@ class _Judgement extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        // Long labels shrink in a narrow window rather than run into the next one.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(label, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        ),
         const SizedBox(height: 2),
         Text(
           formatNumber(value),
-          style: (big ? theme.textTheme.titleMedium : theme.textTheme.titleSmall)?.copyWith(
+          style: (big ? theme.textTheme.titleMediumEmphasized : theme.textTheme.titleSmallEmphasized)?.copyWith(
             color: color,
-            fontWeight: FontWeight.w700,
           ),
         ),
       ],

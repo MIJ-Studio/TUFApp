@@ -45,7 +45,7 @@ class _DifficultySliderState extends State<DifficultySlider> {
   static const _labelWidth = 140.0;
   static const _height = 92.0;
 
-  static const _moveDuration = Durations.medium1;
+  static const _moveDuration = Motion.medium;
   static const _moveCurve = Motion.curve;
 
   late int _lower = _clamp(widget.lower);
@@ -247,7 +247,8 @@ class _DifficultySliderState extends State<DifficultySlider> {
           child: Text(
             words.length > 1 ? words.sublist(1).join(' ') : '',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 11.2, color: Theme.of(context).colorScheme.onSurfaceVariant),
+            style: Theme.of(context).textTheme.labelSmall
+                ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
         ),
       ),
@@ -327,7 +328,8 @@ class _DifficultySliderState extends State<DifficultySlider> {
         width: _labelWidth,
         child: IgnorePointer(
           child: AnimatedDefaultTextStyle(
-            duration: Durations.short3,
+            duration: Motion.fast,
+            curve: Motion.standard,
             // Not a bare TextStyle: this replaces the style around it, so the font would be the system's.
             style: Theme.of(context).textTheme.titleMedium!.copyWith(
               fontSize: 17.6,

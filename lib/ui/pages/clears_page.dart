@@ -237,7 +237,7 @@ class _Player extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   ProfileAvatar(avatar: pass.avatar, size: 36),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   // Nothing else goes under the name here, so the flag sits below it.
                   Flexible(
                     child: Column(

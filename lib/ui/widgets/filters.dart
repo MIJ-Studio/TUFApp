@@ -8,6 +8,7 @@ import '../../core/models/search_models.dart';
 import 'common.dart';
 import 'connected_buttons.dart';
 import 'difficulty_slider.dart';
+import 'labels.dart';
 import 'menu.dart';
 import 'motion.dart';
 import 'smooth_scroll.dart';
@@ -73,7 +74,7 @@ class FilterOption<T> extends StatelessWidget {
     crossAxisAlignment: expand ? CrossAxisAlignment.stretch : CrossAxisAlignment.start,
     spacing: 8,
     children: [
-      Text(label, style: Theme.of(context).textTheme.labelLarge),
+      EvenText(label, style: Theme.of(context).textTheme.labelLarge),
       ConnectedButtons<T>(
         expand: expand,
         choices: [for (final value in values) ConnectedChoice(value, label: labelOf(value))],

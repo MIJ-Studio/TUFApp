@@ -260,7 +260,7 @@ class _LibraryPageState extends State<LibraryPage> {
                               return Appear(
                                 key: ValueKey(entry.relativePath),
                                 animate: !_shownPaths.contains(entry.relativePath),
-                                delay: firstShow ? Duration(milliseconds: 30 * index.clamp(0, 10)) : Duration.zero,
+                                delay: firstShow ? Appear.stagger(index) : Duration.zero,
                                 child: _EntryRow(
                                   entry: entry,
                                   library: library,
@@ -796,7 +796,6 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final count = library.installedCount;
     final checking = library.isCheckingUpdates;
     final checked = library.lastUpdateCheck;
@@ -811,21 +810,7 @@ class _Header extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l10n.library, style: theme.textTheme.headlineMediumEmphasized),
-              const SizedBox(height: 4),
-              FadeSwitcher(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  summary,
-                  key: ValueKey(summary),
-                  style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                ),
-              ),
-            ],
-          ),
+          child: PageTitle(title: l10n.library, subtitle: summary),
         ),
         AnimatedSize(
           duration: Motion.medium,
@@ -1134,6 +1119,7 @@ class _CrumbTargetState extends State<_CrumbTarget> {
       },
       builder: (context, candidate, rejected) => AnimatedContainer(
         duration: Motion.fast,
+        curve: Motion.standard,
         decoration: BoxDecoration(
           color: _hovered ? theme.colorScheme.secondaryContainer : Colors.transparent,
           borderRadius: Corners.small,
@@ -1363,7 +1349,7 @@ class _NameDialogState extends State<_NameDialog> {
       child: TextField(
         controller: _controller,
         autofocus: true,
-        decoration: InputDecoration(labelText: widget.label),
+        decoration: InputDecoration(border: const OutlineInputBorder(), labelText: widget.label),
         onSubmitted: (_) => _submit(),
       ),
     ),

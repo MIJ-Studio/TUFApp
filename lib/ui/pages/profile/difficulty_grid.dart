@@ -240,7 +240,7 @@ class _DifficultyCell extends StatelessWidget {
           else
             Text(
               difficulty.name.length > 2 ? difficulty.name.substring(0, 2) : difficulty.name,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w800),
+              style: Theme.of(context).textTheme.labelSmallEmphasized,
             ),
         ],
       ),

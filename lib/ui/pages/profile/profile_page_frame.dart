@@ -124,10 +124,7 @@ class _ProfilePageFrameState<T> extends State<ProfilePageFrame<T>> {
             child: index == 0 ? Padding(padding: const EdgeInsets.only(top: 16), child: child) : child,
           ),
         if (list != null) ...[
-          if (header != null)
-            PageSection(
-              child: Padding(padding: const EdgeInsets.only(top: 12), child: header(context, data, list)),
-            ),
+          if (header != null) PageSection(child: header(context, data, list)),
           if (item != null)
             PageRows(
               count: list.items.length,

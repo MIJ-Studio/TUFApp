@@ -91,9 +91,17 @@ class _PackListState extends State<_PackList> {
   final _scroll = SmoothScrollController();
   final _search = TextEditingController();
 
+  /// Incremented when new results arrive; part of the card keys so new results replay the entrance animation.
+  int _resultsVersion = 0;
+  bool _wasSearching = false;
+
+  /// Cards before this index were already shown, so they are built without the animation.
+  int _shownCount = 0;
+
   @override
   void initState() {
     super.initState();
+    _shownCount = widget.packs.packs.length;
     _search.text = widget.packs.query;
     _scroll.addListener(_maybeLoadMore);
   }
@@ -112,7 +120,13 @@ class _PackListState extends State<_PackList> {
   @override
   Widget build(BuildContext context) {
     final packs = widget.packs;
+    if (_wasSearching && !packs.isSearching) {
+      _resultsVersion++;
+      _shownCount = 0;
+    }
+    _wasSearching = packs.isSearching;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _shownCount = packs.packs.length;
       if (mounted && packs.hasMore && !packs.isLoadingMore && !packs.isSearching) _maybeLoadMore();
       // Sync the search box when the query was set elsewhere (a profile's "View user's packs").
       if (mounted && _search.text != packs.query) _search.text = packs.query;
@@ -128,7 +142,10 @@ class _PackListState extends State<_PackList> {
           scrollBehavior: behavior,
           slivers: [
             PageSection(
-              child: const Padding(padding: EdgeInsets.only(top: 24), child: _ListHeader()),
+              child: Padding(
+                padding: const EdgeInsets.only(top: 24),
+                child: PageTitle(title: l10n.levelPacks, subtitle: l10n.browseLevelPacksMade),
+              ),
             ),
             PageSection(
               child: Padding(
@@ -139,13 +156,20 @@ class _PackListState extends State<_PackList> {
             PageSection(
               child: Padding(
                 padding: const EdgeInsets.only(top: 16, bottom: 12),
-                child: _ListResultsHeader(packs: packs),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: ResultCount(
+                    text: packs.hasSearched && packs.error == null ? l10n.packCount(packs.total) : '',
+                    replacing: packs.isSearching && packs.packs.isNotEmpty,
+                  ),
+                ),
               ),
             ),
             _centeredSliver(
               SliverAnimatedOpacity(
                 opacity: packs.isSearching && packs.packs.isNotEmpty ? 0.45 : 1,
                 duration: Motion.medium,
+                curve: Motion.standard,
                 sliver: SliverGrid.builder(
                   gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                     maxCrossAxisExtent: 400,
@@ -156,7 +180,12 @@ class _PackListState extends State<_PackList> {
                   itemCount: packs.packs.length,
                   itemBuilder: (context, index) {
                     final pack = packs.packs[index];
-                    return _PackCard(key: ValueKey(pack.id), pack: pack, onOpen: () => packs.open(pack));
+                    return Appear(
+                      key: ValueKey((_resultsVersion, pack.id)),
+                      animate: index >= _shownCount,
+                      delay: Appear.stagger(index - _shownCount),
+                      child: _PackCard(pack: pack, onOpen: () => packs.open(pack)),
+                    );
                   },
                 ),
               ),
@@ -165,26 +194,6 @@ class _PackListState extends State<_PackList> {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _ListHeader extends StatelessWidget {
-  const _ListHeader();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(l10n.levelPacks, style: theme.textTheme.headlineMediumEmphasized),
-        const SizedBox(height: 4),
-        Text(
-          l10n.browseLevelPacksMade,
-          style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-        ),
-      ],
     );
   }
 }
@@ -221,38 +230,6 @@ class _ListToolbar extends StatelessWidget {
   );
 }
 
-class _ListResultsHeader extends StatelessWidget {
-  const _ListResultsHeader({required this.packs});
-
-  final PacksController packs;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final text = packs.hasSearched && packs.error == null ? l10n.packCount(packs.total) : '';
-
-    return Row(
-      children: [
-        FadeSwitcher(
-          alignment: Alignment.centerLeft,
-          child: Text(text, key: ValueKey(text), style: theme.textTheme.titleSmall),
-        ),
-        AnimatedOpacity(
-          opacity: packs.isSearching ? 1 : 0,
-          duration: Motion.medium,
-          child: TickerMode(
-            enabled: packs.isSearching,
-            child: const Padding(
-              padding: EdgeInsets.only(left: 12),
-              child: SizedBox.square(dimension: 24, child: LoadingIndicator()),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class _ListFooter extends StatelessWidget {
   const _ListFooter({required this.packs});
 
@@ -276,7 +253,7 @@ class _ListFooter extends StatelessWidget {
       );
     } else if (packs.loadMoreError case final message?) {
       content = LoadMoreError(key: const ValueKey('more-error'), message: message, onRetry: packs.retryLoadMore);
-    } else if (packs.isLoadingMore || (!packs.hasSearched && packs.isSearching)) {
+    } else if (packs.isLoadingMore || (packs.isSearching && packs.packs.isEmpty)) {
       content = const Padding(
         key: ValueKey('loading'),
         padding: EdgeInsets.all(24),
@@ -317,7 +294,7 @@ class _ListFooter extends StatelessWidget {
 
 /// One pack card: an accent bar on top and a preview of the first few levels.
 class _PackCard extends StatelessWidget {
-  const _PackCard({super.key, required this.pack, required this.onOpen});
+  const _PackCard({required this.pack, required this.onOpen});
 
   static const height = 268.0;
   static const _previewCount = 3;
@@ -493,6 +470,7 @@ class _PackCardBar extends StatelessWidget {
     if (download == null || download.packId != pack.id || download.finished) {
       return AnimatedContainer(
         duration: Motion.fast,
+        curve: Motion.standard,
         height: _height,
         color: color.withValues(alpha: hovered ? 1 : 0.55),
       );
@@ -500,10 +478,9 @@ class _PackCardBar extends StatelessWidget {
 
     return PackProgress(
       download: download,
-      builder: (context, value, _) => TweenAnimationBuilder<double>(
-        tween: Tween(end: value),
-        duration: Durations.short4,
-        builder: (context, value, _) => LinearProgressIndicator(
+      builder: (context, value, _) => SmoothProgress(
+        value: value,
+        builder: (context, value) => LinearProgressIndicator(
           value: value,
           minHeight: _activeHeight,
           // Flush with the edges of the card, so without the rounded ends and gaps.
@@ -547,7 +524,7 @@ class _IconStripState extends State<_IconStrip> with SingleTickerProviderStateMi
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(vsync: this, duration: Durations.medium4, value: widget.icons.isEmpty ? 0 : 1);
+    _controller = AnimationController(vsync: this, duration: Motion.slow, value: widget.icons.isEmpty ? 0 : 1);
     _curved = CurvedAnimation(parent: _controller, curve: Motion.enter);
   }
 
@@ -978,7 +955,7 @@ class _PackDetailViewState extends State<_PackDetailView> with TickerProviderSta
                 slivers: [
                   PageSection(
                     child: Padding(
-                      padding: const EdgeInsets.only(top: 20),
+                      padding: const EdgeInsets.only(top: 24),
                       child: Align(
                         alignment: Alignment.centerLeft,
                         child: OutlinedButton.icon(
@@ -997,9 +974,16 @@ class _PackDetailViewState extends State<_PackDetailView> with TickerProviderSta
                   ),
                   if (detail != null)
                     PageSection(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 24, bottom: 12),
-                        child: _ItemsHeader(packs: packs, detail: detail),
+                      child: SectionHeader(
+                        title: l10n.items,
+                        trailing: [
+                          if (detail.items.any((node) => node is PackFolder))
+                            TextButton.icon(
+                              onPressed: () => packs.setAllExpanded(!packs.allExpanded),
+                              icon: Icon(packs.allExpanded ? Icons.unfold_less : Icons.unfold_more),
+                              label: Text(packs.allExpanded ? l10n.collapseAll : l10n.expandAll),
+                            ),
+                        ],
                       ),
                     ),
                   if (detail != null) _contents(pack, detail.items),
@@ -1081,7 +1065,7 @@ class _DetailHeader extends StatelessWidget {
                     ],
                   ),
                   if (pack.description case final description? when description.trim().isNotEmpty) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     Text(
                       description.trim(),
                       maxLines: 4,
@@ -1105,33 +1089,6 @@ class _DetailHeader extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _ItemsHeader extends StatelessWidget {
-  const _ItemsHeader({required this.packs, required this.detail});
-
-  final PacksController packs;
-  final LevelPackDetail detail;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final hasFolders = detail.items.any((node) => node is PackFolder);
-    final allExpanded = packs.allExpanded;
-
-    return Row(
-      children: [
-        Text(l10n.items, style: theme.textTheme.titleLargeEmphasized),
-        const Spacer(),
-        if (hasFolders)
-          TextButton.icon(
-            onPressed: () => packs.setAllExpanded(!allExpanded),
-            icon: Icon(allExpanded ? Icons.unfold_less : Icons.unfold_more),
-            label: Text(allExpanded ? l10n.collapseAll : l10n.expandAll),
-          ),
-      ],
     );
   }
 }
@@ -1317,10 +1274,9 @@ class _PackDownloadButton extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  TweenAnimationBuilder<double>(
-                    tween: Tween(end: value),
-                    duration: Durations.short4,
-                    builder: (context, value, _) => LinearProgressIndicator(value: value),
+                  SmoothProgress(
+                    value: value,
+                    builder: (context, value) => LinearProgressIndicator(value: value),
                   ),
                   const SizedBox(height: 4),
                   Text(

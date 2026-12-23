@@ -317,7 +317,11 @@ void main() {
       expect(app.clears.isStarted, isFalse);
       expect(find.byType(EmptyState), findsNothing);
       expect(find.textContaining('0개'), findsNothing);
-      expect(find.byType(LoadingIndicator), findsWidgets);
+      // One in place of the results; the small one next to the count is only for replacing results already shown.
+      expect(
+        find.byType(LoadingIndicator).evaluate().where((element) => TickerMode.valuesOf(element).enabled),
+        hasLength(1),
+      );
     });
 
     testWidgets('필터를 열어도 좁은 창에서 넘치지 않는다', (tester) async {

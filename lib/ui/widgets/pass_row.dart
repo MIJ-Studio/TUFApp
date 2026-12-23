@@ -217,7 +217,7 @@ class PassRow extends StatelessWidget {
                   formatScore(pass.score),
                   maxLines: 1,
                   softWrap: false,
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                  style: theme.textTheme.titleMediumEmphasized,
                 ),
                 // On rows with a chip only the score column moves up; accuracy and speed stay aligned with other rows.
                 below: chip,
@@ -337,9 +337,8 @@ class _Accuracy extends StatelessWidget {
       formatAccuracy(pass.accuracy),
       maxLines: 1,
       softWrap: false,
-      style: theme.textTheme.titleMedium?.copyWith(
+      style: (color == null ? theme.textTheme.titleMedium : theme.textTheme.titleMediumEmphasized)?.copyWith(
         color: color,
-        fontWeight: color == null ? null : FontWeight.w700,
         shadows: color == null ? null : [Shadow(color: color, blurRadius: 8)],
       ),
     );
@@ -372,9 +371,8 @@ class JudgementStrip extends StatelessWidget {
               child: Text(
                 formatNumber(value),
                 maxLines: 1,
-                style: theme.textTheme.labelMedium?.copyWith(
+                style: theme.textTheme.labelMediumEmphasized?.copyWith(
                   color: JudgementColors.of(judgement, xPerfect: xPerfect),
-                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),

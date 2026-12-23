@@ -8,6 +8,7 @@ import 'package:tufapp/core/models/level.dart';
 import 'package:tufapp/core/models/pass.dart';
 import 'package:tufapp/core/tuf_api_client.dart';
 import 'package:tufapp/ui/pages/pass_viewer_page.dart';
+import 'package:tufapp/ui/theme.dart';
 
 /// Pass page: score, judgements and flags must be shown.
 void main() {
@@ -51,7 +52,7 @@ void main() {
       AppScope(
         controller: app,
         child: MaterialApp(
-          theme: ThemeData.dark(),
+          theme: buildAppTheme(),
           home: PassViewerPage(level: level, pass: pass),
         ),
       ),
@@ -68,6 +69,17 @@ void main() {
     expect(find.text('체감 난이도'), findsOneWidget);
     expect(find.text('예상 난이도'), findsNothing);
     expect(find.text('없음'), findsNothing);
+    // Their columns are evenly spaced, however long the labels are.
+    List<double> gaps(List<String> labels) {
+      final centers = [for (final label in labels) tester.getCenter(find.text(label)).dx];
+      return [for (var i = 1; i < centers.length; i++) centers[i] - centers[i - 1]];
+    }
+
+    final near = gaps(['빠름', '정확', '느림']);
+    expect(near.first, moreOrLessEquals(near.last));
+    for (final gap in gaps(['너무 빠름', '빠름!', '느림!', '너무 느림'])) {
+      expect(gap, moreOrLessEquals(near.first));
+    }
     // Judgements: same values in the same places as the website.
     expect(find.text('6,275'), findsOneWidget);
     expect(find.text('9'), findsOneWidget);
@@ -115,7 +127,7 @@ void main() {
       AppScope(
         controller: app,
         child: MaterialApp(
-          theme: ThemeData.dark(),
+          theme: buildAppTheme(),
           home: PassViewerPage(level: level, pass: xPerfect),
         ),
       ),
@@ -173,7 +185,7 @@ void main() {
       AppScope(
         controller: app,
         child: MaterialApp(
-          theme: ThemeData.dark(),
+          theme: buildAppTheme(),
           home: PassViewerPage(level: level, pass: combined),
         ),
       ),
@@ -198,7 +210,7 @@ void main() {
       AppScope(
         controller: app,
         child: MaterialApp(
-          theme: ThemeData.dark(),
+          theme: buildAppTheme(),
           home: PassViewerPage(level: level, pass: pass),
         ),
       ),
@@ -221,7 +233,7 @@ void main() {
       AppScope(
         controller: app,
         child: MaterialApp(
-          theme: ThemeData.dark(),
+          theme: buildAppTheme(),
           home: PassViewerPage(level: level, pass: pass),
         ),
       ),

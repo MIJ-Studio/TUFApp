@@ -184,7 +184,7 @@ class _SlideOverflowState extends State<SlideOverflow> with SingleTickerProvider
   static const _speedPerSecond = 60.0;
 
   /// Returning is fast.
-  static const _returnDuration = Durations.medium2;
+  static const _returnDuration = Motion.medium;
 
   late final AnimationController _controller = AnimationController(vsync: this);
   final _key = GlobalKey();

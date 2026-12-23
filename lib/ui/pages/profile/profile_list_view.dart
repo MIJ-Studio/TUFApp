@@ -6,8 +6,8 @@ import '../../../core/l10n.dart';
 import '../../../core/models/profile.dart';
 import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
+import '../../widgets/page_layout.dart';
 import 'profile_lists.dart';
-import 'profile_section.dart';
 import '../browse_page.dart';
 
 /// Title and toolbar above a long list, shaped like the levels page toolbar (search, sort, order).
@@ -38,7 +38,7 @@ class _ListToolbar extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      ProfileSectionHeader(title: title, subtitle: subtitle),
+      SectionHeader(title: title, subtitle: subtitle),
       Row(
         children: [
           Expanded(

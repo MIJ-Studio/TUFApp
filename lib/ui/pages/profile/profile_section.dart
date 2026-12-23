@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n.dart';
 import '../../widgets/motion.dart';
+import '../../widgets/page_layout.dart';
 import '../../theme.dart';
 
 /// One profile module: title on the left, buttons on the right, collapsible (like the level page's "Leaderboard").
@@ -36,7 +37,7 @@ class _ProfileSectionState extends State<ProfileSection> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      ProfileSectionHeader(
+      SectionHeader(
         title: widget.title,
         subtitle: widget.subtitle,
         trailing: [
@@ -57,34 +58,6 @@ class _ProfileSectionState extends State<ProfileSection> {
       Reveal(visible: _expanded, child: widget.child),
     ],
   );
-}
-
-/// Module title row (same look as the level page's "Leaderboard" row).
-class ProfileSectionHeader extends StatelessWidget {
-  const ProfileSectionHeader({super.key, required this.title, this.subtitle, this.trailing = const []});
-
-  final String title;
-  final String? subtitle;
-  final List<Widget> trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 24, bottom: 12),
-      child: Row(
-        children: [
-          Text(title, style: theme.textTheme.titleLargeEmphasized),
-          if (subtitle case final text?) ...[
-            const SizedBox(width: 12),
-            Text(text, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-          ],
-          const Spacer(),
-          for (final (index, widget) in trailing.indexed) ...[if (index > 0) const SizedBox(width: 8), widget],
-        ],
-      ),
-    );
-  }
 }
 
 /// Small value box inside a module (same background as the judgement boxes on the pass page).

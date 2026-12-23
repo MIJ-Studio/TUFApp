@@ -127,10 +127,10 @@ class LeaderboardRow extends StatelessWidget {
             child: Text(
               rank > 0 ? '#${formatNumber(rank)}' : '-',
               textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: SignalColors.medal(rank) ?? muted,
-                fontWeight: rank <= 3 && rank > 0 ? FontWeight.w800 : null,
-              ),
+              style: switch (SignalColors.medal(rank)) {
+                final medal? => theme.textTheme.titleMediumEmphasized?.copyWith(color: medal),
+                null => theme.textTheme.titleMedium?.copyWith(color: muted),
+              },
             ),
           ),
           const SizedBox(width: 8),
@@ -147,7 +147,7 @@ class LeaderboardRow extends StatelessWidget {
                       child: SlideOverflow(child: slidingText(player.name, style: theme.textTheme.titleSmall)),
                     ),
                     if (player.country != null) ...[
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 8),
                       CountryFlag(country: player.country, height: 12),
                     ],
                   ],

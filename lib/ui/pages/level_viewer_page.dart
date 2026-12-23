@@ -56,6 +56,9 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
 
   bool _started = false;
 
+  /// Only the first passes slide in, not the ones scrolled to later.
+  bool _passesShown = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -118,6 +121,8 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
   @override
   Widget build(BuildContext context) {
     final summary = _summary;
+    final arriving = summary != null && !_passesShown;
+    if (arriving) WidgetsBinding.instance.addPostFrameCallback((_) => _passesShown = true);
 
     return PageCommandScope(
       commands: () => PageCommands(scroll: _scroll, refresh: _load, searchable: false),
@@ -158,33 +163,26 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
                 ),
               ),
               PageSection(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 24, bottom: 12),
-                  child: Row(
-                    children: [
-                      Text(l10n.leaderboard, style: Theme.of(context).textTheme.titleLargeEmphasized),
-                      const SizedBox(width: 12),
-                      if (summary != null)
-                        Text(
-                          l10n.uniquePlayerCount(summary.uniquePlayers) +
-                              (summary.totalClears != summary.uniquePlayers
-                                  ? l10n.totalClearsSuffix(summary.totalClears)
-                                  : ''),
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-                        ),
-                      const Spacer(),
-                      IconButton(tooltip: l10n.refresh, onPressed: _load, icon: const Icon(Icons.refresh)),
-                    ],
-                  ),
+                child: SectionHeader(
+                  title: l10n.leaderboard,
+                  subtitle: summary == null
+                      ? null
+                      : l10n.uniquePlayerCount(summary.uniquePlayers) +
+                            (summary.totalClears != summary.uniquePlayers
+                                ? l10n.totalClearsSuffix(summary.totalClears)
+                                : ''),
+                  trailing: [IconButton(tooltip: l10n.refresh, onPressed: _load, icon: const Icon(Icons.refresh))],
                 ),
               ),
               if (summary != null)
                 PageRows(
                   count: summary.leaderboard.length,
                   extentOf: (_) => PassRow.height,
-                  itemBuilder: (context, index) =>
-                      _PassRow(level: _level, rank: index + 1, pass: summary.leaderboard[index]),
+                  itemBuilder: (context, index) => Appear(
+                    animate: arriving,
+                    delay: Appear.stagger(index),
+                    child: _PassRow(level: _level, rank: index + 1, pass: summary.leaderboard[index]),
+                  ),
                 ),
               PageSection(
                 child: _Footer(loading: _loading, error: _error, summary: summary, onRetry: _load),

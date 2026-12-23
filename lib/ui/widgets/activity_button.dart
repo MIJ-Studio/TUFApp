@@ -91,10 +91,9 @@ class _ProgressRing extends StatelessWidget {
                 ? const CircularProgressIndicator(strokeWidth: 2.5)
                 : ListenableBuilder(
                     listenable: Listenable.merge([...jobs, ?download]),
-                    builder: (context, _) => TweenAnimationBuilder<double>(
-                      tween: Tween(end: app.downloadProgress ?? 1),
-                      duration: Durations.short4,
-                      builder: (context, value, _) => CircularProgressIndicator(
+                    builder: (context, _) => SmoothProgress(
+                      value: app.downloadProgress ?? 1,
+                      builder: (context, value) => CircularProgressIndicator(
                         value: value,
                         strokeWidth: 2.5,
                         backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
@@ -290,10 +289,9 @@ class _ActivityRow extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: switch (progress) {
                       null => const LinearProgressIndicator(),
-                      final progress => TweenAnimationBuilder<double>(
-                        tween: Tween(end: progress),
-                        duration: Durations.short4,
-                        builder: (context, value, _) => LinearProgressIndicator(value: value),
+                      final progress => SmoothProgress(
+                        value: progress,
+                        builder: (context, value) => LinearProgressIndicator(value: value),
                       ),
                     },
                   ),

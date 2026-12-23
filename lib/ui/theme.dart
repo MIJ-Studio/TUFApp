@@ -1,11 +1,27 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'widgets/button_ink.dart';
+import 'widgets/hover_tip.dart';
 
 /// Material 3 Expressive dark theme seeded with the TUF purple.
 ///
 /// Expressive looks are chosen per component; components without a variant here have none in material_ui yet.
-ThemeData buildAppTheme() => ThemeData(
+ThemeData buildAppTheme() {
+  final theme = _componentTheme();
+  return theme.copyWith(
+    // Buttons use Flutter's tooltip and everything else HoverTip; both look and wait the same.
+    tooltipTheme: TooltipThemeData(
+      decoration: BoxDecoration(color: _colors.inverseSurface, borderRadius: Corners.extraSmall),
+      // The text theme only gets its sizes once it is read through Theme.of.
+      textStyle: theme.typography.englishLike.bodySmall
+          ?.merge(theme.textTheme.bodySmall)
+          .copyWith(color: _colors.onInverseSurface),
+      waitDuration: HoverTip.delay,
+    ),
+  );
+}
+
+ThemeData _componentTheme() => ThemeData(
   colorScheme: _colors,
   splashFactory: const WideRippleFactory(),
   // Adds the emphasized text styles.
@@ -57,8 +73,11 @@ ButtonStyle toggleButtonStyle(ColorScheme colors, {Color? unselected}) => Button
   ),
 );
 
-/// Corner radii (the small, medium and large shapes of Material 3).
+/// Corner radii (the extra small to large shapes of Material 3).
 abstract final class Corners {
+  /// Tooltips.
+  static const extraSmall = BorderRadius.all(Radius.circular(4));
+
   /// Chips, thumbnails and other small parts.
   static const small = BorderRadius.all(Radius.circular(8));
 

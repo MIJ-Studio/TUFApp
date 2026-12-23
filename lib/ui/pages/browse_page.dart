@@ -98,7 +98,6 @@ class _BrowsePageState<T> extends State<BrowsePage<T>> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final list = widget.list;
 
     return PageCommandScope(
@@ -120,17 +119,7 @@ class _BrowsePageState<T> extends State<BrowsePage<T>> {
                 PageSection(
                   child: Padding(
                     padding: const EdgeInsets.only(top: 24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(widget.title, style: theme.textTheme.headlineMediumEmphasized),
-                        const SizedBox(height: 4),
-                        Text(
-                          widget.subtitle,
-                          style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                        ),
-                      ],
-                    ),
+                    child: PageTitle(title: widget.title, subtitle: widget.subtitle),
                   ),
                 ),
                 PageSection(
@@ -140,31 +129,14 @@ class _BrowsePageState<T> extends State<BrowsePage<T>> {
                 PageSection(
                   child: Padding(
                     padding: const EdgeInsets.only(top: 16, bottom: 8),
-                    child: Row(
-                      children: [
-                        FadeSwitcher(
-                          alignment: Alignment.centerLeft,
-                          child: Text(countText, key: ValueKey(countText), style: theme.textTheme.titleSmall),
-                        ),
-                        AnimatedOpacity(
-                          opacity: list.loading ? 1 : 0,
-                          duration: Motion.medium,
-                          child: TickerMode(
-                            enabled: list.loading,
-                            child: const Padding(
-                              padding: EdgeInsets.only(left: 12),
-                              child: SizedBox.square(dimension: 24, child: LoadingIndicator()),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                    child: ResultCount(text: countText, replacing: searching),
                   ),
                 ),
                 // Dim the previous results while a new search runs.
                 SliverAnimatedOpacity(
                   opacity: searching ? 0.45 : 1,
                   duration: Motion.medium,
+                  curve: Motion.standard,
                   sliver: PageRows(
                     count: list.items.length,
                     extentOf: (_) => widget.itemHeight,
@@ -174,7 +146,7 @@ class _BrowsePageState<T> extends State<BrowsePage<T>> {
                       return Appear(
                         key: ValueKey((list.generation, widget.itemKey(item))),
                         animate: isNew,
-                        delay: Duration(milliseconds: 35 * (index - _shownCount).clamp(0, 10)),
+                        delay: Appear.stagger(index - _shownCount),
                         child: widget.itemBuilder(context, item, index),
                       );
                     },
@@ -311,21 +283,26 @@ class _BrowseSearchBarState extends State<BrowseSearchBar> {
         ),
       ListenableBuilder(
         listenable: _controller,
-        builder: (context, _) => FadeSwitcher(
-          scale: true,
-          duration: Motion.fast,
-          child: _controller.text.isNotEmpty
-              ? IconButton(
-                  key: const ValueKey('clear'),
-                  tooltip: l10n.clearSearch,
-                  icon: const Icon(Icons.close),
-                  onPressed: () {
-                    _controller.clear();
-                    widget.onChanged('');
-                    widget.onSubmitted?.call();
-                  },
-                )
-              : const SizedBox.square(key: ValueKey('empty'), dimension: 40),
+        // Takes no room while there is nothing to clear, so the note ends where the box does.
+        builder: (context, _) => AnimatedSize(
+          duration: Motion.medium,
+          curve: Motion.curve,
+          child: FadeSwitcher(
+            scale: true,
+            duration: Motion.fast,
+            child: _controller.text.isNotEmpty
+                ? IconButton(
+                    key: const ValueKey('clear'),
+                    tooltip: l10n.clearSearch,
+                    icon: const Icon(Icons.close),
+                    onPressed: () {
+                      _controller.clear();
+                      widget.onChanged('');
+                      widget.onSubmitted?.call();
+                    },
+                  )
+                : const SizedBox.shrink(key: ValueKey('empty')),
+          ),
         ),
       ),
     ],

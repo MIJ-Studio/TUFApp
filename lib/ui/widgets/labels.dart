@@ -53,9 +53,8 @@ class InfoChip extends StatelessWidget {
         borderRadius: _radius,
       ),
       child: DefaultTextStyle.merge(
-        style: theme.textTheme.labelMedium?.copyWith(
+        style: (tint == null ? theme.textTheme.labelMedium : theme.textTheme.labelMediumEmphasized)?.copyWith(
           color: foreground,
-          fontWeight: tint == null ? null : FontWeight.w700,
         ),
         maxLines: 1,
         softWrap: false,
@@ -91,6 +90,26 @@ class FixedLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(height: lineHeightOf(context, style), child: child);
+}
+
+/// A line of text as tall as its style says, also when it mixes scripts (see [FixedLine]). Unlike there the letters of
+/// every such line stand at the same height, for lines that are compared: next to each other, or on pages one switches
+/// between.
+class EvenText extends StatelessWidget {
+  const EvenText(this.text, {super.key, required this.style});
+
+  final String text;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: style,
+    strutStyle: switch (style) {
+      final style? => StrutStyle.fromTextStyle(style, forceStrutHeight: true),
+      null => null,
+    },
+  );
 }
 
 /// A value under its label, in a column of a list row. The value the list is sorted by is [emphasized].

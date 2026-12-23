@@ -99,7 +99,7 @@ class _DifficultyBarChartState extends State<DifficultyBarChart> {
                     // Bars grow when first shown and when values change (like the website's recharts).
                     key: ValueKey(Object.hashAll(bars.map((bar) => bar.count))),
                     tween: Tween(begin: 0, end: 1),
-                    duration: Durations.extralong1,
+                    duration: Motion.chart,
                     curve: Motion.enter,
                     builder: (context, progress, _) => CustomPaint(
                       painter: _BarPainter(layout: layout, hover: hover, progress: progress, colors: colors),
@@ -137,10 +137,7 @@ class _DifficultyBarChartState extends State<DifficultyBarChart> {
                 children: [
                   NetworkIcon(bar.difficulty.icon, size: 32),
                   const SizedBox(height: 4),
-                  Text(
-                    bar.difficulty.name,
-                    style: theme.textTheme.labelMedium?.copyWith(color: color, fontWeight: FontWeight.w700),
-                  ),
+                  Text(bar.difficulty.name, style: theme.textTheme.labelMediumEmphasized?.copyWith(color: color)),
                 ],
               ),
               Container(
@@ -304,7 +301,7 @@ class _RankHistoryChartState extends State<RankHistoryChart> {
                 child: TweenAnimationBuilder<double>(
                   key: ValueKey(Object.hashAll(widget.points.map((point) => point.rank))),
                   tween: Tween(begin: 0, end: 1),
-                  duration: Durations.extralong3,
+                  duration: Motion.chart,
                   curve: Motion.enter,
                   builder: (context, progress, _) => CustomPaint(
                     painter: _LinePainter(layout: layout, hover: hover, progress: progress, colors: colors),

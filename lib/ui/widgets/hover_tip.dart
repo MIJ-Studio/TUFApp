@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../theme.dart';
+import 'motion.dart';
+
 /// Lightweight tooltip for list cards that contain dozens of them.
 ///
 /// The built-in [Tooltip] inspects every pointer event on screen (mouse moves, wheel) in each tooltip
@@ -131,15 +134,20 @@ class _TipBubble extends StatelessWidget {
 
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
-      duration: Durations.short3,
+      duration: Motion.fast,
+      curve: Motion.standard,
       builder: (context, value, child) => Opacity(opacity: value, child: child),
       child: Container(
         constraints: const BoxConstraints(maxWidth: 360),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration:
             tooltipTheme.decoration ??
-            BoxDecoration(color: Colors.grey[700]!.withValues(alpha: 0.95), borderRadius: BorderRadius.circular(4)),
-        child: Text(message, style: tooltipTheme.textStyle ?? theme.textTheme.bodySmall?.copyWith(color: Colors.white)),
+            BoxDecoration(color: theme.colorScheme.inverseSurface, borderRadius: Corners.extraSmall),
+        child: Text(
+          message,
+          style:
+              tooltipTheme.textStyle ?? theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onInverseSurface),
+        ),
       ),
     );
   }

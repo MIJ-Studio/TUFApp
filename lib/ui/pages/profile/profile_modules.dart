@@ -230,7 +230,6 @@ class _PlacementCard extends StatelessWidget {
     return SizedBox(
       width: 240,
       child: HoverCard(
-        padding: const EdgeInsets.all(10),
         onTap: levelId == null ? null : () => ProfileNavigation.openLevel(context, levelId),
         child: Row(
           children: [
@@ -683,7 +682,6 @@ class _SimpleTile extends StatelessWidget {
     final theme = Theme.of(context);
     return HoverCard(
       onTap: onTap,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       child: Row(
         spacing: 12,
         children: [

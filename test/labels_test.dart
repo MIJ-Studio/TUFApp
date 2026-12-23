@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:tufapp/ui/theme.dart';
 import 'package:tufapp/ui/widgets/labels.dart';
 import 'package:tufapp/ui/widgets/pass_badges.dart';
 
@@ -7,7 +8,7 @@ import 'package:tufapp/ui/widgets/pass_badges.dart';
 void main() {
   Future<void> pump(WidgetTester tester, Widget child) => tester.pumpWidget(
     MaterialApp(
-      theme: ThemeData.dark(),
+      theme: buildAppTheme(),
       home: Scaffold(body: SizedBox(width: 600, child: child)),
     ),
   );

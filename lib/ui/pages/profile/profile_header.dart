@@ -91,6 +91,7 @@ class ProfileHeader extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
+      shape: const RoundedRectangleBorder(borderRadius: Corners.large),
       child: Stack(
         children: [
           if (banner != null)
@@ -130,10 +131,10 @@ class ProfileHeader extends StatelessWidget {
                                 ),
                               ),
                               if (country != null) ...[
-                                const SizedBox(width: 10),
+                                const SizedBox(width: 8),
                                 CountryFlag(country: country, height: 18),
                               ],
-                              if (badge case final b?) ...[const SizedBox(width: 10), b],
+                              if (badge case final b?) ...[const SizedBox(width: 8), b],
                             ],
                           ),
                           if (subtitle.isNotEmpty) ...[
@@ -308,10 +309,7 @@ class IconSlotView extends StatelessWidget {
                 decoration: BoxDecoration(color: theme.colorScheme.secondaryContainer, borderRadius: Corners.small),
                 child: Text(
                   '${slot.badge}',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSecondaryContainer,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: theme.textTheme.labelSmallEmphasized?.copyWith(color: theme.colorScheme.onSecondaryContainer),
                 ),
               ),
             ),
@@ -362,7 +360,7 @@ class ProfileStatsDialog extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 820, maxHeight: 720),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+          padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -387,7 +385,7 @@ class ProfileStatsDialog extends StatelessWidget {
                       final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
                       return Wrap(
                         spacing: gap,
-                        runSpacing: 20,
+                        runSpacing: gap,
                         children: [
                           for (final group in groups)
                             SizedBox(
@@ -396,7 +394,7 @@ class ProfileStatsDialog extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
                                   Text(group.label, style: theme.textTheme.titleSmall),
-                                  const SizedBox(height: 6),
+                                  const SizedBox(height: 8),
                                   for (final row in group.rows)
                                     _StatLine(
                                       row: row,
@@ -412,7 +410,7 @@ class ProfileStatsDialog extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 24),
               Align(
                 alignment: Alignment.centerRight,
                 child: FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.close)),
@@ -615,7 +613,7 @@ class ProfileGroupRow extends StatelessWidget {
             child: Icon(Icons.chevron_right, color: theme.colorScheme.onSurfaceVariant),
           ),
           const SizedBox(width: 8),
-          if (leading case final l?) ...[l, const SizedBox(width: 10)],
+          if (leading case final l?) ...[l, const SizedBox(width: 8)],
           Expanded(
             child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall),
           ),
