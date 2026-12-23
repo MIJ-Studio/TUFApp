@@ -258,6 +258,7 @@ class BrowseSearchBar extends StatefulWidget {
     this.initialText = '',
     this.controller,
     required this.hint,
+    this.note,
     required this.onChanged,
     this.onSubmitted,
   });
@@ -267,6 +268,9 @@ class BrowseSearchBar extends StatefulWidget {
   /// For pages that also change the text from outside.
   final TextEditingController? controller;
   final String hint;
+
+  /// Small text at the end of the box, such as how many items are shown.
+  final String? note;
   final ValueChanged<String> onChanged;
 
   /// Enter, or clearing the text: search now instead of waiting for the typing to pause.
@@ -299,6 +303,11 @@ class _BrowseSearchBarState extends State<BrowseSearchBar> {
     onChanged: widget.onChanged,
     onSubmitted: (_) => widget.onSubmitted?.call(),
     trailing: [
+      if (widget.note case final note?)
+        Text(
+          note,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        ),
       ListenableBuilder(
         listenable: _controller,
         builder: (context, _) => FadeSwitcher(

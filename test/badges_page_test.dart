@@ -22,8 +22,8 @@ void main() {
     for (final row in jsonDecode(fixture('difficulties')) as List) Difficulty.fromJson(row as Map<String, dynamic>),
   ];
 
-  Future<AppController> pumpBadges(WidgetTester tester) async {
-    await tester.binding.setSurfaceSize(const Size(1280, 1000));
+  Future<AppController> pumpBadges(WidgetTester tester, {double height = 1000}) async {
+    await tester.binding.setSurfaceSize(Size(1280, height));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final app = AppController(
       api: TufApiClient(
@@ -60,12 +60,32 @@ void main() {
     expect(find.text('Galactic Explorer'), findsOneWidget);
     expect(find.text('티어 16'), findsOneWidget, reason: 'Universal Explorer 티어');
 
-    // Cards fill the width (three per row at this size), and cards of one row share their height.
-    final first = tester.getRect(find.ancestor(of: find.text('Galactic Explorer'), matching: find.byType(BadgeCard)));
-    final second = tester.getRect(find.ancestor(of: find.text('Universal Explorer'), matching: find.byType(BadgeCard)));
-    expect(first.width, greaterThan(340));
-    expect(first.height, second.height);
-    expect(first.top, second.top);
+    // Cards fill the width (three per row at this size), each as tall as its content, the tallest first.
+    Rect cardOf(String name) =>
+        tester.getRect(find.ancestor(of: find.text(name), matching: find.byType(BadgeCard)).first);
+    const explorers = [
+      'Planetary Explorer',
+      'Galactic Explorer',
+      'Universal Explorer',
+      'Galactic Quantum Explorer',
+      'Universal Quantum Explorer',
+    ];
+    final cards = [for (final name in explorers) cardOf(name)];
+    expect(cards.first.width, greaterThan(340));
+    expect(cards.map((card) => card.height).toSet().length, greaterThan(1), reason: '옆 카드에 맞춰 늘리지 않는다');
+    final tallestFirst = [...cards]
+      ..sort((a, b) {
+        final byHeight = b.height.compareTo(a.height);
+        return byHeight != 0 ? byHeight : cards.indexOf(a).compareTo(cards.indexOf(b));
+      });
+    final shown = [...cards]..sort((a, b) => a.top != b.top ? a.top.compareTo(b.top) : a.left.compareTo(b.left));
+    expect(shown, tallestFirst, reason: '긴 카드부터, 높이가 같으면 원래 순서');
+    expect(shown[2].top, shown[0].top, reason: '한 줄에 세 장');
+    expect(shown[3].top, shown[0].bottom + 12, reason: '다음 줄은 가장 긴 카드 바로 아래');
+
+    // A badge without progress ends right below its text, with the same 12 px as around the other sides.
+    final description = tester.getRect(find.text('Rate 9 different charts in one week.'));
+    expect(cardOf('Community Rater').bottom - description.bottom, 12);
 
     final search = find.byWidgetPredicate((widget) => widget is TextField && widget.decoration?.hintText == '배지 이름');
     await tester.enterText(search, 'WF U1');
@@ -81,24 +101,34 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    '배지를 얻게 한 클리어는 아이콘 한 줄로 보여, 클리어가 있는 카드도 옆 카드보다 훨씬 커지지 않는다',
-    variant: TargetPlatformVariant.only(TargetPlatform.windows),
-    (tester) async {
-      await pumpBadges(tester);
-      await tester.enterText(
-        find.byWidgetPredicate((widget) => widget is TextField && widget.decoration?.hintText == '배지 이름'),
-        'So Close!',
-      );
-      await tester.pump();
-      expect(tester.getSize(find.byType(BadgeCard)).height, lessThan(200));
-      expect(
-        find.byWidgetPredicate((widget) => widget is HoverTip && widget.message.startsWith('GHOST VS GHOUL')),
-        findsOneWidget,
-        reason: '곡 이름과 정확도는 툴팁에',
-      );
-    },
-  );
+  testWidgets('배지를 얻게 한 클리어는 곡 이름과 정확도로 보인다', variant: TargetPlatformVariant.only(TargetPlatform.windows), (
+    tester,
+  ) async {
+    await pumpBadges(tester, height: 3000);
+    final card = find.ancestor(of: find.text('So Close!'), matching: find.byType(BadgeCard));
+    expect(find.descendant(of: card, matching: find.textContaining('GHOST VS GHOUL')), findsOneWidget);
+    expect(
+      find.descendant(of: card, matching: find.byType(InkWell)),
+      findsNWidgets(4),
+      reason: '클리어마다 한 줄',
+    );
+    final satisfying = find.ancestor(of: find.text('Satisfying'), matching: find.byType(BadgeCard));
+    expect(tester.getTopLeft(card).dx, lessThan(tester.getTopLeft(satisfying).dx), reason: '긴 카드가 먼저');
+  });
+
+  testWidgets('배지 필터: 넓으면 검색창과 한 줄, 좁으면 아래로', variant: TargetPlatformVariant.only(TargetPlatform.windows), (
+    tester,
+  ) async {
+    await pumpBadges(tester);
+    final search = find.byType(SearchBar);
+    final earned = find.text('획득').first;
+    expect(tester.getCenter(earned).dy, moreOrLessEquals(tester.getCenter(search).dy, epsilon: 1));
+
+    await tester.binding.setSurfaceSize(const Size(700, 1000));
+    await tester.pump();
+    expect(tester.getTopLeft(earned).dy, greaterThan(tester.getBottomLeft(search).dy));
+    expect(tester.takeException(), isNull);
+  });
 
   test('배지 진행 글: 다음 목표, 단위, 열린 끝', () {
     ProfileBadge badge({double? credit, BadgeBar? bar, double? next, String? unit, int tier = 1, bool earned = true}) =>

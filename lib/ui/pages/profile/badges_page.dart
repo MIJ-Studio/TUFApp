@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' show max;
 
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/controllers.dart';
@@ -214,50 +215,59 @@ class _BadgesPageState extends State<BadgesPage> {
     );
   }
 
-  /// Search box and filters, made of the same parts as the other list pages.
+  /// Search box and filters in one line like the other list pages; a small window moves the filters below.
   Widget _filters(BadgeCollection collection, int shown) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 12,
-      children: [
-        BrowseSearchBar(initialText: _query, hint: l10n.badgeName, onChanged: (text) => setState(() => _query = text)),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            ConnectedButtons<_Status>(
-              choices: [
-                ConnectedChoice(_Status.all, label: l10n.badgeStatusAll),
-                ConnectedChoice(_Status.earned, label: l10n.badgeStatusEarned),
-                ConnectedChoice(_Status.locked, label: l10n.badgeStatusLocked),
-                ConnectedChoice(_Status.equipped, label: l10n.badgeStatusEquipped),
-              ],
-              selected: _status,
-              onChanged: (value) => setState(() => _status = value),
-            ),
-            ConnectedButtons<_Tone>(
-              choices: [
-                ConnectedChoice(_Tone.all, label: l10n.badgeToneAll),
-                ConnectedChoice(_Tone.purple, label: l10n.badgeTonePurple),
-                ConnectedChoice(_Tone.plain, label: l10n.badgeTonePlain),
-              ],
-              selected: _tone,
-              onChanged: (value) => setState(() => _tone = value),
-            ),
-            Text(
-              l10n.badgesShowing(shown, collection.badges.length),
-              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-            ),
-          ],
-        ),
+    final search = BrowseSearchBar(
+      initialText: _query,
+      hint: l10n.badgeName,
+      note: l10n.badgesShowing(shown, collection.badges.length),
+      onChanged: (text) => setState(() => _query = text),
+    );
+    final status = ConnectedButtons<_Status>(
+      choices: [
+        ConnectedChoice(_Status.all, label: l10n.badgeStatusAll),
+        ConnectedChoice(_Status.earned, label: l10n.badgeStatusEarned),
+        ConnectedChoice(_Status.locked, label: l10n.badgeStatusLocked),
+        ConnectedChoice(_Status.equipped, label: l10n.badgeStatusEquipped),
       ],
+      selected: _status,
+      onChanged: (value) => setState(() => _status = value),
+    );
+    final tone = ConnectedButtons<_Tone>(
+      choices: [
+        ConnectedChoice(_Tone.all, label: l10n.badgeToneAll),
+        ConnectedChoice(_Tone.purple, label: l10n.badgeTonePurple),
+        ConnectedChoice(_Tone.plain, label: l10n.badgeTonePlain),
+      ],
+      selected: _tone,
+      onChanged: (value) => setState(() => _tone = value),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) => constraints.maxWidth >= _oneLineWidth
+          ? Row(
+              spacing: 12,
+              children: [
+                Expanded(child: search),
+                status,
+                tone,
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 12,
+              children: [
+                search,
+                Wrap(spacing: 12, runSpacing: 12, children: [status, tone]),
+              ],
+            ),
     );
   }
+
+  /// From here on the search box keeps enough room next to the filters.
+  static const _oneLineWidth = 900.0;
 }
 
-/// A titled group of badges in a grid that fills the width, cards of one row sharing their height.
+/// A titled group of badges in a grid that fills the width (see [_TallestFirstGrid]).
 class _Group extends StatelessWidget {
   const _Group({required this.title, required this.badges, required this.equippedIds, this.showEarned = false});
 
@@ -267,9 +277,6 @@ class _Group extends StatelessWidget {
 
   /// Shows how many of the group are earned next to the title.
   final bool showEarned;
-
-  static const _gap = 12.0;
-  static const _minCardWidth = 300.0;
 
   @override
   Widget build(BuildContext context) {
@@ -286,38 +293,72 @@ class _Group extends StatelessWidget {
             if (showEarned) InfoChip(icon: Icons.check, label: l10n.badgesEarned(earned, badges.length)),
           ],
         ),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final columns = max(1, ((constraints.maxWidth + _gap) / (_minCardWidth + _gap)).floor());
-            final rows = [
-              for (var start = 0; start < badges.length; start += columns)
-                badges.sublist(start, (start + columns).clamp(0, badges.length)),
-            ];
-            return Column(
-              spacing: _gap,
-              children: [
-                for (final row in rows)
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: _gap,
-                      children: [
-                        for (var index = 0; index < columns; index++)
-                          Expanded(
-                            child: index < row.length
-                                ? BadgeCard(badge: row[index], equipped: equippedIds.contains(row[index].id))
-                                : const SizedBox.shrink(),
-                          ),
-                      ],
-                    ),
-                  ),
-              ],
-            );
-          },
+        _TallestFirstGrid(
+          children: [for (final badge in badges) BadgeCard(badge: badge, equipped: equippedIds.contains(badge.id))],
         ),
       ],
     );
   }
+}
+
+/// Equally wide cards in rows, each as tall as its content, the tallest first. A row then holds cards of about the
+/// same height without stretching any of them. Cards of the same height keep their order.
+class _TallestFirstGrid extends MultiChildRenderObjectWidget {
+  const _TallestFirstGrid({required super.children});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderTallestFirstGrid();
+}
+
+class _GridParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderTallestFirstGrid extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _GridParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _GridParentData> {
+  static const _gap = 12.0;
+  static const _minCardWidth = 300.0;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _GridParentData) child.parentData = _GridParentData();
+  }
+
+  @override
+  void performLayout() {
+    final width = constraints.maxWidth;
+    final columns = max(1, ((width + _gap) / (_minCardWidth + _gap)).floor());
+    final cardWidth = (width - _gap * (columns - 1)) / columns;
+
+    final cards = getChildrenAsList();
+    for (final card in cards) {
+      card.layout(BoxConstraints.tightFor(width: cardWidth), parentUsesSize: true);
+    }
+    final order = [for (var i = 0; i < cards.length; i++) i]
+      ..sort((a, b) {
+        final byHeight = cards[b].size.height.compareTo(cards[a].size.height);
+        return byHeight != 0 ? byHeight : a.compareTo(b);
+      });
+
+    var top = 0.0;
+    for (var start = 0; start < order.length; start += columns) {
+      if (start > 0) top += _gap;
+      final row = [for (final index in order.skip(start).take(columns)) cards[index]];
+      for (final (column, card) in row.indexed) {
+        (card.parentData! as _GridParentData).offset = Offset(column * (cardWidth + _gap), top);
+      }
+      // The first card of a row is its tallest.
+      top += row.first.size.height;
+    }
+    size = constraints.constrain(Size(width, top));
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) => defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
 }
 
 /// Colors of a badge's mark and progress: purple badges are the harder, showier kind and legendary ones are gold,
@@ -468,14 +509,6 @@ class BadgeCard extends StatelessWidget {
                 ),
             ],
           ),
-          if (badge.confirms.isNotEmpty)
-            Wrap(
-              spacing: 4,
-              runSpacing: 4,
-              children: [for (final confirm in badge.confirms) _ConfirmIcon(confirm: confirm)],
-            ),
-          // Keeps the progress at the bottom when a neighbor in the row is taller.
-          const Spacer(),
           if (showBar || credit.isNotEmpty)
             Row(
               spacing: 8,
@@ -494,6 +527,8 @@ class BadgeCard extends StatelessWidget {
                   Text(credit, style: theme.textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant)),
               ],
             ),
+          if (badge.confirms.isNotEmpty)
+            Column(spacing: 4, children: [for (final confirm in badge.confirms) _ConfirmRow(confirm: confirm)]),
         ],
       ),
     );
@@ -516,24 +551,41 @@ class _BadgeMark extends StatelessWidget {
   }
 }
 
-/// A clear that earned the badge, as its difficulty icon: a row of them stays one line high, so cards with and
-/// without clears look alike side by side. Hovering names the clear, and tapping opens the pass.
-class _ConfirmIcon extends StatelessWidget {
-  const _ConfirmIcon({required this.confirm});
+/// A clear that earned the badge; opens the pass.
+class _ConfirmRow extends StatelessWidget {
+  const _ConfirmRow({required this.confirm});
 
   final BadgeConfirm confirm;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final level = confirm.level;
     final difficulty = AppScope.of(context).levels.catalog?.byId(level.diffId);
-    final title = [level.song, if (level.artist.isNotEmpty) level.artist].join(' - ');
-    return HoverTip(
-      message: '$title\n${formatAccuracyRatio(confirm.pass.accuracy)}',
-      child: InkResponse(
-        radius: 18,
+    return Material(
+      color: theme.colorScheme.surfaceContainer,
+      borderRadius: Corners.small,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
         onTap: () => ProfileNavigation.openPass(context, confirm.pass.id),
-        child: Padding(padding: const EdgeInsets.all(2), child: NetworkIcon(difficulty?.icon, size: 24)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Row(
+            spacing: 8,
+            children: [
+              NetworkIcon(difficulty?.icon, size: 24),
+              Expanded(
+                child: Text(
+                  [level.song, if (level.artist.isNotEmpty) level.artist].join(' - '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
+              InfoChip(label: formatAccuracyRatio(confirm.pass.accuracy)),
+            ],
+          ),
+        ),
       ),
     );
   }
