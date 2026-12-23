@@ -73,3 +73,34 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+; The app was running when it started its own update.
+Filename: "{app}\{#AppExe}"; Flags: nowait runasoriginaluser; Check: IsUpdate
+
+[Code]
+{ The running app starts this setup with the handle of its window to update itself (lib/core/app_update.dart). }
+function IsUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:UPDATEWINDOW|}') <> '';
+end;
+
+{ Closes the app only here, after the user has allowed changes to this computer if that was needed. }
+function InitializeSetup: Boolean;
+var
+  Waited: Integer;
+begin
+  Result := True;
+  if not IsUpdate then Exit;
+  PostMessage(StrToIntDef(ExpandConstant('{param:UPDATEWINDOW|}'), 0), 16 { WM_CLOSE }, 0, 0);
+  Waited := 0;
+  { Windows removes the mutex when the app has ended (windows/runner/main.cpp). }
+  while CheckForMutexes('Local\TUFApp.Running') do
+  begin
+    if Waited >= 30000 then
+    begin
+      Result := False;
+      Exit;
+    end;
+    Sleep(100);
+    Waited := Waited + 100;
+  end;
+end;

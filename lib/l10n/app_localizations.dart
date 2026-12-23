@@ -4147,6 +4147,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Drive {drive} {size}'**
   String storageDrive(Object drive, Object size);
+
+  /// No description provided for @appUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'App update'**
+  String get appUpdate;
+
+  /// No description provided for @appUpdateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'TUFApp {version}'**
+  String appUpdateTitle(Object version);
+
+  /// No description provided for @appUpdateCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Your version: {version}'**
+  String appUpdateCurrent(Object version);
+
+  /// No description provided for @appUpdateRestarts.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating closes the app for a moment and opens the new version. Your settings and levels stay as they are.'**
+  String get appUpdateRestarts;
+
+  /// No description provided for @appUpdateManual.
+  ///
+  /// In en, this message translates to:
+  /// **'You can get the new version from its download page.'**
+  String get appUpdateManual;
+
+  /// No description provided for @appUpdateDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading the new version...'**
+  String get appUpdateDownloading;
+
+  /// No description provided for @appUpdateWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'It will be installed when the current work on your levels is done.'**
+  String get appUpdateWaiting;
+
+  /// No description provided for @appUpdateInstalling.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting the installation. The app will close in a moment.'**
+  String get appUpdateInstalling;
+
+  /// No description provided for @appUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t update: {error}'**
+  String appUpdateFailed(Object error);
+
+  /// No description provided for @appUpdateNotInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'The installation was cancelled or didn\'t start.'**
+  String get appUpdateNotInstalled;
+
+  /// No description provided for @appUpdateDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'The downloaded file is damaged.'**
+  String get appUpdateDamaged;
+
+  /// No description provided for @openDownloadPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Download page'**
+  String get openDownloadPage;
+
+  /// No description provided for @later.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get later;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

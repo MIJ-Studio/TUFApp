@@ -2391,4 +2391,49 @@ class AppLocalizationsKo extends AppLocalizations {
   String storageDrive(Object drive, Object size) {
     return '$drive 드라이브 $size';
   }
+
+  @override
+  String get appUpdate => '앱 업데이트';
+
+  @override
+  String appUpdateTitle(Object version) {
+    return 'TUFApp $version';
+  }
+
+  @override
+  String appUpdateCurrent(Object version) {
+    return '지금 쓰는 버전: $version';
+  }
+
+  @override
+  String get appUpdateRestarts => '업데이트하면 앱이 잠시 닫혔다가 새 버전으로 다시 켜집니다. 설정과 레벨은 그대로 남습니다.';
+
+  @override
+  String get appUpdateManual => '새 버전은 다운로드 페이지에서 받을 수 있습니다.';
+
+  @override
+  String get appUpdateDownloading => '새 버전을 받는 중...';
+
+  @override
+  String get appUpdateWaiting => '진행 중인 레벨 작업이 끝나면 설치합니다.';
+
+  @override
+  String get appUpdateInstalling => '설치를 시작하는 중입니다. 곧 앱이 닫힙니다.';
+
+  @override
+  String appUpdateFailed(Object error) {
+    return '업데이트하지 못했습니다: $error';
+  }
+
+  @override
+  String get appUpdateNotInstalled => '설치가 취소되었거나 시작되지 않았습니다.';
+
+  @override
+  String get appUpdateDamaged => '받은 파일이 손상되었습니다.';
+
+  @override
+  String get openDownloadPage => '다운로드 페이지';
+
+  @override
+  String get later => '나중에';
 }

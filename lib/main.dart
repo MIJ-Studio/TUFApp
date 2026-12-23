@@ -38,6 +38,8 @@ Future<void> main() async {
     ..zoom = settings?.zoom ?? 1;
   runApp(TufApp(controller: controller));
   controller.initialize(settings: settings);
+  // Debug builds are always newer than what is published.
+  if (!kDebugMode) controller.updates.check();
 }
 
 /// Rebuilds the whole tree when the language changes (page, scroll positions and open routes are kept).

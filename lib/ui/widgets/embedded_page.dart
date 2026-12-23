@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:webview_windows/webview_windows.dart';
 
-import '../app_window.dart';
+import '../../core/app_window.dart';
 import 'motion.dart';
 
 /// A web page shown inside the app (Edge WebView2 on Windows).

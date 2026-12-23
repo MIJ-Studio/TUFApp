@@ -1,0 +1,139 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/controllers.dart';
+import '../../core/l10n.dart';
+import 'motion.dart';
+import 'smooth_scroll.dart';
+
+/// App bar button that appears once a newer version of the app is out. While that is downloaded it shows how far it is.
+class UpdateButton extends StatelessWidget {
+  const UpdateButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final updates = AppScope.of(context).updates;
+    return ListenableBuilder(
+      listenable: updates,
+      builder: (context, _) => AnimatedSize(
+        duration: Motion.medium,
+        curve: Motion.curve,
+        child: updates.phase == UpdatePhase.none
+            ? const SizedBox.shrink()
+            : Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: FilledButton.tonalIcon(
+                  style: FilledButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                  ),
+                  onPressed: () => UpdateDialog.show(context),
+                  icon: Icon(updates.phase == UpdatePhase.failed ? Icons.error_outline : Icons.upgrade, size: 18),
+                  label: Text(switch (updates.progress) {
+                    final progress? => '${(progress * 100).round()}%',
+                    null => l10n.appUpdate,
+                  }),
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+/// What is new, and the way to install it. Closing it doesn't stop a running update.
+class UpdateDialog extends StatelessWidget {
+  const UpdateDialog({super.key});
+
+  static Future<void> show(BuildContext context) =>
+      showDialog(context: context, builder: (context) => const UpdateDialog());
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final updates = app.updates;
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+
+    return ListenableBuilder(
+      listenable: updates,
+      builder: (context, _) {
+        final release = updates.release;
+        if (release == null) return const SizedBox.shrink();
+        return AlertDialog(
+          title: Text(l10n.appUpdateTitle(release.version)),
+          content: SizedBox(
+            width: 480,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  [
+                    l10n.appUpdateCurrent(updates.currentVersion ?? '-'),
+                    if (release.installer case final installer? when installer.bytes > 0) formatBytes(installer.bytes),
+                  ].join('  ·  '),
+                  style: muted,
+                ),
+                if (release.notes.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  Flexible(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 320),
+                      child: SmoothScrollView(
+                        child: SizedBox(width: double.infinity, child: SelectableText(release.notes)),
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                _UpdateState(updates: updates),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => app.openLink(release.page), child: Text(l10n.openDownloadPage)),
+            if (updates.phase == UpdatePhase.downloading || updates.phase == UpdatePhase.waiting)
+              TextButton(onPressed: updates.cancel, child: Text(l10n.cancel)),
+            if (!updates.isRunning) ...[
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(updates.canInstall ? l10n.later : l10n.close),
+              ),
+              if (updates.canInstall)
+                FilledButton(
+                  onPressed: updates.install,
+                  child: Text(updates.phase == UpdatePhase.failed ? l10n.retry : l10n.update),
+                ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// What installing does, how far it is, or why it failed.
+class _UpdateState extends StatelessWidget {
+  const _UpdateState({required this.updates});
+
+  final UpdateController updates;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final text = switch (updates.phase) {
+      UpdatePhase.none || UpdatePhase.available => updates.canInstall ? l10n.appUpdateRestarts : l10n.appUpdateManual,
+      UpdatePhase.downloading => l10n.appUpdateDownloading,
+      UpdatePhase.waiting => l10n.appUpdateWaiting,
+      UpdatePhase.installing => l10n.appUpdateInstalling,
+      UpdatePhase.failed => l10n.appUpdateFailed(updates.error ?? ''),
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 12,
+      children: [
+        Text(text, style: updates.phase == UpdatePhase.failed ? TextStyle(color: colors.error) : null),
+        if (updates.isRunning) LinearProgressIndicator(value: updates.progress),
+      ],
+    );
+  }
+}

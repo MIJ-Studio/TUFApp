@@ -13,6 +13,7 @@ import 'pages/packs_page.dart';
 import 'pages/settings_page.dart';
 import 'widgets/activity_button.dart';
 import 'widgets/motion.dart';
+import 'widgets/update_button.dart';
 
 /// App bar and tabs. All pages stay alive and are stacked, so scroll positions and input survive switching tabs.
 class AppShell extends StatefulWidget {
@@ -180,6 +181,7 @@ class _AppShellState extends State<AppShell> with SingleTickerProviderStateMixin
           ),
         ),
         actions: [
+          const UpdateButton(),
           const ActivityButton(),
           const SizedBox(width: 8),
           IconButton(

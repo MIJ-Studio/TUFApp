@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/app_update.dart';
 import '../core/folder_template.dart';
 import '../core/frame_log.dart';
 import '../core/l10n.dart';
@@ -28,12 +29,14 @@ import '../core/video_thumbnails.dart';
 import 'browse_controllers.dart';
 import 'navigation_history.dart';
 import 'packs_controller.dart';
+import 'update_controller.dart';
 import 'view_state.dart';
 
 export '../core/library_maintenance.dart' show FolderRename, LibraryApplyPlan;
 export 'browse_controllers.dart';
 export 'navigation_history.dart';
 export 'packs_controller.dart';
+export 'update_controller.dart';
 export 'view_state.dart';
 
 enum AppPage { levels, packs, clears, leaderboard, creators, library }
@@ -54,8 +57,8 @@ class AppScope extends InheritedWidget {
 
 /// App-wide state: current page, status message, startup and the page controllers.
 class AppController extends ChangeNotifier {
-  /// [api] is only passed by tests to plug in a fake server.
-  AppController({TufApiClient? api}) : api = api ?? TufApiClient() {
+  /// [api] and [updater] are only passed by tests to plug in a fake server.
+  AppController({TufApiClient? api, AppUpdater? updater}) : api = api ?? TufApiClient() {
     installs = InstallCenter(onStatus: setStatus, onError: reportError);
     levels = LevelsController(api: this.api, onStatus: setStatus);
     library = LibraryController(api: this.api, installs: installs, onStatus: setStatus, onError: reportError);
@@ -69,6 +72,11 @@ class AppController extends ChangeNotifier {
     clears = ClearsController(this.api, catalog: () => levels.catalog);
     leaderboard = LeaderboardController(this.api);
     creators = CreatorsController(this.api);
+    updates = UpdateController(
+      updater ?? AppUpdater(this.api),
+      isBusy: () => (downloadProgress ?? library.workProgress) != null,
+      work: Listenable.merge([installs, packs, library]),
+    );
     installs.addListener(library.onInstallsChanged);
     packs.history = history;
     library.history = history;
@@ -87,6 +95,7 @@ class AppController extends ChangeNotifier {
   late final ClearsController clears;
   late final LeaderboardController leaderboard;
   late final CreatorsController creators;
+  late final UpdateController updates;
 
   /// Overall progress (0-1) of all downloads, or null when there are none.
   double? get downloadProgress => switch (packs.download) {
@@ -95,7 +104,7 @@ class AppController extends ChangeNotifier {
   };
 
   /// Overall progress (0-1) of the work going on in the background, or null when there is none.
-  double? get workProgress => downloadProgress ?? library.workProgress;
+  double? get workProgress => downloadProgress ?? library.workProgress ?? updates.progress;
 
   AppPage page = AppPage.levels;
   String status = l10n.loading;
@@ -337,6 +346,7 @@ class AppController extends ChangeNotifier {
   @override
   void dispose() {
     installs.removeListener(library.onInstallsChanged);
+    updates.dispose();
     _viewSaveTimer?.cancel();
     _errors.close();
     levels.dispose();
