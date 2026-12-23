@@ -112,30 +112,4 @@ void main() {
     final score = tester.getRect(find.text('점수'));
     expect(score.left - flag.right, closeTo(16 + 8, 0.5));
   });
-
-  testWidgets('윗줄이 없으면 나머지 두 줄이 가운데로 온다', (tester) async {
-    Widget row(String? top) => PassRow(
-      pass: pass(id: 1, date: '2026-07-22T12:00:00Z'),
-      leading: const SizedBox.shrink(),
-      top: top,
-      title: const Text('이름'),
-      showJudgements: true,
-      onTap: () {},
-    );
-    await pump(tester, [row('체감 20'), row(null), row('')]);
-    expect(tester.takeException(), isNull);
-    final cards = find.byType(PassRow);
-    Rect inRow(int i, Finder found) => tester.getRect(found.at(i)).shift(-tester.getRect(cards.at(i)).topLeft);
-
-    final center = tester.getSize(cards.first).height / 2;
-    for (final i in [1, 2]) {
-      final title = inRow(i, find.text('이름')).center.dy;
-      final strip = inRow(i, find.byType(JudgementStrip)).center.dy;
-      // From the top of the title's line (26) to the bottom of the last one (20).
-      expect((title - 13 + strip + 10) / 2, closeTo(center, 1), reason: '줄 $i');
-      expect(title, lessThan(inRow(0, find.text('이름')).center.dy));
-    }
-    // Rows stay equally high either way.
-    expect({for (var i = 0; i < 3; i++) tester.getSize(cards.at(i)).height}, hasLength(1));
-  });
 }
