@@ -47,7 +47,7 @@ class PassRow extends StatelessWidget {
   /// Leading column (difficulty icon, rank and avatar, ...), as wide as a level card's difficulty column.
   final Widget leading;
 
-  /// Dim top line.
+  /// Dim top line. Without it, the title and the bottom line move to the middle.
   final String? top;
 
   /// Makes the top line a link (the player's name in favorites).
@@ -139,23 +139,24 @@ class PassRow extends StatelessWidget {
             SizedBox(width: 72, height: LevelCard.contentHeight, child: leading),
             Expanded(
               child: Column(
+                // Without a top line the other two are centered, like the avatar and the score next to them.
+                mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(
-                    height: topLine,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: top == null || top.isEmpty
-                          ? const SizedBox.shrink()
-                          : SlideOverflow(
-                              child: NameLink(
-                                top,
-                                onTap: onTopTap,
-                                style: theme.textTheme.bodyMedium?.copyWith(color: muted),
-                              ),
-                            ),
+                  if (top != null && top.isNotEmpty)
+                    SizedBox(
+                      height: topLine,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: SlideOverflow(
+                          child: NameLink(
+                            top,
+                            onTap: onTopTap,
+                            style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
                   SizedBox(
                     height: titleLine,
                     child: Align(alignment: Alignment.centerLeft, child: title),
