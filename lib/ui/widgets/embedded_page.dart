@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -70,9 +71,6 @@ class _EmbeddedPageState extends State<EmbeddedPage> {
   /// The page has loaded.
   bool _loaded = false;
 
-  /// Whether the controller was created; disposing one that never was throws.
-  bool _created = false;
-
   double? _zoom;
 
   @override
@@ -88,8 +86,7 @@ class _EmbeddedPageState extends State<EmbeddedPage> {
       subscription.cancel();
     }
     _fullScreenFocus.dispose();
-    // Throws again if creating the web view failed.
-    if (_created) _controller.dispose().catchError((Object _) {});
+    _OpenWebViews.close(_controller);
     super.dispose();
   }
 
@@ -103,8 +100,7 @@ class _EmbeddedPageState extends State<EmbeddedPage> {
       final frame = widget.framed ? await _writeFramePage() : null;
       if (!mounted) return;
 
-      _created = true;
-      await _controller.initialize();
+      await _OpenWebViews.create(_controller);
       // Keep the page from opening new windows (ads or "Watch on ...").
       await _controller.setPopupWindowPolicy(WebviewPopupWindowPolicy.deny);
       await _controller.setBackgroundColor(Colors.transparent);
@@ -299,4 +295,41 @@ class _EmbeddedPageState extends State<EmbeddedPage> {
       ),
     ),
   );
+}
+
+/// Every web view that still exists, including those whose page is gone but that aren't closed yet.
+///
+/// They have to be closed before the window: the plugin would otherwise do it after Flutter's engine is gone, and crash
+/// because it still needs the engine for that.
+abstract final class _OpenWebViews {
+  /// With the closing of those that are being closed.
+  static final _views = <WebviewController, Future<void>?>{};
+
+  static AppLifecycleListener? _exit;
+
+  static Future<void> create(WebviewController view) async {
+    _exit ??= AppLifecycleListener(onExitRequested: _closeAll);
+    _views[view] = null;
+    try {
+      await view.initialize();
+    } on Object {
+      _views.remove(view);
+      rethrow;
+    }
+  }
+
+  /// Does nothing for a web view that was never created. One that is just being created is closed right after that.
+  static Future<void> close(WebviewController view) async {
+    if (!_views.containsKey(view)) return;
+    // Throws if creating it failed, and then there is nothing to close.
+    await (_views[view] ??= view.dispose().catchError((Object _) {}));
+    _views.remove(view);
+  }
+
+  static Future<AppExitResponse> _closeAll() async {
+    // A web view that doesn't answer must not keep the app open.
+    await Future.wait([for (final view in _views.keys.toList()) close(view)])
+        .timeout(const Duration(seconds: 3), onTimeout: () => const []);
+    return AppExitResponse.exit;
+  }
 }
