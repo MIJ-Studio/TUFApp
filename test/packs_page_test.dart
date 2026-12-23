@@ -169,6 +169,17 @@ void main() {
     expect(find.text('+1개 더'), findsOneWidget, reason: '목록으로 돌아온다');
   });
 
+  testWidgets('팩 내용을 아직 모르면 모두 받았다고 하지 않는다', (tester) async {
+    final app = await pump(tester);
+    app.packs
+      ..openedPack = pack
+      ..detailError = '서버가 응답하지 않습니다';
+    app.packs.notifyListeners();
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.allDownloaded), findsNothing);
+    expect(find.text(l10n.downloadPack), findsOneWidget);
+  });
+
   testWidgets('영어로도 목록 카드와 팩 내용이 넘치지 않는다', (tester) async {
     appLanguage = AppLanguage.en;
     addTearDown(() => appLanguage = AppLanguage.ko);

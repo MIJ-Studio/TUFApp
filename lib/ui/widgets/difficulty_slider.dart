@@ -328,7 +328,8 @@ class _DifficultySliderState extends State<DifficultySlider> {
         child: IgnorePointer(
           child: AnimatedDefaultTextStyle(
             duration: Durations.short3,
-            style: TextStyle(
+            // Not a bare TextStyle: this replaces the style around it, so the font would be the system's.
+            style: Theme.of(context).textTheme.titleMedium!.copyWith(
               fontSize: 17.6,
               fontWeight: FontWeight.w800,
               color: color,
