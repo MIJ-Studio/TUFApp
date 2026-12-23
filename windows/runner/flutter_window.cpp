@@ -33,11 +33,15 @@ bool FlutterWindow::OnCreate() {
       &flutter::StandardMethodCodec::GetInstance());
   channel_->SetMethodCallHandler([this](const auto& call, auto result) {
     const bool* on = std::get_if<bool>(call.arguments());
-    if (call.method_name() != "setFullScreen" || on == nullptr) {
+    const int32_t* percent = std::get_if<int32_t>(call.arguments());
+    if (call.method_name() == "setFullScreen" && on != nullptr) {
+      SetFullScreen(*on);
+    } else if (call.method_name() == "setProgress" && percent != nullptr) {
+      SetTaskbarProgress(*percent);
+    } else {
       result->NotImplemented();
       return;
     }
-    SetFullScreen(*on);
     result->Success();
   });
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
@@ -56,6 +60,8 @@ bool FlutterWindow::OnCreate() {
 
 void FlutterWindow::OnDestroy() {
   channel_ = nullptr;
+  // This object lives on until after COM has been shut down.
+  taskbar_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -93,6 +99,30 @@ void FlutterWindow::SetFullScreen(bool full_screen) {
                SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
 }
 
+void FlutterWindow::SetTaskbarProgress(int percent) {
+  taskbar_progress_ = percent;
+  HWND window = GetHandle();
+  if (window == nullptr || (percent < 0 && !taskbar_)) {
+    return;
+  }
+  if (!taskbar_) {
+    Microsoft::WRL::ComPtr<ITaskbarList3> taskbar;
+    if (FAILED(CoCreateInstance(CLSID_TaskbarList, nullptr,
+                                CLSCTX_INPROC_SERVER,
+                                IID_PPV_ARGS(&taskbar))) ||
+        FAILED(taskbar->HrInit())) {
+      return;
+    }
+    taskbar_ = taskbar;
+  }
+  if (percent < 0) {
+    taskbar_->SetProgressState(window, TBPF_NOPROGRESS);
+  } else {
+    taskbar_->SetProgressState(window, TBPF_NORMAL);
+    taskbar_->SetProgressValue(window, percent, 100);
+  }
+}
+
 LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
@@ -113,6 +143,15 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     if (result) {
       return *result;
     }
+  }
+
+  // The taskbar made a new button for the window, for example because Explorer
+  // was restarted.
+  static const UINT taskbar_button_created =
+      RegisterWindowMessageW(L"TaskbarButtonCreated");
+  if (message == taskbar_button_created && taskbar_progress_ >= 0) {
+    taskbar_ = nullptr;
+    SetTaskbarProgress(taskbar_progress_);
   }
 
   switch (message) {

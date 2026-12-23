@@ -189,6 +189,8 @@ void main() {
     );
     await app.library.open(libraryDir.path);
 
+    final progress = <double?>[];
+    app.library.addListener(() => progress.add(app.workProgress));
     final plan = await app.library.planApply('{artist} - {song}');
     expect(plan!.renames.single.to, 'Artist - Song');
     await app.library.apply(plan, fill: true);
@@ -200,6 +202,7 @@ void main() {
     );
     expect(app.status, '폴더 1개의 이름을 바꿨습니다. 레벨 파일 1개의 정보를 채웠습니다.');
     expect(app.library.isMaintaining, isFalse);
+    expect(progress, containsAllInOrder([0, 1, null, 1, null]));
   });
 
   testWidgets('예시는 TUF에서 받은 1번 레벨의 지금 정보로 바뀐다', (tester) async {

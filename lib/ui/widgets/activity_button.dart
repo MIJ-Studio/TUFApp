@@ -100,7 +100,7 @@ class _ProgressRing extends StatelessWidget {
                 : ListenableBuilder(
                     listenable: Listenable.merge([...jobs, ?download]),
                     builder: (context, _) => TweenAnimationBuilder<double>(
-                      tween: Tween(end: download == null ? app.installs.progress : _packProgress(app, download)),
+                      tween: Tween(end: app.downloadProgress ?? 1),
                       duration: Durations.short4,
                       builder: (context, value, _) => CircularProgressIndicator(
                         value: value,
@@ -116,9 +116,6 @@ class _ProgressRing extends StatelessWidget {
     );
   }
 }
-
-double _packProgress(AppController app, PackDownload download) =>
-    download.progress((id) => app.installs.jobFor(id)?.fraction ?? 0);
 
 class _ActivityPanel extends StatefulWidget {
   const _ActivityPanel();

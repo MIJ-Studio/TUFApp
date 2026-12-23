@@ -25,8 +25,7 @@ class PackProgress extends StatelessWidget {
         ];
         return ListenableBuilder(
           listenable: Listenable.merge(running),
-          builder: (context, _) =>
-              builder(context, download.progress((id) => installs.jobFor(id)?.fraction ?? 0, levels: levels), running),
+          builder: (context, _) => builder(context, download.progress(installs.fractionOf, levels: levels), running),
         );
       },
     );

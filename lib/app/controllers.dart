@@ -88,6 +88,15 @@ class AppController extends ChangeNotifier {
   late final LeaderboardController leaderboard;
   late final CreatorsController creators;
 
+  /// Overall progress (0-1) of all downloads, or null when there are none.
+  double? get downloadProgress => switch (packs.download) {
+    final download? => download.progress(installs.fractionOf),
+    null => installs.activeCount == 0 ? null : installs.progress,
+  };
+
+  /// Overall progress (0-1) of the work going on in the background, or null when there is none.
+  double? get workProgress => downloadProgress ?? library.workProgress;
+
   AppPage page = AppPage.levels;
   String status = l10n.loading;
   String? startupError;
@@ -361,6 +370,10 @@ class InstallJob extends ChangeNotifier {
   /// null when progress is unknown (preparing or extracting).
   double? fraction = 0;
 
+  /// How far it is (0-1), as part of the progress of several downloads. Extracting takes a moment after the whole file
+  /// has arrived.
+  double get completed => phase == InstallPhase.extracting ? 1 : fraction ?? 0;
+
   int bytesReceived = 0;
   int? totalBytes;
 
@@ -458,6 +471,9 @@ class InstallCenter extends ChangeNotifier {
 
   InstallJob? jobFor(int levelId) => _jobs[levelId];
 
+  /// How far the download of a level is (0-1); 0 if it isn't running.
+  double fractionOf(int levelId) => _jobs[levelId]?.completed ?? 0;
+
   /// Running and waiting downloads, in the order they were started.
   Iterable<InstallJob> get jobs => _jobs.values;
 
@@ -477,10 +493,7 @@ class InstallCenter extends ChangeNotifier {
   /// Overall progress (0-1) of everything started since nothing was running.
   double get progress {
     if (_jobs.isEmpty) return 1;
-    final running = _jobs.values.fold(
-      0.0,
-      (sum, job) => sum + (job.phase == InstallPhase.extracting ? 1 : job.fraction ?? 0),
-    );
+    final running = _jobs.values.fold(0.0, (sum, job) => sum + job.completed);
     return ((_batchTotal - _jobs.length + running) / _batchTotal).clamp(0.0, 1.0);
   }
 
@@ -1443,6 +1456,20 @@ class LibraryController extends ChangeNotifier implements RemembersView {
   /// Levels checked so far while [isCheckingUpdates].
   ({int done, int total}) updateCheckProgress = (done: 0, total: 0);
 
+  /// Whether the user didn't ask for the check that is running.
+  bool _isQuietCheck = false;
+
+  /// Progress (0-1) of a change to the whole library or of a check for updates the user asked for, or null.
+  double? get workProgress {
+    final (:done, :total) = isMaintaining ? _maintained : updateCheckProgress;
+    final isWorking = isMaintaining || isCheckingUpdates && !_isQuietCheck;
+    return !isWorking
+        ? null
+        : total == 0
+        ? 0
+        : done / total;
+  }
+
   /// Checks for updates the first time the library is shown, without a message unless there are some.
   Future<void> checkUpdatesOnce() async {
     if (lastUpdateCheck == null && installedCount > 0) await checkUpdates(quiet: true);
@@ -1453,6 +1480,7 @@ class LibraryController extends ChangeNotifier implements RemembersView {
     if (manager == null || isCheckingUpdates) return;
 
     isCheckingUpdates = true;
+    _isQuietCheck = quiet;
     updateCheckProgress = (done: 0, total: installedCount);
     if (!quiet) onStatus(l10n.checkingForUpdates);
     notifyListeners();
@@ -1529,10 +1557,14 @@ class LibraryController extends ChangeNotifier implements RemembersView {
   /// What is being done to the downloaded levels ("Getting level info (50/389)"), or null when idle.
   String? maintenanceProgress;
 
+  /// Levels done so far while [isMaintaining].
+  ({int done, int total}) _maintained = (done: 0, total: 0);
+
   bool get isMaintaining => maintenanceProgress != null;
 
-  void _reportMaintenance(String? progress) {
+  void _reportMaintenance(String? progress, [int done = 0, int total = 0]) {
     maintenanceProgress = progress;
+    _maintained = (done: done, total: total);
     notifyListeners();
   }
 
@@ -1559,7 +1591,7 @@ class LibraryController extends ChangeNotifier implements RemembersView {
     _reportMaintenance(l10n.gettingLevelInfo(0, levels.length));
     return maintenance.fetchInfo(
       levels,
-      onProgress: (done, total) => _reportMaintenance(l10n.gettingLevelInfo(done, total)),
+      onProgress: (done, total) => _reportMaintenance(l10n.gettingLevelInfo(done, total), done, total),
     );
   }
 
@@ -1580,7 +1612,7 @@ class LibraryController extends ChangeNotifier implements RemembersView {
         final result = await maintenance.rename(
           plan.renames,
           skip: (levelId) => installs.jobFor(levelId) != null,
-          onProgress: (done, total) => _reportMaintenance(l10n.renamingFolders(done, total)),
+          onProgress: (done, total) => _reportMaintenance(l10n.renamingFolders(done, total), done, total),
         );
         messages.add(
           result.failures.isEmpty
@@ -1593,7 +1625,7 @@ class LibraryController extends ChangeNotifier implements RemembersView {
         final result = await maintenance.fillCharts(
           installed,
           plan.info,
-          onProgress: (done, total) => _reportMaintenance(l10n.checkingLevelFiles(done, total)),
+          onProgress: (done, total) => _reportMaintenance(l10n.checkingLevelFiles(done, total), done, total),
         );
         messages.add(
           l10n.filledLevelFiles(result.changed) + (result.failed > 0 ? l10n.levelFilesNotEdited(result.failed) : ''),
