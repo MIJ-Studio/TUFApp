@@ -1833,5 +1833,66 @@
         "type": "int"
       }
     }
+  },
+  "storage": "Storage",
+  "storageSummary": "{count} {count, plural, =1{level} other{levels}}  ·  {free} free on this drive",
+  "@storageSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "free": {
+        "type": "Object"
+      }
+    }
+  },
+  "storageImages": "Images",
+  "storageVideos": "Videos",
+  "storageAudio": "Music",
+  "storageCharts": "Level files",
+  "storageOther": "Other",
+  "storageShare": "{name}  ·  {size} ({percent}%)",
+  "@storageShare": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "size": {
+        "type": "Object"
+      },
+      "percent": {
+        "type": "Object"
+      }
+    }
+  },
+  "storageClearable": "Safe to clear",
+  "storageWebCache": "Video cache",
+  "storageWebCacheHint": "Builds up while watching videos and web pages. You stay signed in.",
+  "storageWebCacheInUse": "After watching a video, restart the app to clear this.",
+  "storageImageCache": "Image cache",
+  "storageImageCacheHint": "Thumbnails and icons, downloaded again when needed.",
+  "storageLeftovers": "Unfinished downloads",
+  "storageLeftoversHint": "Files left behind by downloads that were cut off.",
+  "storageClear": "Clear",
+  "sortByOldest": "Oldest first",
+  "selectedWithSize": "{count} selected  ·  {size}",
+  "@selectedWithSize": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "Object"
+      }
+    }
+  },
+  "deletingLevels": "Deleting…",
+  "thisFreesSpace": "This deletes it from disk and frees {size}.",
+  "@thisFreesSpace": {
+    "placeholders": {
+      "size": {
+        "type": "Object"
+      }
+    }
   }
 }

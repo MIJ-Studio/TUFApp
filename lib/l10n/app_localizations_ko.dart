@@ -2314,4 +2314,75 @@ class AppLocalizationsKo extends AppLocalizations {
   String updatesFailed(int count) {
     return '레벨 $count개를 업데이트하지 못했습니다.';
   }
+
+  @override
+  String get storage => '저장 공간';
+
+  @override
+  String storageSummary(int count, Object free) {
+    return '레벨 $count개  ·  드라이브에 $free 남음';
+  }
+
+  @override
+  String get storageImages => '이미지';
+
+  @override
+  String get storageVideos => '영상';
+
+  @override
+  String get storageAudio => '음악';
+
+  @override
+  String get storageCharts => '레벨 파일';
+
+  @override
+  String get storageOther => '기타';
+
+  @override
+  String storageShare(Object name, Object size, Object percent) {
+    return '$name  ·  $size ($percent%)';
+  }
+
+  @override
+  String get storageClearable => '비워도 되는 데이터';
+
+  @override
+  String get storageWebCache => '영상 재생 캐시';
+
+  @override
+  String get storageWebCacheHint => '영상과 웹 페이지를 볼 때 쌓입니다. 로그인은 그대로 남습니다.';
+
+  @override
+  String get storageWebCacheInUse => '영상을 본 뒤에는 앱을 다시 시작해야 비울 수 있습니다.';
+
+  @override
+  String get storageImageCache => '이미지 캐시';
+
+  @override
+  String get storageImageCacheHint => '썸네일과 아이콘입니다. 필요할 때 다시 받습니다.';
+
+  @override
+  String get storageLeftovers => '다운로드 임시 파일';
+
+  @override
+  String get storageLeftoversHint => '중간에 끊긴 다운로드가 남긴 파일입니다.';
+
+  @override
+  String get storageClear => '비우기';
+
+  @override
+  String get sortByOldest => '오래된 순';
+
+  @override
+  String selectedWithSize(int count, Object size) {
+    return '$count개 선택됨  ·  $size';
+  }
+
+  @override
+  String get deletingLevels => '지우는 중…';
+
+  @override
+  String thisFreesSpace(Object size) {
+    return '디스크에서 지워지고 $size가 비워집니다.';
+  }
 }

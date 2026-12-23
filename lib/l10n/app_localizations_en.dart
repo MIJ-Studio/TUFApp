@@ -2361,4 +2361,76 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'levels', one: 'level');
     return '$count $_temp0 could not be updated.';
   }
+
+  @override
+  String get storage => 'Storage';
+
+  @override
+  String storageSummary(int count, Object free) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'levels', one: 'level');
+    return '$count $_temp0  ·  $free free on this drive';
+  }
+
+  @override
+  String get storageImages => 'Images';
+
+  @override
+  String get storageVideos => 'Videos';
+
+  @override
+  String get storageAudio => 'Music';
+
+  @override
+  String get storageCharts => 'Level files';
+
+  @override
+  String get storageOther => 'Other';
+
+  @override
+  String storageShare(Object name, Object size, Object percent) {
+    return '$name  ·  $size ($percent%)';
+  }
+
+  @override
+  String get storageClearable => 'Safe to clear';
+
+  @override
+  String get storageWebCache => 'Video cache';
+
+  @override
+  String get storageWebCacheHint => 'Builds up while watching videos and web pages. You stay signed in.';
+
+  @override
+  String get storageWebCacheInUse => 'After watching a video, restart the app to clear this.';
+
+  @override
+  String get storageImageCache => 'Image cache';
+
+  @override
+  String get storageImageCacheHint => 'Thumbnails and icons, downloaded again when needed.';
+
+  @override
+  String get storageLeftovers => 'Unfinished downloads';
+
+  @override
+  String get storageLeftoversHint => 'Files left behind by downloads that were cut off.';
+
+  @override
+  String get storageClear => 'Clear';
+
+  @override
+  String get sortByOldest => 'Oldest first';
+
+  @override
+  String selectedWithSize(int count, Object size) {
+    return '$count selected  ·  $size';
+  }
+
+  @override
+  String get deletingLevels => 'Deleting…';
+
+  @override
+  String thisFreesSpace(Object size) {
+    return 'This deletes it from disk and frees $size.';
+  }
 }

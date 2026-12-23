@@ -11,6 +11,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import 'cdn_image_sizes.dart';
+import 'disk.dart';
 
 /// Disk cache for difficulty/tag icons and video thumbnails.
 /// Survives restarts and avoids network requests when scrolling back and forth.
@@ -105,6 +106,21 @@ class ImageCacheStore {
 
     unawaited(_pruneOnce());
     return bytes;
+  }
+
+  /// Bytes the cache takes on disk.
+  Future<int> size() async => Disk.measure([(await _dir()).path]);
+
+  /// Deletes every cached file. Images on screen stay, and are downloaded again the next time they are needed.
+  Future<void> clear() async {
+    await for (final entity in (await _dir()).list()) {
+      if (entity is! File) continue;
+      try {
+        await entity.delete();
+      } on FileSystemException {
+        // Being read or written right now.
+      }
+    }
   }
 
   /// Deletes the least recently used files when the cache grows too large. Checked once per run.

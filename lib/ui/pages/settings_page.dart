@@ -9,6 +9,7 @@ import '../../core/tuf_api_client.dart';
 import '../app_shortcuts.dart';
 import '../theme.dart';
 import '../widgets/hover_tip.dart';
+import '../widgets/setting_tiles.dart';
 import '../widgets/smooth_scroll.dart';
 
 /// App settings: language, UI scale, where and how levels are saved.
@@ -63,16 +64,16 @@ class _SettingsPageState extends State<SettingsPage> {
                 padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
                 children: [
                   for (final group in [
-                    _Group(
+                    TileGroup(
                       title: l10n.settingsGeneral,
-                      settings: [
+                      tiles: [
                         _LanguageSetting(app: app),
                         _ZoomSetting(app: app),
                       ],
                     ),
-                    _Group(
+                    TileGroup(
                       title: l10n.settingsDownloads,
-                      settings: [
+                      tiles: [
                         _LibraryFolderSetting(library: app.library),
                         _FolderTemplateSetting(app: app),
                         _FillChartSetting(app: app),
@@ -94,61 +95,6 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     );
   }
-}
-
-/// A titled group of settings, one connected tile each (the grouped list of Material 3 Expressive).
-class _Group extends StatelessWidget {
-  const _Group({required this.title, required this.settings});
-
-  final String title;
-  final List<Widget> settings;
-
-  static const _outer = Radius.circular(16);
-  static const _inner = Radius.circular(4);
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
-          child: Text(title, style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.primary)),
-        ),
-        for (final (index, setting) in settings.indexed)
-          Padding(
-            padding: EdgeInsets.only(top: index == 0 ? 0 : 2),
-            child: Material(
-              color: theme.colorScheme.surfaceContainerLow,
-              borderRadius: BorderRadius.vertical(
-                top: index == 0 ? _outer : _inner,
-                bottom: index == settings.length - 1 ? _outer : _inner,
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: setting,
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// What a setting is, its current value or a short explanation in one line, and the control that changes it.
-class _Setting extends StatelessWidget {
-  const _Setting({required this.icon, required this.title, this.detail, required this.control});
-
-  /// Every tile is this high, with or without a [detail].
-  static const height = 72.0;
-
-  final IconData icon;
-  final String title;
-  final Widget? detail;
-  final Widget control;
-
-  @override
-  Widget build(BuildContext context) =>
-      ListTile(minTileHeight: height, leading: Icon(icon), title: Text(title), subtitle: detail, trailing: control);
 }
 
 /// The dropdown of a setting: filled instead of outlined, since it already sits in a tile.
@@ -189,7 +135,7 @@ class _LanguageSetting extends StatelessWidget {
   static const _system = '';
 
   @override
-  Widget build(BuildContext context) => _Setting(
+  Widget build(BuildContext context) => SettingTile(
     icon: Icons.translate,
     title: l10n.language,
     control: _Choice<String>(
@@ -211,7 +157,7 @@ class _ZoomSetting extends StatelessWidget {
   final AppController app;
 
   @override
-  Widget build(BuildContext context) => _Setting(
+  Widget build(BuildContext context) => SettingTile(
     icon: Icons.zoom_in,
     title: l10n.uiScale,
     detail: Text(l10n.uiScaleHint),
@@ -231,7 +177,7 @@ class _LibraryFolderSetting extends StatelessWidget {
   final LibraryController library;
 
   @override
-  Widget build(BuildContext context) => _Setting(
+  Widget build(BuildContext context) => SettingTile(
     icon: Icons.folder_outlined,
     title: l10n.libraryFolder,
     detail: HoverTip(
@@ -306,7 +252,7 @@ class _FolderTemplateSettingState extends State<_FolderTemplateSetting> {
   }
 
   @override
-  Widget build(BuildContext context) => _Setting(
+  Widget build(BuildContext context) => SettingTile(
     icon: Icons.drive_file_rename_outline,
     title: l10n.levelFolderName,
     detail: Text(
@@ -445,7 +391,7 @@ class _FillChartSetting extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SwitchListTile(
-    minTileHeight: _Setting.height,
+    minTileHeight: SettingTile.height,
     // A switch has 4 px of its own around it; this lines it up with the buttons of the other tiles.
     contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 20),
     secondary: const Icon(Icons.auto_fix_high_outlined),
@@ -507,7 +453,7 @@ class _ApplyToDownloadedSettingState extends State<_ApplyToDownloadedSetting> {
   Widget build(BuildContext context) {
     final library = widget.app.library;
     final progress = _running ? library.maintenanceProgress : null;
-    return _Setting(
+    return SettingTile(
       icon: Icons.drive_file_move_outline,
       title: l10n.applyToDownloaded,
       detail: progress == null

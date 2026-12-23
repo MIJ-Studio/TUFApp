@@ -4009,6 +4009,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} {count, plural, =1{level} other{levels}} could not be updated.'**
   String updatesFailed(int count);
+
+  /// No description provided for @storage.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get storage;
+
+  /// No description provided for @storageSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} {count, plural, =1{level} other{levels}}  ·  {free} free on this drive'**
+  String storageSummary(int count, Object free);
+
+  /// No description provided for @storageImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Images'**
+  String get storageImages;
+
+  /// No description provided for @storageVideos.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos'**
+  String get storageVideos;
+
+  /// No description provided for @storageAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Music'**
+  String get storageAudio;
+
+  /// No description provided for @storageCharts.
+  ///
+  /// In en, this message translates to:
+  /// **'Level files'**
+  String get storageCharts;
+
+  /// No description provided for @storageOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get storageOther;
+
+  /// No description provided for @storageShare.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}  ·  {size} ({percent}%)'**
+  String storageShare(Object name, Object size, Object percent);
+
+  /// No description provided for @storageClearable.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe to clear'**
+  String get storageClearable;
+
+  /// No description provided for @storageWebCache.
+  ///
+  /// In en, this message translates to:
+  /// **'Video cache'**
+  String get storageWebCache;
+
+  /// No description provided for @storageWebCacheHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Builds up while watching videos and web pages. You stay signed in.'**
+  String get storageWebCacheHint;
+
+  /// No description provided for @storageWebCacheInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'After watching a video, restart the app to clear this.'**
+  String get storageWebCacheInUse;
+
+  /// No description provided for @storageImageCache.
+  ///
+  /// In en, this message translates to:
+  /// **'Image cache'**
+  String get storageImageCache;
+
+  /// No description provided for @storageImageCacheHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Thumbnails and icons, downloaded again when needed.'**
+  String get storageImageCacheHint;
+
+  /// No description provided for @storageLeftovers.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfinished downloads'**
+  String get storageLeftovers;
+
+  /// No description provided for @storageLeftoversHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Files left behind by downloads that were cut off.'**
+  String get storageLeftoversHint;
+
+  /// No description provided for @storageClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get storageClear;
+
+  /// No description provided for @sortByOldest.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest first'**
+  String get sortByOldest;
+
+  /// No description provided for @selectedWithSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected  ·  {size}'**
+  String selectedWithSize(int count, Object size);
+
+  /// No description provided for @deletingLevels.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting…'**
+  String get deletingLevels;
+
+  /// No description provided for @thisFreesSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes it from disk and frees {size}.'**
+  String thisFreesSpace(Object size);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

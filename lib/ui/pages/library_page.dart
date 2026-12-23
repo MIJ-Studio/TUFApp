@@ -10,14 +10,18 @@ import '../../core/library_organizer.dart';
 import '../../core/models/level.dart';
 import '../widgets/common.dart';
 import '../widgets/context_menu.dart';
+import '../widgets/delete_dialog.dart';
 import '../widgets/hover_tip.dart';
 import '../widgets/labels.dart';
 import '../widgets/motion.dart';
 import '../widgets/page_layout.dart';
+import '../widgets/selection_bar.dart';
 import '../widgets/slide_overflow.dart';
 import '../widgets/smooth_scroll.dart';
+import '../widgets/sort_button.dart';
 import '../app_shortcuts.dart';
 import 'profile/profile_navigation.dart';
+import 'storage_page.dart';
 import '../theme.dart';
 
 /// Manages downloaded levels by folder, like Windows Explorer.
@@ -151,7 +155,7 @@ class _LibraryPageState extends State<LibraryPage> {
     if (box is! RenderBox || viewport is! RenderBox || !box.attached) return;
     final top = box.localToGlobal(Offset.zero, ancestor: viewport).dy;
     final bottom = top + box.size.height;
-    final visibleBottom = viewport.size.height - _selectionBarSpace;
+    final visibleBottom = viewport.size.height - FloatingSelectionBar.space;
     if (top < 0) {
       _scroll.glideBy(top - 8);
     } else if (bottom > visibleBottom) {
@@ -160,7 +164,6 @@ class _LibraryPageState extends State<LibraryPage> {
   }
 
   /// Height the floating selection bar covers at the bottom of the list.
-  static const _selectionBarSpace = 88.0;
 
   void _open(LibraryController library, LibraryEntry entry) {
     if (entry is FolderEntry) {
@@ -268,7 +271,7 @@ class _LibraryPageState extends State<LibraryPage> {
                             },
                           ),
                           // Leave room so the floating selection bar doesn't cover the last entry.
-                          PageSection(child: const SizedBox(height: _selectionBarSpace)),
+                          PageSection(child: const SizedBox(height: FloatingSelectionBar.space)),
                         ],
                       ),
                     ),
@@ -279,9 +282,9 @@ class _LibraryPageState extends State<LibraryPage> {
                       bottom: 16,
                       child: ValueListenableBuilder(
                         valueListenable: library.selectionRevision,
-                        builder: (context, _, _) => _FloatingSelectionBar(
+                        builder: (context, _, _) => FloatingSelectionBar(
                           visible: library.selection.length > 1,
-                          child: PageWidth(child: _SelectionBar(library: library)),
+                          child: PageWidth(child: _LibrarySelectionBar(library: library)),
                         ),
                       ),
                     ),
@@ -828,7 +831,13 @@ class _Header extends StatelessWidget {
           curve: Motion.curve,
           child: Row(
             mainAxisSize: MainAxisSize.min,
+            spacing: 8,
             children: [
+              OutlinedButton.icon(
+                onPressed: library.rootPath.isEmpty ? null : () => StoragePage.open(context),
+                icon: const Icon(Icons.pie_chart_outline),
+                label: Text(l10n.storage),
+              ),
               OutlinedButton.icon(
                 onPressed: checking || count == 0 ? null : library.checkUpdates,
                 icon: FadeSwitcher(
@@ -1053,21 +1062,7 @@ class _Toolbar extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            MenuAnchor(
-              menuChildren: [
-                for (final entry in librarySortLabels.entries)
-                  MenuItemButton(
-                    leadingIcon: Icon(library.sort == entry.key ? Icons.check : null),
-                    onPressed: () => library.setSort(entry.key),
-                    child: Text(entry.value),
-                  ),
-              ],
-              builder: (context, controller, _) => OutlinedButton.icon(
-                onPressed: () => controller.isOpen ? controller.close() : controller.open(),
-                icon: const Icon(Icons.sort),
-                label: Text(librarySortLabels[library.sort]!),
-              ),
-            ),
+            SortButton(labels: librarySortLabels, selected: library.sort, onChanged: library.setSort),
             const SizedBox(width: 8),
             OutlinedButton.icon(
               onPressed: () => _createFolder(context, library),
@@ -1162,75 +1157,30 @@ class _CrumbTargetState extends State<_CrumbTarget> {
   }
 }
 
-/// Selection bar rising from the bottom, drawn over the list so entries don't move.
-class _FloatingSelectionBar extends StatelessWidget {
-  const _FloatingSelectionBar({required this.visible, required this.child});
-
-  final bool visible;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => IgnorePointer(
-    ignoring: !visible,
-    child: AnimatedSlide(
-      offset: visible ? Offset.zero : const Offset(0, 0.5),
-      duration: Motion.spring.duration,
-      curve: Motion.spring,
-      child: AnimatedOpacity(
-        opacity: visible ? 1 : 0,
-        duration: Motion.fast,
-        curve: Motion.standard,
-        // Keep taps on the bar's empty space from reaching the "click empty space to deselect" handler behind it.
-        child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () {}, child: child),
-      ),
-    ),
-  );
-}
-
 /// Bar shown when several entries are selected.
-class _SelectionBar extends StatelessWidget {
-  const _SelectionBar({required this.library});
+class _LibrarySelectionBar extends StatelessWidget {
+  const _LibrarySelectionBar({required this.library});
 
   final LibraryController library;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final selected = library.selectedEntries;
-
-    return Card(
-      margin: EdgeInsets.zero,
-      elevation: 8,
-      shadowColor: Colors.black,
-      color: theme.colorScheme.secondaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-        child: Row(
-          children: [
-            Icon(Icons.check_circle_outline, color: theme.colorScheme.onSecondaryContainer),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                l10n.selected(selected.length),
-                style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.onSecondaryContainer),
-              ),
-            ),
-            TextButton.icon(
-              onPressed: selected.isEmpty ? null : () => _moveMany(context, library, selected),
-              icon: const Icon(Icons.drive_file_move_outline),
-              label: Text(l10n.move),
-            ),
-            const SizedBox(width: 4),
-            TextButton.icon(
-              onPressed: selected.isEmpty ? null : () => _deleteMany(context, library, selected),
-              icon: const Icon(Icons.delete_outline),
-              label: Text(l10n.delete),
-            ),
-            const SizedBox(width: 4),
-            TextButton(onPressed: library.clearSelection, child: Text(l10n.deselect)),
-          ],
+    return SelectionBar(
+      label: l10n.selected(selected.length),
+      onDeselect: library.clearSelection,
+      actions: [
+        TextButton.icon(
+          onPressed: selected.isEmpty ? null : () => _moveMany(context, library, selected),
+          icon: const Icon(Icons.drive_file_move_outline),
+          label: Text(l10n.move),
         ),
-      ),
+        TextButton.icon(
+          onPressed: selected.isEmpty ? null : () => _deleteMany(context, library, selected),
+          icon: const Icon(Icons.delete_outline),
+          label: Text(l10n.delete),
+        ),
+      ],
     );
   }
 }
@@ -1365,28 +1315,10 @@ Future<void> _moveMany(BuildContext context, LibraryController library, List<Lib
 
 Future<void> _deleteMany(BuildContext context, LibraryController library, List<LibraryEntry> entries) async {
   if (entries.isEmpty) return;
-  final colors = Theme.of(context).colorScheme;
-
   final title = entries.length == 1 ? l10n.deleteNamed(entries.single.name) : l10n.deleteItems(entries.length);
   final levelsInside = entries.whereType<FolderEntry>().fold(0, (sum, folder) => sum + folder.levelCount);
   final message = levelsInside > 0 ? l10n.thisDeletesItFrom(levelsInside) : l10n.thisDeletesItFromDisk;
-
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(title),
-      content: Text(message),
-      actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.cancel)),
-        FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: colors.error, foregroundColor: colors.onError),
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(l10n.delete),
-        ),
-      ],
-    ),
-  );
-  if (confirmed == true) await library.deleteEntries(entries);
+  if (await confirmDelete(context, title: title, message: message)) await library.deleteEntries(entries);
 }
 
 Future<String?> _askName(
