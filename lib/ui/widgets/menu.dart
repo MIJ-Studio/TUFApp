@@ -27,6 +27,9 @@ mixin MenuHost<T extends StatefulWidget> on State<T>, SingleTickerProviderStateM
   /// False once the page is in the background, where animations stand still.
   bool _onScreen = true;
 
+  /// Shows and hides the screen the open menu is on.
+  Animation<double>? _screen;
+
   /// False as soon as the menu starts to close.
   bool get isMenuOpen => menu.isOpen && _animation.status != AnimationStatus.reverse;
 
@@ -41,8 +44,9 @@ mixin MenuHost<T extends StatefulWidget> on State<T>, SingleTickerProviderStateM
   void didChangeDependencies() {
     super.didChangeDependencies();
     _onScreen = TickerMode.valuesOf(context).enabled;
-    // Another tab was opened with a shortcut.
-    if (!_onScreen && menu.isOpen) {
+    // Another tab or screen was opened. The menu may be closing already, because of the click that did it.
+    final inFront = _onScreen && (ModalRoute.isCurrentOf(context) ?? true);
+    if (!inFront && menu.isOpen) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) hideMenu();
       });
@@ -51,6 +55,7 @@ mixin MenuHost<T extends StatefulWidget> on State<T>, SingleTickerProviderStateM
 
   @override
   void dispose() {
+    _screen?.removeStatusListener(_closeWithScreen);
     _curve.dispose();
     _animation.dispose();
     _menuFocus.dispose();
@@ -67,7 +72,14 @@ mixin MenuHost<T extends StatefulWidget> on State<T>, SingleTickerProviderStateM
     if (menu.isOpen) menu.close();
   }
 
+  /// Going back from the screen closes the menu with it. Screens that are left aren't told in another way.
+  void _closeWithScreen(AnimationStatus status) {
+    if (status == AnimationStatus.reverse) hideMenu();
+  }
+
   void handleMenuOpen(Offset? position, VoidCallback showOverlay) {
+    _screen?.removeStatusListener(_closeWithScreen);
+    _screen = ModalRoute.of(context)?.animation?..addStatusListener(_closeWithScreen);
     showOverlay();
     _animation.forward(from: 0);
     setState(() {});
@@ -77,7 +89,8 @@ mixin MenuHost<T extends StatefulWidget> on State<T>, SingleTickerProviderStateM
   }
 
   void handleMenuClose(VoidCallback hideOverlay) {
-    if (_animation.status == AnimationStatus.reverse) return;
+    // In the background the animation would never finish, and the menu would stay over the other pages.
+    if (_onScreen && _animation.status == AnimationStatus.reverse) return;
     if (_menuFocus.hasFocus && (_previousFocus?.context?.mounted ?? false)) _previousFocus!.requestFocus();
     _previousFocus = null;
     if (_onScreen) {

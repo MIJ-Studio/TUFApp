@@ -5,12 +5,15 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tufapp/app/controllers.dart';
+import 'package:tufapp/core/models/browse.dart';
 import 'package:tufapp/core/models/pack.dart';
 import 'package:tufapp/core/tuf_api_client.dart';
 import 'package:tufapp/main.dart';
 import 'package:tufapp/ui/app_shortcuts.dart';
+import 'package:tufapp/ui/pages/browse_page.dart';
 import 'package:tufapp/ui/pages/leaderboard_page.dart';
 import 'package:tufapp/ui/pages/levels_page.dart';
+import 'package:tufapp/ui/widgets/menu.dart';
 import 'package:tufapp/ui/widgets/smooth_scroll.dart';
 
 /// Browser-style shortcuts: back/forward, tabs, refresh, search, scrolling and zoom.
@@ -44,6 +47,31 @@ void main() {
       await tester.pumpWidget(TufApp(controller: app));
       await tester.pump(const Duration(milliseconds: 300));
       return tester.state<NavigatorState>(find.byType(Navigator).first);
+    }
+
+    for (final byTab in [true, false]) {
+      testWidgets('드롭다운을 연 채로 ${byTab ? '탭을 누르면' : '단축키로 옮기면'} 메뉴가 남지 않는다', (tester) async {
+        await pumpApp(tester);
+        app.setPage(AppPage.leaderboard);
+        await settle(tester);
+        final menu = find.byType(MenuRow);
+        await tester.tap(find.byType(SortMenu<LeaderboardSort>));
+        await settle(tester);
+        expect(menu, findsWidgets);
+
+        if (byTab) {
+          final click = await tester.startGesture(tester.getCenter(find.byType(Tab).at(1)));
+          await tester.pump(const Duration(milliseconds: 16));
+          await click.up();
+        } else {
+          await press(tester, LogicalKeyboardKey.digit2, control: true);
+        }
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(app.page, AppPage.packs);
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump();
+        expect(menu, findsNothing);
+      });
     }
 
     testWidgets('Ctrl+숫자와 Ctrl+Tab으로 탭을 바꾼다', (tester) async {

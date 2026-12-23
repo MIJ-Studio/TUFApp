@@ -173,6 +173,36 @@ void main() {
       expect(menu.right, lessThanOrEqualTo(800 - 8 + 0.01));
     });
 
+    for (final back in [false, true]) {
+      testWidgets('${back ? '뒤로 가면' : '다른 화면을 열면'} 화면이 바뀌는 동안 메뉴가 닫힌다', (tester) async {
+        final selected = ValueNotifier(0);
+        addTearDown(selected.dispose);
+        final page = Scaffold(
+          body: Align(alignment: Alignment.topLeft, child: sortMenu(selected)),
+        );
+        const plain = Scaffold(body: Text('다른 화면'));
+        await tester.pumpWidget(MaterialApp(theme: buildAppTheme(), home: back ? plain : page));
+        final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+        void push(Widget page) => navigator.push(MaterialPageRoute<void>(builder: (context) => page)).ignore();
+        if (back) push(page);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(SelectMenu<int>));
+        await tester.pumpAndSettle();
+        expect(find.byType(MenuRow), findsNWidgets(5));
+
+        // With the keyboard or the back button of the mouse, so nothing outside the menu was clicked.
+        back ? navigator.pop() : push(plain);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(const Duration(milliseconds: 180));
+        expect(tester.hasRunningAnimations, isTrue, reason: '화면이 아직 바뀌는 중이다');
+        expect(find.byType(MenuRow), findsNothing);
+        await tester.pumpAndSettle();
+        expect(find.text('다른 화면'), findsOneWidget);
+        expect(find.byType(MenuRow, skipOffstage: false), findsNothing);
+      });
+    }
+
     testWidgets('긴 메뉴는 고른 줄이 보이게 열린다', (tester) async {
       final selected = ValueNotifier(35);
       addTearDown(selected.dispose);
