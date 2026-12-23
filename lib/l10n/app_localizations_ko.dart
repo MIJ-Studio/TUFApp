@@ -1492,6 +1492,81 @@ class AppLocalizationsKo extends AppLocalizations {
   String get favorites => '즐겨찾기';
 
   @override
+  String get keyboardSetup => '키보드 세팅';
+
+  @override
+  String get couldntLoadKeyboardSetup => '키보드 세팅을 불러오지 못했어요';
+
+  @override
+  String get keyboardKeys => '키 배치';
+
+  @override
+  String get keyboardSwitches => '스위치';
+
+  @override
+  String get keyboardSwitch => '스위치';
+
+  @override
+  String get actuationPoint => '작동점';
+
+  @override
+  String get rapidTrigger => '래피드 트리거';
+
+  @override
+  String rapidTriggerSplit(Object press, Object release) {
+    return '누름 $press · 뗌 $release';
+  }
+
+  @override
+  String get rapidTriggerLegend => '위는 뗄 때, 아래는 누를 때의 거리예요 (mm)';
+
+  @override
+  String get ghostKeysLegend => '회색 키는 박자만 맞추는 고스트 키예요';
+
+  @override
+  String get usedKeysLegend => '색칠된 키가 실제로 쓰는 키예요';
+
+  @override
+  String get outlinedKeysLegend => '테두리가 있는 키가 실제로 쓰는 키예요';
+
+  @override
+  String usedSince(Object date) {
+    return '$date부터';
+  }
+
+  @override
+  String playedKeys(Object keys) {
+    return '쓰는 키: $keys';
+  }
+
+  @override
+  String get unnamedKeyboard => '이름 없는 키보드';
+
+  @override
+  String get sensingMechanical => '기계식';
+
+  @override
+  String get sensingOptical => '광축';
+
+  @override
+  String get sensingHall => '홀 효과';
+
+  @override
+  String get sensingMembrane => '멤브레인';
+
+  @override
+  String get stemLinear => '리니어';
+
+  @override
+  String get stemTactile => '택타일';
+
+  @override
+  String get stemClicky => '클릭';
+
+  @override
+  String get stemMagnetic => '자기';
+
+  @override
   String get pack => '팩';
 
   @override

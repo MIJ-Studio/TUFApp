@@ -1525,6 +1525,81 @@ class AppLocalizationsEn extends AppLocalizations {
   String get favorites => 'Favorites';
 
   @override
+  String get keyboardSetup => 'Keyboard setup';
+
+  @override
+  String get couldntLoadKeyboardSetup => 'Couldn\'t load the keyboard setup';
+
+  @override
+  String get keyboardKeys => 'Key layout';
+
+  @override
+  String get keyboardSwitches => 'Switches';
+
+  @override
+  String get keyboardSwitch => 'Switch';
+
+  @override
+  String get actuationPoint => 'Actuation point';
+
+  @override
+  String get rapidTrigger => 'Rapid trigger';
+
+  @override
+  String rapidTriggerSplit(Object press, Object release) {
+    return 'Press $press · Release $release';
+  }
+
+  @override
+  String get rapidTriggerLegend => 'Top: distance to release, bottom: distance to press (mm)';
+
+  @override
+  String get ghostKeysLegend => 'Gray keys are ghost keys, pressed only to keep the rhythm';
+
+  @override
+  String get usedKeysLegend => 'Colored keys are the ones played with';
+
+  @override
+  String get outlinedKeysLegend => 'Outlined keys are the ones played with';
+
+  @override
+  String usedSince(Object date) {
+    return 'Since $date';
+  }
+
+  @override
+  String playedKeys(Object keys) {
+    return 'Keys played with: $keys';
+  }
+
+  @override
+  String get unnamedKeyboard => 'Unnamed keyboard';
+
+  @override
+  String get sensingMechanical => 'Mechanical';
+
+  @override
+  String get sensingOptical => 'Optical';
+
+  @override
+  String get sensingHall => 'Hall effect';
+
+  @override
+  String get sensingMembrane => 'Membrane';
+
+  @override
+  String get stemLinear => 'Linear';
+
+  @override
+  String get stemTactile => 'Tactile';
+
+  @override
+  String get stemClicky => 'Clicky';
+
+  @override
+  String get stemMagnetic => 'Magnetic';
+
+  @override
   String get pack => 'Pack';
 
   @override

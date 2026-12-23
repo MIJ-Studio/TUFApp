@@ -2516,6 +2516,144 @@ abstract class AppLocalizations {
   /// **'Favorites'**
   String get favorites;
 
+  /// No description provided for @keyboardSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyboard setup'**
+  String get keyboardSetup;
+
+  /// No description provided for @couldntLoadKeyboardSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the keyboard setup'**
+  String get couldntLoadKeyboardSetup;
+
+  /// No description provided for @keyboardKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Key layout'**
+  String get keyboardKeys;
+
+  /// No description provided for @keyboardSwitches.
+  ///
+  /// In en, this message translates to:
+  /// **'Switches'**
+  String get keyboardSwitches;
+
+  /// No description provided for @keyboardSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch'**
+  String get keyboardSwitch;
+
+  /// No description provided for @actuationPoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Actuation point'**
+  String get actuationPoint;
+
+  /// No description provided for @rapidTrigger.
+  ///
+  /// In en, this message translates to:
+  /// **'Rapid trigger'**
+  String get rapidTrigger;
+
+  /// The two rapid trigger distances, e.g. Press 0.1 mm · Release 1.3 mm.
+  ///
+  /// In en, this message translates to:
+  /// **'Press {press} · Release {release}'**
+  String rapidTriggerSplit(Object press, Object release);
+
+  /// No description provided for @rapidTriggerLegend.
+  ///
+  /// In en, this message translates to:
+  /// **'Top: distance to release, bottom: distance to press (mm)'**
+  String get rapidTriggerLegend;
+
+  /// No description provided for @ghostKeysLegend.
+  ///
+  /// In en, this message translates to:
+  /// **'Gray keys are ghost keys, pressed only to keep the rhythm'**
+  String get ghostKeysLegend;
+
+  /// No description provided for @usedKeysLegend.
+  ///
+  /// In en, this message translates to:
+  /// **'Colored keys are the ones played with'**
+  String get usedKeysLegend;
+
+  /// No description provided for @outlinedKeysLegend.
+  ///
+  /// In en, this message translates to:
+  /// **'Outlined keys are the ones played with'**
+  String get outlinedKeysLegend;
+
+  /// No description provided for @usedSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Since {date}'**
+  String usedSince(Object date);
+
+  /// Read out instead of the keyboard picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Keys played with: {keys}'**
+  String playedKeys(Object keys);
+
+  /// No description provided for @unnamedKeyboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Unnamed keyboard'**
+  String get unnamedKeyboard;
+
+  /// No description provided for @sensingMechanical.
+  ///
+  /// In en, this message translates to:
+  /// **'Mechanical'**
+  String get sensingMechanical;
+
+  /// No description provided for @sensingOptical.
+  ///
+  /// In en, this message translates to:
+  /// **'Optical'**
+  String get sensingOptical;
+
+  /// No description provided for @sensingHall.
+  ///
+  /// In en, this message translates to:
+  /// **'Hall effect'**
+  String get sensingHall;
+
+  /// No description provided for @sensingMembrane.
+  ///
+  /// In en, this message translates to:
+  /// **'Membrane'**
+  String get sensingMembrane;
+
+  /// No description provided for @stemLinear.
+  ///
+  /// In en, this message translates to:
+  /// **'Linear'**
+  String get stemLinear;
+
+  /// No description provided for @stemTactile.
+  ///
+  /// In en, this message translates to:
+  /// **'Tactile'**
+  String get stemTactile;
+
+  /// No description provided for @stemClicky.
+  ///
+  /// In en, this message translates to:
+  /// **'Clicky'**
+  String get stemClicky;
+
+  /// No description provided for @stemMagnetic.
+  ///
+  /// In en, this message translates to:
+  /// **'Magnetic'**
+  String get stemMagnetic;
+
   /// No description provided for @pack.
   ///
   /// In en, this message translates to:

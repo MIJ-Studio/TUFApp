@@ -6,6 +6,7 @@ import '../../../core/models/profile.dart';
 import '../../../core/profile_stats.dart';
 import 'badges_page.dart';
 import 'difficulty_grid.dart';
+import 'keyboard_module.dart';
 import 'profile_header.dart';
 import 'profile_list_view.dart';
 import 'profile_lists.dart';
@@ -119,6 +120,7 @@ class PlayerProfilePage extends StatelessWidget {
             'favorite' when player.modules.favorites[module.id]?.isNotEmpty ?? false => FavoritesModule(
               items: player.modules.favorites[module.id]!,
             ),
+            'keyboards' => KeyboardModule(playerId: player.id),
             _ => null,
           },
       ];

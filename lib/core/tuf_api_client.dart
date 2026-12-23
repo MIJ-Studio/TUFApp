@@ -13,6 +13,7 @@ import 'models/badges.dart';
 import 'models/browse.dart';
 import 'models/difficulty.dart';
 import 'models/facet.dart';
+import 'models/keyboard_setup.dart';
 import 'models/level.dart';
 import 'models/level_detail.dart';
 import 'models/pack.dart';
@@ -311,6 +312,27 @@ class TufApiClient {
       throw TufApiException(l10n.unexpectedRankHistoryResponse(id));
     }
     return asObjectList(json['series']).map(RankHistoryPoint.fromJson).toList();
+  }
+
+  /// The keyboards a player shows on their profile. Empty unless they added the module.
+  Future<KeyboardSetup> getKeyboardSetup(int playerId) async {
+    final (json, catalog) = await (_getJson('v3/players/$playerId/keyboard-setups'), _getKeyboardCatalog()).wait;
+    if (json is! Map<String, dynamic>) throw TufApiException(l10n.couldntLoadKeyboardSetup);
+    return KeyboardSetup.fromJson(json, catalog);
+  }
+
+  /// Hardly ever changes, so it is kept once loaded.
+  KeyboardCatalog? _keyboardCatalog;
+
+  Future<KeyboardCatalog> _getKeyboardCatalog() async {
+    if (_keyboardCatalog case final catalog?) return catalog;
+    try {
+      final json = await _getJson('v3/keyboards/catalog');
+      return _keyboardCatalog = KeyboardCatalog.fromJson(json is Map<String, dynamic> ? json : const {});
+    } on TufApiException {
+      // Setups bring nearly everything themselves; only a few names are missing without it.
+      return const KeyboardCatalog();
+    }
   }
 
   /// A player's badges, and their clears per difficulty with rerates followed back.
