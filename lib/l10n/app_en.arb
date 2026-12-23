@@ -1522,12 +1522,11 @@
   "settingsGeneral": "General",
   "settingsDownloads": "Downloads",
   "uiScale": "UI scale",
-  "uiScaleHint": "Also Ctrl + mouse wheel, or Ctrl + plus, minus and 0.",
+  "uiScaleHint": "Ctrl + mouse wheel works too.",
   "libraryFolder": "Library folder",
   "change": "Change",
   "levelFolderName": "Level folder name",
-  "levelFolderNameHint": "How new downloads are named. Click a tag to add it; / makes a subfolder.",
-  "levelFolderNameKept": "Levels already downloaded keep their folders until you apply the settings to them (below).",
+  "levelFolderNameHint": "Click a tag to add it to the name. A / makes a subfolder.",
   "folderNameExample": "Example: {name}",
   "@folderNameExample": {
     "placeholders": {
@@ -1556,8 +1555,8 @@
   "folderTagId": "Level ID",
   "folderTagSong": "Song",
   "folderTagArtist": "Artist",
-  "fillChartMetadata": "Fill in level info from TUF",
-  "fillChartMetadataHint": "When a downloaded level file's song, artist or author is empty or differs from TUF, it is replaced with TUF's. Only decoration (color, bold, ...) doesn't count as a difference.",
+  "fillChartMetadata": "Fill in level info",
+  "fillChartMetadataHint": "Replaces a song, artist or author that is empty or differs from TUF.",
   "applyToDownloaded": "Apply to downloaded levels",
   "gettingLevelInfo": "Getting level info ({done}/{total})",
   "@gettingLevelInfo": {
@@ -1649,7 +1648,7 @@
     }
   },
   "apply": "Apply",
-  "applyToDownloadedHint": "Renames the folders of levels already downloaded to the format above, and fills in their level info if that is on. Shows what will change first.",
+  "applyToDownloadedHint": "Uses the two settings above on levels you already have. Shows what will change first.",
   "applyToDownloadedTitle": "Apply to downloaded levels?",
   "renameFoldersHeading": "Rename {count} {count, plural, =1{folder} other{folders}}",
   "@renameFoldersHeading": {

@@ -171,8 +171,10 @@ class AppController extends ChangeNotifier {
   Future<void> setLevelFolderTemplate(String template) async {
     final value = template.trim().isEmpty || template == LevelFolderTemplate.defaultTemplate ? null : template;
     if (library.settings?.levelFolderTemplate == value) return;
-    await _saveSettings((settings) => settings.levelFolderTemplate = value);
+    final saving = _saveSettings((settings) => settings.levelFolderTemplate = value);
+    // The page shows the change without waiting for the file.
     notifyListeners();
+    await saving;
   }
 
   /// Whether downloads get the song, artist and author from TUF written into the level file.
@@ -180,8 +182,10 @@ class AppController extends ChangeNotifier {
 
   Future<void> setFillChartMetadata(bool value) async {
     if (fillChartMetadata == value) return;
-    await _saveSettings((settings) => settings.fillChartMetadata = value);
+    final saving = _saveSettings((settings) => settings.fillChartMetadata = value);
+    // The page shows the change without waiting for the file.
     notifyListeners();
+    await saving;
   }
 
   /// Steps back within the current tab: closes the open pack, or goes up one library folder.

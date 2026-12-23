@@ -42,7 +42,7 @@ void main() {
   });
 
   testWidgets(
-    '설정 화면: 형식을 고치면 예시가 바로 바뀌고, 태그 버튼과 스위치가 설정을 바꾼다',
+    '설정 화면: 폴더 이름은 창에서 고치고 적용해야 저장되며, 스위치는 바로 바뀐다',
     variant: TargetPlatformVariant.only(TargetPlatform.windows),
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(1200, 1400));
@@ -58,24 +58,44 @@ void main() {
         ),
       );
       expect(find.text('예시: #1 multi_arm'), findsOneWidget, reason: '기본 형식, TUF 1번 레벨 (서버가 안 되면 저장해 둔 정보)');
+      expect(find.byType(ActionChip), findsNothing, reason: '태그는 창을 열어야 보인다');
 
+      Future<void> openEditor() async {
+        await tester.tap(find.byKey(SettingsPage.folderTemplateButtonKey));
+        await tester.pumpAndSettle();
+      }
+
+      Finder inDialog(Finder finder) => find.descendant(of: find.byType(AlertDialog), matching: finder);
+
+      await openEditor();
       await tester.enterText(find.byKey(SettingsPage.folderTemplateKey), '{Artist} - {song} [{id}]');
       await tester.pump();
-      expect(find.text('예시: Frums - multi_arm [1]'), findsOneWidget);
-      expect(app.levelFolderTemplate, '{Artist} - {song} [{id}]');
+      expect(inDialog(find.text('예시: Frums - multi_arm [1]')), findsOneWidget);
+      expect(app.library.settings!.levelFolderTemplate, isNull, reason: '적용하기 전에는 그대로');
       expect(find.textContaining('뒤에 레벨 ID가 붙습니다'), findsNothing, reason: 'ID가 있으면 안내하지 않는다');
 
-      await tester.tap(find.widgetWithText(ActionChip, '{bpm}  BPM'));
+      await tester.tap(find.widgetWithText(ActionChip, 'BPM'));
       await tester.pump();
+      await tester.tap(inDialog(find.text('적용')));
+      await tester.pumpAndSettle();
       expect(app.levelFolderTemplate, '{Artist} - {song} [{id}]{bpm}', reason: '커서 자리에 넣는다');
+      expect(find.text('예시: Frums - multi_arm [1]110'), findsOneWidget, reason: '설정 줄의 예시도 바뀐다');
 
+      await openEditor();
       await tester.enterText(find.byKey(SettingsPage.folderTemplateKey), '{sogn} {song}');
       await tester.pump();
       expect(find.text('없는 태그(적은 그대로 남습니다): {sogn}'), findsOneWidget);
       expect(find.textContaining('뒤에 레벨 ID가 붙습니다'), findsOneWidget);
+      expect(find.text('예시: {sogn} multi_arm'), findsOneWidget, reason: '없는 태그가 있어도 예시는 보인다');
+      await tester.tap(find.text('취소'));
+      await tester.pumpAndSettle();
+      expect(app.levelFolderTemplate, '{Artist} - {song} [{id}]{bpm}', reason: '취소하면 바뀌지 않는다');
 
+      await openEditor();
       await tester.tap(find.byTooltip('기본값으로 되돌리기'));
       await tester.pump();
+      await tester.tap(inDialog(find.text('적용')));
+      await tester.pumpAndSettle();
       expect(app.library.settings!.levelFolderTemplate, isNull, reason: '기본값은 저장하지 않는다');
 
       await tester.tap(find.byType(Switch));
@@ -140,7 +160,7 @@ void main() {
 
       expect(find.text('받은 레벨에 적용할까요?'), findsOneWidget);
       expect(find.text('폴더 1개 이름 바꾸기'), findsOneWidget);
-      expect(find.text('레벨 정보를 TUF 정보로 채우기'), findsOneWidget, reason: '설정 화면의 스위치 제목');
+      expect(find.text('레벨 정보 채우기'), findsOneWidget, reason: '설정 화면의 스위치 제목');
       expect(find.textContaining('받은 레벨 1개의 파일을'), findsNothing, reason: '정보 채우기가 꺼져 있으면 파일은 건드리지 않는다');
       expect(find.text('#7 Song'), findsOneWidget);
       expect(find.text('Artist - Song'), findsOneWidget);

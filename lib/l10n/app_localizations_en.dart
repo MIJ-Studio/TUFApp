@@ -2000,7 +2000,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiScale => 'UI scale';
 
   @override
-  String get uiScaleHint => 'Also Ctrl + mouse wheel, or Ctrl + plus, minus and 0.';
+  String get uiScaleHint => 'Ctrl + mouse wheel works too.';
 
   @override
   String get libraryFolder => 'Library folder';
@@ -2012,11 +2012,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get levelFolderName => 'Level folder name';
 
   @override
-  String get levelFolderNameHint => 'How new downloads are named. Click a tag to add it; / makes a subfolder.';
-
-  @override
-  String get levelFolderNameKept =>
-      'Levels already downloaded keep their folders until you apply the settings to them (below).';
+  String get levelFolderNameHint => 'Click a tag to add it to the name. A / makes a subfolder.';
 
   @override
   String folderNameExample(Object name) {
@@ -2046,11 +2042,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get folderTagArtist => 'Artist';
 
   @override
-  String get fillChartMetadata => 'Fill in level info from TUF';
+  String get fillChartMetadata => 'Fill in level info';
 
   @override
-  String get fillChartMetadataHint =>
-      'When a downloaded level file\'s song, artist or author is empty or differs from TUF, it is replaced with TUF\'s. Only decoration (color, bold, ...) doesn\'t count as a difference.';
+  String get fillChartMetadataHint => 'Replaces a song, artist or author that is empty or differs from TUF.';
 
   @override
   String get applyToDownloaded => 'Apply to downloaded levels';
@@ -2117,7 +2112,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get applyToDownloadedHint =>
-      'Renames the folders of levels already downloaded to the format above, and fills in their level info if that is on. Shows what will change first.';
+      'Uses the two settings above on levels you already have. Shows what will change first.';
 
   @override
   String get applyToDownloadedTitle => 'Apply to downloaded levels?';

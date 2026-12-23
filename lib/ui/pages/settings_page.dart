@@ -7,7 +7,8 @@ import '../../core/models/difficulty.dart';
 import '../../core/models/level.dart';
 import '../../core/tuf_api_client.dart';
 import '../app_shortcuts.dart';
-import '../widgets/labels.dart';
+import '../theme.dart';
+import '../widgets/hover_tip.dart';
 import '../widgets/smooth_scroll.dart';
 
 /// App settings: language, UI scale, where and how levels are saved.
@@ -15,7 +16,8 @@ import '../widgets/smooth_scroll.dart';
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
 
-  /// The folder name template field (the language and scale menus have text fields too).
+  /// Opens the folder name dialog, and its field for the format.
+  static const folderTemplateButtonKey = ValueKey('folderTemplateButton');
   static const folderTemplateKey = ValueKey('folderTemplate');
 
   static Future<void> open(BuildContext context) =>
@@ -26,7 +28,7 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  static const _maxWidth = 760.0;
+  static const _maxWidth = 720.0;
 
   final _scroll = SmoothScrollController();
 
@@ -58,24 +60,30 @@ class _SettingsPageState extends State<SettingsPage> {
               listenable: Listenable.merge([app, app.library]),
               builder: (context, _) => ListView(
                 controller: _scroll,
-                padding: const EdgeInsets.symmetric(vertical: 16),
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
                 children: [
-                  for (final child in [
-                    _SectionTitle(l10n.settingsGeneral),
-                    _LanguageSetting(app: app),
-                    _ZoomSetting(app: app),
-                    const SizedBox(height: 24),
-                    _SectionTitle(l10n.settingsDownloads),
-                    _LibraryFolderSetting(library: app.library),
-                    _FolderTemplateSetting(app: app),
-                    _FillChartSetting(app: app),
-                    _ApplyToDownloadedSetting(app: app),
+                  for (final group in [
+                    _Group(
+                      title: l10n.settingsGeneral,
+                      settings: [
+                        _LanguageSetting(app: app),
+                        _ZoomSetting(app: app),
+                      ],
+                    ),
+                    _Group(
+                      title: l10n.settingsDownloads,
+                      settings: [
+                        _LibraryFolderSetting(library: app.library),
+                        _FolderTemplateSetting(app: app),
+                        _FillChartSetting(app: app),
+                        _ApplyToDownloadedSetting(app: app),
+                      ],
+                    ),
                   ])
                     Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: _maxWidth),
-                        // Full width, so short items like the section titles start at the left edge too.
-                        child: SizedBox(width: double.infinity, child: child),
+                        child: group,
                       ),
                     ),
                 ],
@@ -88,19 +96,88 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 }
 
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
+/// A titled group of settings, one connected tile each (the grouped list of Material 3 Expressive).
+class _Group extends StatelessWidget {
+  const _Group({required this.title, required this.settings});
 
-  final String text;
+  final String title;
+  final List<Widget> settings;
+
+  static const _outer = Radius.circular(16);
+  static const _inner = Radius.circular(4);
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: Text(text, style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.primary)),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+          child: Text(title, style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.primary)),
+        ),
+        for (final (index, setting) in settings.indexed)
+          Padding(
+            padding: EdgeInsets.only(top: index == 0 ? 0 : 2),
+            child: Material(
+              color: theme.colorScheme.surfaceContainerLow,
+              borderRadius: BorderRadius.vertical(
+                top: index == 0 ? _outer : _inner,
+                bottom: index == settings.length - 1 ? _outer : _inner,
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: setting,
+            ),
+          ),
+      ],
     );
   }
+}
+
+/// What a setting is, its current value or a short explanation in one line, and the control that changes it.
+class _Setting extends StatelessWidget {
+  const _Setting({required this.icon, required this.title, this.detail, required this.control});
+
+  /// Every tile is this high, with or without a [detail].
+  static const height = 72.0;
+
+  final IconData icon;
+  final String title;
+  final Widget? detail;
+  final Widget control;
+
+  @override
+  Widget build(BuildContext context) =>
+      ListTile(minTileHeight: height, leading: Icon(icon), title: Text(title), subtitle: detail, trailing: control);
+}
+
+/// The dropdown of a setting: filled instead of outlined, since it already sits in a tile.
+class _Choice<T> extends StatelessWidget {
+  const _Choice({super.key, required this.selected, required this.choices, required this.onChanged});
+
+  final T selected;
+  final List<(T, String)> choices;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) => DropdownMenu<T>(
+    initialSelection: selected,
+    width: 200,
+    menuHeight: 420,
+    inputDecorationTheme: InputDecorationThemeData(
+      filled: true,
+      fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+      isDense: true,
+      constraints: const BoxConstraints.tightFor(height: 40),
+      // Puts the text right above the texts of the open menu.
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+      border: const OutlineInputBorder(borderRadius: Corners.medium, borderSide: BorderSide.none),
+    ),
+    onSelected: (value) {
+      if (value != null) onChanged(value);
+    },
+    dropdownMenuEntries: [for (final (value, label) in choices) DropdownMenuEntry(value: value, label: label)],
+  );
 }
 
 class _LanguageSetting extends StatelessWidget {
@@ -112,21 +189,18 @@ class _LanguageSetting extends StatelessWidget {
   static const _system = '';
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    leading: const Icon(Icons.translate),
-    title: Text(l10n.language),
-    trailing: DropdownMenu<String>(
+  Widget build(BuildContext context) => _Setting(
+    icon: Icons.translate,
+    title: l10n.language,
+    control: _Choice<String>(
       // The labels change with the language, so the menu is recreated with it.
       key: ValueKey(appLanguage),
-      initialSelection: app.languageChoice?.code ?? _system,
-      width: 220,
-      onSelected: (code) {
-        if (code != null) app.setLanguage(AppLanguage.fromCode(code));
-      },
-      dropdownMenuEntries: [
-        DropdownMenuEntry(value: _system, label: l10n.systemLanguage(AppLanguage.system.nativeName)),
-        for (final language in AppLanguage.values) DropdownMenuEntry(value: language.code, label: language.nativeName),
+      selected: app.languageChoice?.code ?? _system,
+      choices: [
+        (_system, l10n.systemLanguage(AppLanguage.system.nativeName)),
+        for (final language in AppLanguage.values) (language.code, language.nativeName),
       ],
+      onChanged: (code) => app.setLanguage(AppLanguage.fromCode(code)),
     ),
   );
 }
@@ -136,24 +210,17 @@ class _ZoomSetting extends StatelessWidget {
 
   final AppController app;
 
-  static String _percent(double zoom) => '${(zoom * 100).round()}%';
-
   @override
-  Widget build(BuildContext context) => ListTile(
-    leading: const Icon(Icons.zoom_in),
-    title: Text(l10n.uiScale),
-    subtitle: Text(l10n.uiScaleHint),
-    trailing: DropdownMenu<double>(
+  Widget build(BuildContext context) => _Setting(
+    icon: Icons.zoom_in,
+    title: l10n.uiScale,
+    detail: Text(l10n.uiScaleHint),
+    control: _Choice<double>(
       // Shortcuts change the zoom too, so the menu follows it.
       key: ValueKey((app.zoom, appLanguage)),
-      initialSelection: app.zoom,
-      width: 140,
-      onSelected: (zoom) {
-        if (zoom != null) app.setZoom(zoom);
-      },
-      dropdownMenuEntries: [
-        for (final zoom in AppController.zoomLevels) DropdownMenuEntry(value: zoom, label: _percent(zoom)),
-      ],
+      selected: app.zoom,
+      choices: [for (final zoom in AppController.zoomLevels) (zoom, '${(zoom * 100).round()}%')],
+      onChanged: app.setZoom,
     ),
   );
 }
@@ -164,11 +231,14 @@ class _LibraryFolderSetting extends StatelessWidget {
   final LibraryController library;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    leading: const Icon(Icons.folder_outlined),
-    title: Text(l10n.libraryFolder),
-    subtitle: Text(library.rootPath, maxLines: 2, overflow: TextOverflow.ellipsis),
-    trailing: Row(
+  Widget build(BuildContext context) => _Setting(
+    icon: Icons.folder_outlined,
+    title: l10n.libraryFolder,
+    detail: HoverTip(
+      message: library.rootPath,
+      child: Text(library.rootPath, maxLines: 1, overflow: TextOverflow.ellipsis),
+    ),
+    control: Row(
       mainAxisSize: MainAxisSize.min,
       spacing: 8,
       children: [
@@ -183,7 +253,7 @@ class _LibraryFolderSetting extends StatelessWidget {
   );
 }
 
-/// The folder name template with a button per tag and a live example.
+/// How new downloads name their folder, shown as an example; the format is edited in a dialog.
 class _FolderTemplateSetting extends StatefulWidget {
   const _FolderTemplateSetting({required this.app});
 
@@ -194,52 +264,6 @@ class _FolderTemplateSetting extends StatefulWidget {
 }
 
 class _FolderTemplateSettingState extends State<_FolderTemplateSetting> {
-  late final _text = TextEditingController(text: widget.app.levelFolderTemplate);
-  final _focus = FocusNode();
-
-  @override
-  void dispose() {
-    _text.dispose();
-    _focus.dispose();
-    super.dispose();
-  }
-
-  void _changed(String template) {
-    setState(() {});
-    widget.app.setLevelFolderTemplate(template);
-  }
-
-  /// Puts the tag where the cursor is (replacing a selection), or at the end.
-  void _insert(FolderTag tag) {
-    final value = _text.value;
-    final selection = value.selection.isValid ? value.selection : TextSelection.collapsed(offset: value.text.length);
-    final text = value.text.replaceRange(selection.start, selection.end, tag.token);
-    _text.value = TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: selection.start + tag.token.length),
-    );
-    _focus.requestFocus();
-    _changed(text);
-  }
-
-  void _reset() {
-    _text.text = LevelFolderTemplate.defaultTemplate;
-    _changed(_text.text);
-  }
-
-  static String _label(FolderTag tag) => switch (tag) {
-    FolderTag.id => l10n.folderTagId,
-    FolderTag.song => l10n.folderTagSong,
-    FolderTag.artist => l10n.folderTagArtist,
-    FolderTag.creator => l10n.creator,
-    FolderTag.charter => l10n.charters,
-    FolderTag.vfxer => l10n.vfx,
-    FolderTag.team => l10n.team,
-    FolderTag.difficulty => l10n.difficulty,
-    FolderTag.bpm => l10n.levelSortBpm,
-    FolderTag.tiles => l10n.tileCount,
-  };
-
   /// TUF level #1, the example the template is shown with. Real data reads better than placeholders.
   /// This copy is shown until (or if never) the current data arrives from TUF.
   static const _levelOne = Level(
@@ -273,66 +297,142 @@ class _FolderTemplateSettingState extends State<_FolderTemplateSetting> {
     }
   }
 
+  Future<void> _edit() async {
+    final template = await showDialog<String>(
+      context: context,
+      builder: (context) => _FolderTemplateDialog(template: widget.app.levelFolderTemplate, example: _example),
+    );
+    if (template != null) await widget.app.setLevelFolderTemplate(template);
+  }
+
+  @override
+  Widget build(BuildContext context) => _Setting(
+    icon: Icons.drive_file_rename_outline,
+    title: l10n.levelFolderName,
+    detail: Text(
+      l10n.folderNameExample(LevelFolderTemplate.format(widget.app.levelFolderTemplate, _example)),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    ),
+    control: OutlinedButton(key: SettingsPage.folderTemplateButtonKey, onPressed: _edit, child: Text(l10n.change)),
+  );
+}
+
+/// Edits the folder name format, with a button per tag and a live example. Returns the new format, or null.
+class _FolderTemplateDialog extends StatefulWidget {
+  const _FolderTemplateDialog({required this.template, required this.example});
+
+  final String template;
+  final Level example;
+
+  @override
+  State<_FolderTemplateDialog> createState() => _FolderTemplateDialogState();
+}
+
+class _FolderTemplateDialogState extends State<_FolderTemplateDialog> {
+  late final _text = TextEditingController(text: widget.template);
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  /// Puts the tag where the cursor is (replacing a selection), or at the end.
+  void _insert(FolderTag tag) {
+    final value = _text.value;
+    final selection = value.selection.isValid ? value.selection : TextSelection.collapsed(offset: value.text.length);
+    final text = value.text.replaceRange(selection.start, selection.end, tag.token);
+    _text.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: selection.start + tag.token.length),
+    );
+    _focus.requestFocus();
+  }
+
+  void _save() => Navigator.of(context).pop(_text.text);
+
+  static String _label(FolderTag tag) => switch (tag) {
+    FolderTag.id => l10n.folderTagId,
+    FolderTag.song => l10n.folderTagSong,
+    FolderTag.artist => l10n.folderTagArtist,
+    FolderTag.creator => l10n.creator,
+    FolderTag.charter => l10n.charters,
+    FolderTag.vfxer => l10n.vfx,
+    FolderTag.team => l10n.team,
+    FolderTag.difficulty => l10n.difficulty,
+    FolderTag.bpm => l10n.levelSortBpm,
+    FolderTag.tiles => l10n.tileCount,
+  };
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final template = _text.text;
-    final unknown = LevelFolderTemplate.unknownTags(template);
-    final hasId = template.trim().isEmpty || template.toLowerCase().contains(FolderTag.id.token);
-
-    // The editor sits in the subtitle, so it lines up with the other settings' titles.
-    return ListTile(
-      titleAlignment: ListTileTitleAlignment.top,
-      leading: const Icon(Icons.drive_file_rename_outline),
+    final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    return AlertDialog(
       title: Text(l10n.levelFolderName),
-      subtitle: Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 8,
-          children: [
-            Text(l10n.levelFolderNameHint),
-            TextField(
-              key: SettingsPage.folderTemplateKey,
-              controller: _text,
-              focusNode: _focus,
-              onChanged: _changed,
-              decoration: InputDecoration(
-                border: const OutlineInputBorder(),
-                isDense: true,
-                hintText: LevelFolderTemplate.defaultTemplate,
-                errorText: unknown.isEmpty ? null : l10n.unknownFolderTags(unknown.join(', ')),
-                suffixIcon: template == LevelFolderTemplate.defaultTemplate
-                    ? null
-                    : IconButton(tooltip: l10n.resetToDefault, onPressed: _reset, icon: const Icon(Icons.restart_alt)),
-              ),
-            ),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+      content: SizedBox(
+        width: 520,
+        child: ListenableBuilder(
+          listenable: _text,
+          builder: (context, _) {
+            final template = _text.text;
+            final unknown = LevelFolderTemplate.unknownTags(template);
+            final hasId = template.trim().isEmpty || template.toLowerCase().contains(FolderTag.id.token);
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 16,
               children: [
-                for (final tag in FolderTag.values)
-                  ActionChip(
-                    label: Text('${tag.token}  ${_label(tag)}'),
-                    // The value in the example; level #1 has no VFX credit, so that one has none.
-                    tooltip: switch (tag.valueOf(_example)) {
-                      '' => null,
-                      final value => value,
-                    },
-                    onPressed: () => _insert(tag),
+                TextField(
+                  key: SettingsPage.folderTemplateKey,
+                  controller: _text,
+                  focusNode: _focus,
+                  autofocus: true,
+                  onSubmitted: (_) => _save(),
+                  decoration: InputDecoration(
+                    border: const OutlineInputBorder(),
+                    hintText: LevelFolderTemplate.defaultTemplate,
+                    errorText: unknown.isEmpty ? null : l10n.unknownFolderTags(unknown.join(', ')),
+                    suffixIcon: template == LevelFolderTemplate.defaultTemplate
+                        ? null
+                        : IconButton(
+                            tooltip: l10n.resetToDefault,
+                            onPressed: () => _text.text = LevelFolderTemplate.defaultTemplate,
+                            icon: const Icon(Icons.restart_alt),
+                          ),
                   ),
+                ),
+                Text(l10n.folderNameExample(LevelFolderTemplate.format(template, widget.example))),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final tag in FolderTag.values)
+                      ActionChip(
+                        // The dialog's own color; the default is the darker page color.
+                        backgroundColor: theme.colorScheme.surfaceContainerHigh,
+                        label: Text(_label(tag)),
+                        tooltip: tag.token,
+                        onPressed: () => _insert(tag),
+                      ),
+                  ],
+                ),
+                Text(
+                  [l10n.levelFolderNameHint, if (!hasId) l10n.folderNameWithoutId(FolderTag.id.token)].join('\n'),
+                  style: muted,
+                ),
               ],
-            ),
-            ValueBox(
-              child: Text(
-                l10n.folderNameExample(LevelFolderTemplate.format(template, _example)),
-                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSecondaryContainer),
-              ),
-            ),
-            Text([l10n.levelFolderNameKept, if (!hasId) l10n.folderNameWithoutId(FolderTag.id.token)].join(' ')),
-          ],
+            );
+          },
         ),
       ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.cancel)),
+        FilledButton(onPressed: _save, child: Text(l10n.apply)),
+      ],
     );
   }
 }
@@ -345,6 +445,9 @@ class _FillChartSetting extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SwitchListTile(
+    minTileHeight: _Setting.height,
+    // A switch has 4 px of its own around it; this lines it up with the buttons of the other tiles.
+    contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 20),
     secondary: const Icon(Icons.auto_fix_high_outlined),
     title: Text(l10n.fillChartMetadata),
     subtitle: Text(l10n.fillChartMetadataHint),
@@ -404,10 +507,10 @@ class _ApplyToDownloadedSettingState extends State<_ApplyToDownloadedSetting> {
   Widget build(BuildContext context) {
     final library = widget.app.library;
     final progress = _running ? library.maintenanceProgress : null;
-    return ListTile(
-      leading: const Icon(Icons.drive_file_move_outline),
-      title: Text(l10n.applyToDownloaded),
-      subtitle: progress == null
+    return _Setting(
+      icon: Icons.drive_file_move_outline,
+      title: l10n.applyToDownloaded,
+      detail: progress == null
           ? Text(l10n.applyToDownloadedHint)
           : Row(
               spacing: 8,
@@ -416,7 +519,7 @@ class _ApplyToDownloadedSettingState extends State<_ApplyToDownloadedSetting> {
                 Flexible(child: Text(progress, maxLines: 1, overflow: TextOverflow.ellipsis)),
               ],
             ),
-      trailing: OutlinedButton(
+      control: OutlinedButton(
         onPressed: library.isMaintaining || _running || library.installedCount == 0 ? null : _run,
         child: Text(l10n.apply),
       ),

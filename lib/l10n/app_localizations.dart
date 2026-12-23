@@ -3419,7 +3419,7 @@ abstract class AppLocalizations {
   /// No description provided for @uiScaleHint.
   ///
   /// In en, this message translates to:
-  /// **'Also Ctrl + mouse wheel, or Ctrl + plus, minus and 0.'**
+  /// **'Ctrl + mouse wheel works too.'**
   String get uiScaleHint;
 
   /// No description provided for @libraryFolder.
@@ -3443,14 +3443,8 @@ abstract class AppLocalizations {
   /// No description provided for @levelFolderNameHint.
   ///
   /// In en, this message translates to:
-  /// **'How new downloads are named. Click a tag to add it; / makes a subfolder.'**
+  /// **'Click a tag to add it to the name. A / makes a subfolder.'**
   String get levelFolderNameHint;
-
-  /// No description provided for @levelFolderNameKept.
-  ///
-  /// In en, this message translates to:
-  /// **'Levels already downloaded keep their folders until you apply the settings to them (below).'**
-  String get levelFolderNameKept;
 
   /// No description provided for @folderNameExample.
   ///
@@ -3497,13 +3491,13 @@ abstract class AppLocalizations {
   /// No description provided for @fillChartMetadata.
   ///
   /// In en, this message translates to:
-  /// **'Fill in level info from TUF'**
+  /// **'Fill in level info'**
   String get fillChartMetadata;
 
   /// No description provided for @fillChartMetadataHint.
   ///
   /// In en, this message translates to:
-  /// **'When a downloaded level file\'s song, artist or author is empty or differs from TUF, it is replaced with TUF\'s. Only decoration (color, bold, ...) doesn\'t count as a difference.'**
+  /// **'Replaces a song, artist or author that is empty or differs from TUF.'**
   String get fillChartMetadataHint;
 
   /// No description provided for @applyToDownloaded.
@@ -3587,7 +3581,7 @@ abstract class AppLocalizations {
   /// No description provided for @applyToDownloadedHint.
   ///
   /// In en, this message translates to:
-  /// **'Renames the folders of levels already downloaded to the format above, and fills in their level info if that is on. Shows what will change first.'**
+  /// **'Uses the two settings above on levels you already have. Shows what will change first.'**
   String get applyToDownloadedHint;
 
   /// No description provided for @applyToDownloadedTitle.

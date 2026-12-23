@@ -1964,7 +1964,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get uiScale => 'UI 배율';
 
   @override
-  String get uiScaleHint => 'Ctrl + 마우스 휠이나 Ctrl + +, −, 0으로도 바꿀 수 있습니다.';
+  String get uiScaleHint => 'Ctrl + 마우스 휠로도 바꿀 수 있습니다.';
 
   @override
   String get libraryFolder => '라이브러리 폴더';
@@ -1976,10 +1976,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get levelFolderName => '레벨 폴더 이름';
 
   @override
-  String get levelFolderNameHint => '새로 받는 레벨의 폴더 이름입니다. 태그를 누르면 넣어지고, /로 하위 폴더를 만들 수 있습니다.';
-
-  @override
-  String get levelFolderNameKept => '이미 받은 레벨의 폴더는 아래 \'받은 레벨에 적용\'을 눌러야 바뀝니다.';
+  String get levelFolderNameHint => '태그를 누르면 이름에 들어갑니다. /를 넣으면 하위 폴더가 됩니다.';
 
   @override
   String folderNameExample(Object name) {
@@ -2009,10 +2006,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get folderTagArtist => '작곡가';
 
   @override
-  String get fillChartMetadata => '레벨 정보를 TUF 정보로 채우기';
+  String get fillChartMetadata => '레벨 정보 채우기';
 
   @override
-  String get fillChartMetadataHint => '받은 레벨 파일의 곡·작곡가·제작자가 비어 있거나 TUF와 다르면 TUF 정보로 바꿉니다. 색·굵기 같은 꾸밈만 다른 경우는 그대로 둡니다.';
+  String get fillChartMetadataHint => '곡·작곡가·제작자가 비어 있거나 TUF와 다르면 TUF 정보로 바꿉니다.';
 
   @override
   String get applyToDownloaded => '받은 레벨에 적용';
@@ -2073,7 +2070,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get apply => '적용';
 
   @override
-  String get applyToDownloadedHint => '이미 받은 레벨의 폴더 이름을 위 형식으로 바꾸고, 정보 채우기가 켜져 있으면 레벨 정보도 채웁니다. 바뀔 내용을 먼저 보여 줍니다.';
+  String get applyToDownloadedHint => '위 두 설정을 이미 받은 레벨에도 적용합니다. 바뀔 내용을 먼저 보여 줍니다.';
 
   @override
   String get applyToDownloadedTitle => '받은 레벨에 적용할까요?';
