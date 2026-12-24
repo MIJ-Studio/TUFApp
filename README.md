@@ -1,5 +1,8 @@
 # TUFApp
 
+[![Release](https://img.shields.io/github/v/release/MIJ-Studio/TUFApp?logo=github&label=release)](https://github.com/MIJ-Studio/TUFApp/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/MIJ-Studio/TUFApp/total?logo=github&label=downloads&color=brightgreen)](https://github.com/MIJ-Studio/TUFApp/releases)
+
 An unofficial Windows app for browsing and downloading ADOFAI custom levels and packs from [The Universal Forums](https://tuforums.com).
 
 - Search levels, packs, passes, leaderboard and creators
