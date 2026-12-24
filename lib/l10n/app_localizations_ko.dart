@@ -1152,7 +1152,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get rankedScoreWithoutThis => '이 기록이 없었을 때의 랭킹 점수';
+  String get rankedScoreWithoutThis => '이 기록이 없었을 때의 랭크 점수';
 
   @override
   String clearedOn(Object date) {
@@ -1623,10 +1623,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get beforeXPerfectUp => 'X-Perfect 이전 버전 (v3.3.1까지)';
 
   @override
-  String get whatThisPassAdds => '랭킹 점수에 더해진 점수';
+  String get whatThisPassAdds => '랭크 점수에 더해진 점수';
 
   @override
-  String get doesntCountTowardThe => '랭킹 점수에 반영되지 않음';
+  String get doesntCountTowardThe => '랭크 점수에 반영되지 않음';
 
   @override
   String get speedMultiplier => '배속';
