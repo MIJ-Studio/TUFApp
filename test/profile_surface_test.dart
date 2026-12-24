@@ -194,10 +194,15 @@ void main() {
         ),
       ),
     );
-    for (var i = 0; i < 10; i++) {
+    // Shown once every picture arrived or failed, which takes longer on a busy computer.
+    bool shown() => tester.widget<AnimatedOpacity>(find.byType(AnimatedOpacity)).opacity == 1;
+    for (var i = 0; i < 500 && !shown(); i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump();
     }
+    expect(shown(), isTrue);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
     final data = (await tester.runAsync(() async {
       final image = await (key.currentContext!.findRenderObject()! as RenderRepaintBoundary).toImage();
       return image.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
