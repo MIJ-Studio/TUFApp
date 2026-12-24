@@ -1216,14 +1216,6 @@
   },
   "unranked": "Unranked",
   "close": "Close",
-  "titleStats": "{title}'s stats",
-  "@titleStats": {
-    "placeholders": {
-      "title": {
-        "type": "Object"
-      }
-    }
-  },
   "viewPass": "View pass",
   "difficultyClearCount": "{difficulty} · {count} {count, plural, =1{clear} other{clears}}",
   "@difficultyClearCount": {

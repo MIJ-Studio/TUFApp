@@ -1359,11 +1359,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get close => 'Close';
 
   @override
-  String titleStats(Object title) {
-    return '$title\'s stats';
-  }
-
-  @override
   String get viewPass => 'View pass';
 
   @override

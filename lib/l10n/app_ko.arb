@@ -357,7 +357,6 @@
   "highestRank": "최고 순위 #{rank} ({date})",
   "unranked": "순위 없음",
   "close": "닫기",
-  "titleStats": "{title}의 통계",
   "viewPass": "클리어 보기",
   "difficultyClearCount": "{difficulty} · {count}회 클리어",
   "levelUploadPermission": "레벨 등록 허가 상태",

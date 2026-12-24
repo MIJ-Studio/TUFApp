@@ -12,6 +12,7 @@ import '../widgets/filters.dart';
 import '../widgets/labels.dart';
 import '../widgets/motion.dart';
 import '../widgets/slide_overflow.dart';
+import '../widgets/stellar_icon.dart';
 import 'browse_page.dart';
 import 'profile/creator_profile_page.dart';
 import 'profile/profile_header.dart';
@@ -209,6 +210,10 @@ class CreatorRow extends StatelessWidget {
                         Flexible(
                           child: SlideOverflow(child: slidingText(creator.name, style: theme.textTheme.titleSmall)),
                         ),
+                        if (creator.stellarIcon case final icon?) ...[
+                          const SizedBox(width: 8),
+                          StellarIcon(icon, size: 16),
+                        ],
                         const SizedBox(width: 8),
                         VerificationBadge(
                           label: creator.verification.label,

@@ -1331,11 +1331,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get close => '닫기';
 
   @override
-  String titleStats(Object title) {
-    return '$title의 통계';
-  }
-
-  @override
   String get viewPass => '클리어 보기';
 
   @override

@@ -53,6 +53,8 @@ class CreatorProfilePage extends StatelessWidget {
           avatar: creator.avatar,
           aliases: creator.aliases,
           bannerUrl: creator.banner.imageUrl,
+          surface: creator.surface,
+          stellarIcon: creator.stellarIcon,
           handle: creator.handle,
           country: creator.country,
           profileId: creator.id,

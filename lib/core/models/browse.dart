@@ -196,6 +196,7 @@ class LeaderboardPlayer {
     this.topDifficulty,
     this.top12kDifficulty,
     this.creatorId,
+    this.stellarIcon,
   });
 
   factory LeaderboardPlayer.fromJson(Map<String, dynamic> json) {
@@ -215,6 +216,7 @@ class LeaderboardPlayer {
       topDifficulty: difficulty(json['topDiff']),
       top12kDifficulty: difficulty(json['top12kDiff']),
       creatorId: creator is Map<String, dynamic> ? asIntOrNull(creator['id']) : null,
+      stellarIcon: stellarIconOf(json, user is Map<String, dynamic> ? user : null),
     );
   }
 
@@ -233,6 +235,9 @@ class LeaderboardPlayer {
 
   /// Id of the linked creator profile, if any.
   final int? creatorId;
+
+  /// TUFStellar icon next to the name (1–3), or null.
+  final int? stellarIcon;
 
   double value(LeaderboardSort sort) => values[sort] ?? 0;
 
@@ -278,6 +283,7 @@ class CreatorListEntry {
     this.counts = const {},
     this.curationTypeCounts = const {},
     this.displayCurationTypeIds = const [],
+    this.stellarIcon,
   });
 
   factory CreatorListEntry.fromJson(Map<String, dynamic> json) {
@@ -300,6 +306,7 @@ class CreatorListEntry {
       displayCurationTypeIds: [
         for (final id in (json['displayCurationTypeIds'] as List?) ?? const []) ?asIntOrNull(id),
       ],
+      stellarIcon: stellarIconOf(json, user),
     );
   }
 
@@ -311,6 +318,9 @@ class CreatorListEntry {
   /// Linked TUF account, or null.
   final String? handle;
   final int? playerId;
+
+  /// TUFStellar icon next to the name (1–3), or null.
+  final int? stellarIcon;
   final Map<CreatorSort, int> counts;
 
   /// Curation type id → number of levels of that type.

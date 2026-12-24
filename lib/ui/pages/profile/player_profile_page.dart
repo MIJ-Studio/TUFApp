@@ -62,6 +62,8 @@ class PlayerProfilePage extends StatelessWidget {
           avatar: player.avatar,
           aliases: player.aliases,
           bannerUrl: player.banner.imageUrl,
+          surface: player.surface,
+          stellarIcon: player.stellarIcon,
           handle: player.handle,
           country: player.country,
           rank: player.rank,

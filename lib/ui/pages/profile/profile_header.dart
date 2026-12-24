@@ -1,9 +1,12 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/image_cache_store.dart';
 import '../../../core/l10n.dart';
 import '../../../core/models/facet.dart';
 import '../../../core/models/pass.dart';
+import '../../../core/models/profile_surface.dart';
 import '../../../core/profile_stats.dart';
 import '../../widgets/common.dart';
 import '../../widgets/hover_tip.dart';
@@ -11,19 +14,24 @@ import '../../widgets/labels.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/slide_overflow.dart';
 import '../../widgets/smooth_scroll.dart';
+import '../../widgets/stellar_icon.dart';
 import 'profile_section.dart';
+import 'profile_surface_view.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../theme.dart';
 
 /// Top card of player and creator pages, a larger version of the person card on the passes page:
-/// avatar, name and account, icon slots (top difficulties / curation types), rank, three stats and "All stats".
-class ProfileHeader extends StatelessWidget {
+/// avatar, name and account, icon slots (top difficulties / curation types), rank, three stats and "All stats",
+/// which unfolds the rest below. Supporters can put their own artwork behind all of it.
+class ProfileHeader extends StatefulWidget {
   const ProfileHeader({
     super.key,
     required this.name,
     required this.avatar,
     this.aliases = const [],
     this.bannerUrl,
+    this.surface,
+    this.stellarIcon,
     this.handle,
     this.country,
     this.rank,
@@ -48,6 +56,12 @@ class ProfileHeader extends StatelessWidget {
 
   /// Profile banner, blurred behind the card if present (like video thumbnails on level cards).
   final String? bannerUrl;
+
+  /// The supporter's own background. The banner is then shown sharp along the top, like on the website.
+  final ProfileSurface? surface;
+
+  /// TUFStellar icon next to the name (1–3), or null.
+  final int? stellarIcon;
   final String? handle;
   final String? country;
 
@@ -68,7 +82,7 @@ class ProfileHeader extends StatelessWidget {
   /// Key stats shown at the bottom of the card.
   final List<StatRow> stats;
 
-  /// Contents of the "All stats" dialog.
+  /// Everything "All stats" unfolds.
   final List<StatGroup> statGroups;
   final void Function(int passId)? onOpenPass;
 
@@ -76,154 +90,257 @@ class ProfileHeader extends StatelessWidget {
   final List<ProfileAction> actions;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
-    final rank = this.rank;
-    final banner = bannerUrl;
-    final panel = iconPanel;
-    final subtitle = [
-      if (handle case final h?) '@$h',
-      if (followerCount case final count?) l10n.followerCount(count),
-      if (profileId case final id?) 'ID $id',
-    ].join('  ·  ');
+  State<ProfileHeader> createState() => _ProfileHeaderState();
+}
 
+class _ProfileHeaderState extends State<ProfileHeader> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = widget.surface;
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       shape: const RoundedRectangleBorder(borderRadius: Corners.large),
       child: Stack(
         children: [
-          if (banner != null)
-            Positioned.fill(
-              child: Opacity(
-                opacity: 0.25,
-                child: Image(
-                  image: DiskCachedImage(banner, maxWidth: 192, blurSigma: 1.5),
-                  fit: BoxFit.cover,
-                  filterQuality: FilterQuality.medium,
-                  errorBuilder: (context, error, stack) => const SizedBox.shrink(),
-                ),
-              ),
-            ),
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ProfileAvatar(avatar: avatar, size: 88),
-                    const SizedBox(width: 20),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: HoverTip(
-                                  message: aliases.isEmpty ? '' : l10n.alsoKnownAs(aliases.join(', ')),
-                                  child: SlideOverflow(
-                                    child: slidingText(name, style: theme.textTheme.headlineSmallEmphasized),
-                                  ),
-                                ),
-                              ),
-                              if (country != null) ...[
-                                const SizedBox(width: 8),
-                                CountryFlag(country: country, height: 18),
-                              ],
-                              if (badge case final b?) ...[const SizedBox(width: 8), b],
-                            ],
-                          ),
-                          if (subtitle.isNotEmpty) ...[
-                            const SizedBox(height: 2),
-                            Text(subtitle, style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
-                          ],
-                          if (iconSlots.isNotEmpty) ...[
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                for (final slot in iconSlots) ...[IconSlotView(slot: slot), const SizedBox(width: 8)],
-                                if (panel != null)
-                                  IconButton(
-                                    tooltip: iconPanelTitle ?? l10n.showAll,
-                                    style: IconButton.styleFrom(sizeVariant: ButtonSizeVariant.xSmall),
-                                    onPressed: () => showDialog<void>(
-                                      context: context,
-                                      builder: (context) =>
-                                          _PanelDialog(title: iconPanelTitle ?? '', child: panel(context)),
-                                    ),
-                                    icon: const Icon(Icons.grid_view_rounded),
-                                  ),
-                              ],
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        if (rank != null) _RankChip(rank: rank, highest: highestRank),
-                        if (actions.isNotEmpty) ...[
-                          const SizedBox(height: 12),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              for (final (index, action) in actions.indexed) ...[
-                                if (index > 0) const SizedBox(width: 8),
-                                IconButton.filledTonal(
-                                  tooltip: action.tooltip,
-                                  onPressed: action.onPressed,
-                                  icon: Icon(action.icon),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ],
-                      ],
-                    ),
-                  ],
-                ),
-                if (stats.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      for (final stat in stats) ...[
-                        Expanded(
-                          child: ProfileTile(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(stat.label, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
-                                const SizedBox(height: 2),
-                                Text(stat.value, style: theme.textTheme.titleMedium),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                      if (statGroups.isNotEmpty)
-                        FilledButton.tonalIcon(
-                          onPressed: () =>
-                              ProfileStatsDialog.show(context, title: name, groups: statGroups, onOpenPass: onOpenPass),
-                          icon: const Icon(Icons.query_stats),
-                          label: Text(l10n.allStats),
-                        ),
-                    ],
-                  ),
+          if (surface != null) ...[
+            Positioned.fill(child: ProfileSurfaceView(surface: surface)),
+            // Keeps the text readable on bright artwork.
+            const Positioned.fill(child: ColoredBox(color: Color(0x40000000))),
+          ],
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Stack(
+                children: [
+                  if (widget.bannerUrl case final banner?)
+                    surface == null ? _BlurredBanner(url: banner) : _BannerStrip(url: banner),
+                  Padding(padding: const EdgeInsets.all(20), child: _summary(context)),
                 ],
-              ],
-            ),
+              ),
+              if (widget.statGroups.isNotEmpty)
+                Reveal(
+                  visible: _open,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                    child: _StatColumns(
+                      groups: widget.statGroups,
+                      onOpenPass: widget.onOpenPass,
+                      onArtwork: surface != null,
+                    ),
+                  ),
+                ),
+            ],
           ),
         ],
       ),
     );
   }
+
+  Widget _summary(BuildContext context) {
+    final theme = Theme.of(context);
+    final artwork = widget.surface != null;
+    final muted = _mutedOn(theme, artwork: artwork);
+    final rank = widget.rank;
+    final panel = widget.iconPanel;
+    final subtitle = [
+      if (widget.handle case final h?) '@$h',
+      if (widget.followerCount case final count?) l10n.followerCount(count),
+      if (widget.profileId case final id?) 'ID $id',
+    ].join('  ·  ');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ProfileAvatar(avatar: widget.avatar, size: 88),
+            const SizedBox(width: 20),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: HoverTip(
+                          message: widget.aliases.isEmpty ? '' : l10n.alsoKnownAs(widget.aliases.join(', ')),
+                          child: SlideOverflow(
+                            child: slidingText(
+                              widget.name,
+                              style: _shadowed(theme.textTheme.headlineSmallEmphasized, artwork: artwork),
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (widget.stellarIcon case final icon?) ...[
+                        const SizedBox(width: 8),
+                        StellarIcon(icon, size: 24),
+                      ],
+                      if (widget.country != null) ...[
+                        const SizedBox(width: 8),
+                        CountryFlag(country: widget.country, height: 18),
+                      ],
+                      if (widget.badge case final b?) ...[const SizedBox(width: 8), b],
+                    ],
+                  ),
+                  if (subtitle.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: _shadowed(theme.textTheme.bodyMedium?.copyWith(color: muted), artwork: artwork),
+                    ),
+                  ],
+                  if (widget.iconSlots.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        for (final slot in widget.iconSlots) ...[IconSlotView(slot: slot), const SizedBox(width: 8)],
+                        if (panel != null)
+                          IconButton(
+                            tooltip: widget.iconPanelTitle ?? l10n.showAll,
+                            style: IconButton.styleFrom(sizeVariant: ButtonSizeVariant.xSmall),
+                            onPressed: () => showDialog<void>(
+                              context: context,
+                              builder: (context) =>
+                                  _PanelDialog(title: widget.iconPanelTitle ?? '', child: panel(context)),
+                            ),
+                            icon: const Icon(Icons.grid_view_rounded),
+                          ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 16),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (rank != null) _RankChip(rank: rank, highest: widget.highestRank),
+                if (widget.actions.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final (index, action) in widget.actions.indexed) ...[
+                        if (index > 0) const SizedBox(width: 8),
+                        IconButton.filledTonal(
+                          tooltip: action.tooltip,
+                          onPressed: action.onPressed,
+                          icon: Icon(action.icon),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+        if (widget.stats.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              for (final stat in widget.stats) ...[
+                Expanded(
+                  child: ProfileTile(
+                    color: artwork ? _artworkTile : null,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(stat.label, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+                        const SizedBox(height: 2),
+                        Text(stat.value, style: theme.textTheme.titleMedium),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+              if (widget.statGroups.isNotEmpty)
+                FilledButton.tonalIcon(
+                  onPressed: () => setState(() => _open = !_open),
+                  icon: AnimatedRotation(
+                    turns: _open ? 0.5 : 0,
+                    duration: Motion.spring.duration,
+                    curve: Motion.spring,
+                    child: const Icon(Icons.expand_more),
+                  ),
+                  label: Text(l10n.allStats),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Boxes on artwork: darker instead of the usual gray, so any color underneath still shows.
+const _artworkTile = Color(0x73000000);
+
+/// Text straight on artwork gets a shadow, like on the website, so it reads on any color.
+TextStyle? _shadowed(TextStyle? style, {required bool artwork}) =>
+    artwork ? style?.copyWith(shadows: const [Shadow(color: Color(0xCC000000), blurRadius: 4)]) : style;
+
+/// Dim text, a bit brighter on artwork.
+Color _mutedOn(ThemeData theme, {required bool artwork}) =>
+    artwork ? theme.colorScheme.onSurface.withValues(alpha: 0.85) : theme.colorScheme.onSurfaceVariant;
+
+/// The banner blurred and dim behind the top of the card, like video thumbnails on level cards.
+class _BlurredBanner extends StatelessWidget {
+  const _BlurredBanner({required this.url});
+
+  final String url;
+
+  @override
+  Widget build(BuildContext context) => Positioned.fill(
+    child: Opacity(
+      opacity: 0.25,
+      child: Image(
+        image: DiskCachedImage(url, maxWidth: 192, blurSigma: 1.5),
+        fit: BoxFit.cover,
+        filterQuality: FilterQuality.medium,
+        errorBuilder: (context, error, stack) => const SizedBox.shrink(),
+      ),
+    ),
+  );
+}
+
+/// The banner along the top of a card with its own artwork, fading into it.
+class _BannerStrip extends StatelessWidget {
+  const _BannerStrip({required this.url});
+
+  final String url;
+
+  static const _height = 152.0;
+
+  @override
+  Widget build(BuildContext context) => Positioned(
+    left: 0,
+    right: 0,
+    top: 0,
+    height: _height,
+    child: ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (bounds) => const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xA6000000), Color(0x80000000), Color(0x00000000)],
+        stops: [0, 0.5, 1],
+      ).createShader(bounds),
+      child: Image(
+        image: DiskCachedImage(url),
+        fit: BoxFit.cover,
+        filterQuality: FilterQuality.medium,
+        errorBuilder: (context, error, stack) => const SizedBox.shrink(),
+      ),
+    ),
+  );
 }
 
 /// One button at the top right of the header.
@@ -335,92 +452,84 @@ class _PanelDialog extends StatelessWidget {
   );
 }
 
-/// "All stats" dialog, shaped like the "Full info" dialog of the level page.
-class ProfileStatsDialog extends StatelessWidget {
-  const ProfileStatsDialog({super.key, required this.title, required this.groups, this.onOpenPass});
+/// Every stat group next to each other, in as many columns as fit. Groups stay whole and in order,
+/// spread so that the columns end up about equally long.
+class _StatColumns extends StatelessWidget {
+  const _StatColumns({required this.groups, required this.onArtwork, this.onOpenPass});
 
-  final String title;
   final List<StatGroup> groups;
+  final bool onArtwork;
   final void Function(int passId)? onOpenPass;
 
-  static Future<void> show(
-    BuildContext context, {
-    required String title,
-    required List<StatGroup> groups,
-    void Function(int passId)? onOpenPass,
-  }) => showDialog(
-    context: context,
-    builder: (context) => ProfileStatsDialog(title: title, groups: groups, onOpenPass: onOpenPass),
-  );
+  static const _gap = 16.0;
+  static const _minWidth = 280.0;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Dialog(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 820, maxHeight: 720),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(child: Text(l10n.titleStats(title), style: theme.textTheme.headlineSmallEmphasized)),
-                  IconButton(
-                    tooltip: l10n.close,
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Flexible(
-                child: _DialogScroll(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      const gap = 24.0;
-                      final columns = (constraints.maxWidth / 240).floor().clamp(1, 3);
-                      final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
-                      return Wrap(
-                        spacing: gap,
-                        runSpacing: gap,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final count = ((constraints.maxWidth + _gap) / (_minWidth + _gap)).floor().clamp(1, 3);
+        final columns = splitEvenly([for (final group in groups) group.rows.length + 2], count);
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: _gap,
+          children: [
+            for (final (:start, :end) in columns)
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: _gap,
+                  children: [
+                    for (final group in groups.sublist(start, end))
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 8,
                         children: [
-                          for (final group in groups)
-                            SizedBox(
-                              width: width,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Text(group.label, style: theme.textTheme.titleSmall),
-                                  const SizedBox(height: 8),
-                                  for (final row in group.rows)
-                                    _StatLine(
-                                      row: row,
-                                      onOpenPass: onOpenPass,
-                                      close: () => Navigator.of(context).pop(),
-                                    ),
-                                ],
-                              ),
+                          Text(group.label, style: _shadowed(theme.textTheme.titleSmall, artwork: onArtwork)),
+                          ProfileTile(
+                            color: onArtwork ? _artworkTile : null,
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            child: Column(
+                              children: [
+                                for (final row in group.rows)
+                                  _StatLine(row: row, onOpenPass: onOpenPass, onArtwork: onArtwork),
+                              ],
                             ),
+                          ),
                         ],
-                      );
-                    },
-                  ),
+                      ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 24),
-              Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.close)),
-              ),
-            ],
-          ),
-        ),
-      ),
+          ],
+        );
+      },
     );
   }
+}
+
+/// Cuts a list into at most [count] runs, keeping the longest run as short as possible.
+@visibleForTesting
+List<({int start, int end})> splitEvenly(List<int> lengths, int count) {
+  List<({int start, int end})> split(int limit) {
+    final runs = <({int start, int end})>[];
+    var start = 0, sum = 0;
+    for (final (index, length) in lengths.indexed) {
+      if (sum + length > limit && index > start) {
+        runs.add((start: start, end: index));
+        (start, sum) = (index, 0);
+      }
+      sum += length;
+    }
+    return [...runs, if (lengths.isNotEmpty) (start: start, end: lengths.length)];
+  }
+
+  var limit = lengths.fold(0, max);
+  while (split(limit).length > count) {
+    limit++;
+  }
+  return split(limit);
 }
 
 class _DialogScroll extends StatefulWidget {
@@ -454,11 +563,11 @@ class _DialogScrollState extends State<_DialogScroll> {
 
 /// One "Total passes   326" line. Lines tied to a pass get a button to it.
 class _StatLine extends StatelessWidget {
-  const _StatLine({required this.row, this.onOpenPass, required this.close});
+  const _StatLine({required this.row, required this.onArtwork, this.onOpenPass});
 
   final StatRow row;
+  final bool onArtwork;
   final void Function(int passId)? onOpenPass;
-  final VoidCallback close;
 
   @override
   Widget build(BuildContext context) {
@@ -475,7 +584,7 @@ class _StatLine extends StatelessWidget {
               row.label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: theme.textTheme.bodyMedium?.copyWith(color: _mutedOn(theme, artwork: onArtwork)),
             ),
           ),
           const SizedBox(width: 12),
@@ -487,10 +596,7 @@ class _StatLine extends StatelessWidget {
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints.tightFor(width: 28, height: 22),
               iconSize: 16,
-              onPressed: () {
-                close();
-                open(passId);
-              },
+              onPressed: () => open(passId),
               icon: const Icon(Icons.open_in_new),
             ),
         ],

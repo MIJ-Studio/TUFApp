@@ -15,6 +15,11 @@ import 'package:tufapp/core/tuf_api_client.dart';
 import 'package:tufapp/ui/pages/profile/creator_profile_page.dart';
 import 'package:tufapp/ui/pages/profile/difficulty_grid.dart';
 import 'package:tufapp/ui/pages/profile/player_profile_page.dart';
+import 'package:tufapp/ui/pages/profile/profile_header.dart';
+import 'package:tufapp/ui/pages/profile/profile_modules.dart';
+import 'package:tufapp/ui/pages/profile/profile_surface_view.dart';
+import 'package:tufapp/ui/widgets/page_layout.dart';
+import 'package:tufapp/ui/widgets/stellar_icon.dart';
 
 /// Renders player and creator pages against a fake server returning real responses (2026-10).
 void main() {
@@ -103,6 +108,86 @@ void main() {
   testWidgets('좁은 창에서도 넘치지 않는다', (tester) async {
     await pump(tester, const PlayerProfilePage(playerId: 25), size: const Size(900, 800));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('전체 통계는 카드 안에서 펼쳐지고 접힌다', (tester) async {
+    for (final size in const [Size(1280, 900), Size(900, 800)]) {
+      await pump(tester, const PlayerProfilePage(playerId: 25), size: size);
+      expect(find.text('빠름/느림 쏠림'), findsNothing);
+      final before = tester.getSize(find.byType(ProfileHeader)).height;
+
+      await tester.tap(find.text('전체 통계'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.takeException(), isNull);
+      expect(find.byType(Dialog), findsNothing);
+      for (final title in ['클리어 수', '판정', '기록', '활동']) {
+        expect(find.descendant(of: find.byType(ProfileHeader), matching: find.text(title)), findsOneWidget);
+      }
+      expect(tester.getSize(find.byType(ProfileHeader)).height, greaterThan(before + 300));
+
+      await tester.tap(find.text('전체 통계'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('빠름/느림 쏠림'), findsNothing);
+      expect(tester.getSize(find.byType(ProfileHeader)).height, before);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('구독자는 이름 옆 아이콘과 직접 꾸민 배경이 보인다', (tester) async {
+    await pump(tester, const PlayerProfilePage(playerId: 25));
+    expect(find.byType(StellarIcon), findsNothing);
+    expect(find.byType(ProfileSurfaceView), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+
+    final original = routes['/v3/players/25/profile']!;
+    addTearDown(() => routes['/v3/players/25/profile'] = original);
+    final profile = jsonDecode(original()) as Map<String, dynamic>;
+    (profile['user'] as Map)['tufStellarSubscriptionExpiresAt'] = '2999-01-01T00:00:00.000Z';
+    profile['tufStellarIconVariant'] = '3';
+    profile['profileHeaderSurfaceStyle'] = {
+      'version': 3,
+      'stack': [
+        {
+          'id': 'a',
+          'kind': 'gradient',
+          'type': 'linear',
+          'angleDeg': 135,
+          'stops': [
+            {'color': '#291148', 'offsetPercent': 0},
+            {'color': '#971993', 'offsetPercent': 100},
+          ],
+        },
+      ],
+    };
+    routes['/v3/players/25/profile'] = () => jsonEncode(profile);
+
+    await pump(tester, const PlayerProfilePage(playerId: 25));
+    expect(tester.takeException(), isNull);
+    expect(tester.widget<StellarIcon>(find.byType(StellarIcon)).variant, 3);
+    // The artwork fills the whole card, also when it is unfolded.
+    await tester.tap(find.text('전체 통계'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.getSize(find.byType(ProfileSurfaceView)), tester.getSize(find.byType(ProfileHeader)));
+  });
+
+  testWidgets('랭크 점수 반영 선은 위아래 카드의 가운데에 있다', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData.dark(),
+        home: Align(
+          alignment: Alignment.topCenter,
+          child: PageRows.row(
+            const Column(mainAxisSize: MainAxisSize.min, children: [SizedBox(height: 96), RankedCutoffNote(score: 10)]),
+          ),
+        ),
+      ),
+    );
+    final line = tester.getCenter(find.byType(Divider).first).dy;
+    const next = 96 + RankedCutoffNote.height + PageRows.gap;
+    expect(line - 96, next - line);
   });
 
   testWidgets('낮은 창에서는 깬 난이도 창이 잘리지 않고 스크롤된다', (tester) async {

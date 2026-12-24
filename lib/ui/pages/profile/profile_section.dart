@@ -62,16 +62,19 @@ class _ProfileSectionState extends State<ProfileSection> {
 
 /// Small value box inside a module (same background as the judgement boxes on the pass page).
 class ProfileTile extends StatelessWidget {
-  const ProfileTile({super.key, required this.child, this.padding = const EdgeInsets.all(12)});
+  const ProfileTile({super.key, required this.child, this.padding = const EdgeInsets.all(12), this.color});
 
   final Widget child;
   final EdgeInsetsGeometry padding;
+
+  /// Instead of the usual gray.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Container(
     padding: padding,
     decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+      color: color ?? Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
       borderRadius: Corners.medium,
     ),
     child: child,

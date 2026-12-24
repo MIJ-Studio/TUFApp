@@ -2234,12 +2234,6 @@ abstract class AppLocalizations {
   /// **'Close'**
   String get close;
 
-  /// No description provided for @titleStats.
-  ///
-  /// In en, this message translates to:
-  /// **'{title}\'s stats'**
-  String titleStats(Object title);
-
   /// No description provided for @viewPass.
   ///
   /// In en, this message translates to:

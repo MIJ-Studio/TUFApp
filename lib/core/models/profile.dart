@@ -3,6 +3,7 @@ import '../l10n.dart';
 import 'level.dart';
 import 'pack.dart';
 import 'pass.dart';
+import 'profile_surface.dart';
 
 /// Player page. GET /v3/players/{id}/profile
 class PlayerProfileDetail {
@@ -25,6 +26,8 @@ class PlayerProfileDetail {
     this.modules = const ProfileModules(),
     this.creatorId,
     this.banner = const ProfileBanner(),
+    this.surface,
+    this.stellarIcon,
     this.aliases = const [],
     this.youtubeChannels = const [],
     this.funFacts = const {},
@@ -55,6 +58,8 @@ class PlayerProfileDetail {
       modules: ProfileModules.fromJson(json),
       creatorId: asIntOrNull(_map(user?['creator'])?['id']),
       banner: ProfileBanner.fromJson(json, user),
+      surface: ProfileSurface.fromJson(json, stellar: isStellarActive(user)),
+      stellarIcon: stellarIconOf(json, user),
       aliases: _aliasNames(json['aliases']),
       youtubeChannels: [for (final row in asObjectList(json['youtubeChannels'])) ?YoutubeChannel.fromJson(row)],
       funFacts: _map(json['funFacts']) ?? const {},
@@ -92,6 +97,10 @@ class PlayerProfileDetail {
   /// The same person's creator page.
   final int? creatorId;
   final ProfileBanner banner;
+  final ProfileSurface? surface;
+
+  /// TUFStellar icon next to the name (1–3), or null.
+  final int? stellarIcon;
   final List<String> aliases;
   final List<YoutubeChannel> youtubeChannels;
 
@@ -157,6 +166,8 @@ class CreatorProfileDetail {
     this.placementOrderIds = const [],
     this.modules = const ProfileModules(),
     this.banner = const ProfileBanner(),
+    this.surface,
+    this.stellarIcon,
     this.aliases = const [],
     this.youtubeChannels = const [],
     this.funFacts = const {},
@@ -190,6 +201,8 @@ class CreatorProfileDetail {
       placementOrderIds: _ids(json['placementOrderIds']),
       modules: ProfileModules.fromJson(json),
       banner: ProfileBanner.fromJson(json, user),
+      surface: ProfileSurface.fromJson(json, stellar: isStellarActive(user)),
+      stellarIcon: stellarIconOf(doc, user),
       aliases: _aliasNames(json['creatorAliases'] ?? json['aliases']),
       youtubeChannels: [
         for (final row in asObjectList(doc['youtubeChannels'] ?? json['youtubeChannels']))
@@ -226,6 +239,10 @@ class CreatorProfileDetail {
   final List<int> placementOrderIds;
   final ProfileModules modules;
   final ProfileBanner banner;
+  final ProfileSurface? surface;
+
+  /// TUFStellar icon next to the name (1–3), or null.
+  final int? stellarIcon;
   final List<String> aliases;
   final List<YoutubeChannel> youtubeChannels;
   final Map<String, dynamic> funFacts;
@@ -879,10 +896,14 @@ class RankHistoryPoint {
 bool isStellarActive(Map<String, dynamic>? user) {
   if (user == null) return false;
   final expires = DateTime.tryParse(asStringOrNull(user['tufStellarSubscriptionExpiresAt']) ?? '');
-  if (expires != null && expires.isAfter(DateTime.now())) return true;
-  // Super admins always have it (permission bit 62).
-  final flags = BigInt.tryParse('${user['permissionFlags'] ?? ''}');
-  return flags != null && (flags >> 62) & BigInt.one == BigInt.one;
+  return expires != null && expires.isAfter(DateTime.now());
+}
+
+/// Which TUFStellar icon a supporter picked (1–3), or null for everyone else.
+int? stellarIconOf(Map<String, dynamic> json, Map<String, dynamic>? user) {
+  if (!isStellarActive(user)) return null;
+  final variant = asInt(json['tufStellarIconVariant']);
+  return variant == 2 || variant == 3 ? variant : 1;
 }
 
 Map<String, dynamic>? _map(Object? value) => value is Map<String, dynamic> ? value : null;

@@ -9,6 +9,7 @@ import '../widgets/hover_tip.dart';
 import '../widgets/labels.dart';
 import '../widgets/motion.dart';
 import '../widgets/slide_overflow.dart';
+import '../widgets/stellar_icon.dart';
 import 'browse_page.dart';
 import 'profile/profile_navigation.dart';
 import '../widgets/profile_avatar.dart';
@@ -144,6 +145,7 @@ class LeaderboardRow extends StatelessWidget {
                     Flexible(
                       child: SlideOverflow(child: slidingText(player.name, style: theme.textTheme.titleSmall)),
                     ),
+                    if (player.stellarIcon case final icon?) ...[const SizedBox(width: 8), StellarIcon(icon, size: 16)],
                     if (player.country != null) ...[
                       const SizedBox(width: 8),
                       CountryFlag(country: player.country, height: 12),
