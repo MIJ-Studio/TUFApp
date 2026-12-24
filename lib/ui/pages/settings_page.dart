@@ -6,15 +6,15 @@ import '../../core/l10n.dart';
 import '../../core/models/difficulty.dart';
 import '../../core/models/level.dart';
 import '../../core/tuf_api_client.dart';
-import '../app_shortcuts.dart';
 import '../widgets/hover_tip.dart';
 import '../widgets/select_menu.dart';
 import '../widgets/setting_tiles.dart';
 import '../widgets/smooth_scroll.dart';
+import 'about_page.dart';
 
 /// App settings: language, UI scale, where and how levels are saved.
 /// Every change applies and is saved right away.
-class SettingsPage extends StatefulWidget {
+class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
 
   /// Opens the folder name dialog, and its field for the format.
@@ -25,73 +25,31 @@ class SettingsPage extends StatefulWidget {
       Navigator.of(context).push(MaterialPageRoute(builder: (context) => const SettingsPage()));
 
   @override
-  State<SettingsPage> createState() => _SettingsPageState();
-}
-
-class _SettingsPageState extends State<SettingsPage> {
-  static const _maxWidth = 720.0;
-
-  final _scroll = SmoothScrollController();
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    return PageCommandScope(
-      commands: () => PageCommands(scroll: _scroll, searchable: false),
-      child: Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            tooltip: l10n.back,
-            onPressed: () => Navigator.of(context).maybePop(),
-            icon: const Icon(Icons.arrow_back),
+    return ListenableBuilder(
+      listenable: Listenable.merge([app, app.library, app.updates]),
+      builder: (context, _) => TilePage(
+        title: l10n.settings,
+        children: [
+          TileGroup(tiles: [AboutTile(version: app.updates.currentVersion)]),
+          TileGroup(
+            title: l10n.settingsGeneral,
+            tiles: [
+              _LanguageSetting(app: app),
+              _ZoomSetting(app: app),
+            ],
           ),
-          title: Text(l10n.settings),
-        ),
-        body: SmoothScrollbar(
-          controller: _scroll,
-          builder: (context, behavior) => ScrollConfiguration(
-            behavior: behavior,
-            child: ListenableBuilder(
-              listenable: Listenable.merge([app, app.library]),
-              builder: (context, _) => ListView(
-                controller: _scroll,
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
-                children: [
-                  for (final group in [
-                    TileGroup(
-                      title: l10n.settingsGeneral,
-                      tiles: [
-                        _LanguageSetting(app: app),
-                        _ZoomSetting(app: app),
-                      ],
-                    ),
-                    TileGroup(
-                      title: l10n.settingsDownloads,
-                      tiles: [
-                        _LibraryFolderSetting(library: app.library),
-                        _FolderTemplateSetting(app: app),
-                        _FillChartSetting(app: app),
-                        _ApplyToDownloadedSetting(app: app),
-                      ],
-                    ),
-                  ])
-                    Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: _maxWidth),
-                        child: group,
-                      ),
-                    ),
-                ],
-              ),
-            ),
+          TileGroup(
+            title: l10n.settingsDownloads,
+            tiles: [
+              _LibraryFolderSetting(library: app.library),
+              _FolderTemplateSetting(app: app),
+              _FillChartSetting(app: app),
+              _ApplyToDownloadedSetting(app: app),
+            ],
           ),
-        ),
+        ],
       ),
     );
   }

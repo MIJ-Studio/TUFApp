@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 
 import 'app_window.dart';
@@ -106,7 +107,13 @@ class AppUpdater {
   /// The latest release, if it is newer than [current].
   Future<AppRelease?> findNewer(String current) async {
     await _deleteOld();
-    final response = await _api.openDownload('https://api.github.com/repos/$repository/releases/latest');
+    final http.StreamedResponse response;
+    try {
+      response = await _api.openDownload('https://api.github.com/repos/$repository/releases/latest');
+    } on TufApiException catch (e) {
+      if (e.statusCode == 404) return null; // Nothing is released yet.
+      rethrow;
+    }
     final json = jsonDecode(await response.stream.bytesToString().timeout(TufApiClient.requestTimeout));
     final release = json is Map<String, Object?> ? AppRelease.fromJson(json) : null;
     return release != null && release.isNewerThan(current) ? release : null;

@@ -2436,4 +2436,47 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get later => 'Later';
+
+  @override
+  String get aboutApp => 'About TUFApp';
+
+  @override
+  String appVersion(Object version) {
+    return 'Version $version';
+  }
+
+  @override
+  String newVersion(Object version) {
+    return 'New version $version';
+  }
+
+  @override
+  String get upToDate => 'Up to date';
+
+  @override
+  String get madeBy => 'Created by';
+
+  @override
+  String get system => 'System';
+
+  @override
+  String get copy => 'Copy';
+
+  @override
+  String get copied => 'Copied';
+
+  @override
+  String get links => 'Links';
+
+  @override
+  String get reportProblem => 'Report a problem';
+
+  @override
+  String get licenses => 'Licenses';
+
+  @override
+  String get openSourceLicenses => 'Open source licenses';
+
+  @override
+  String get notAffiliated => 'Not created or approved by 7th Beat Games or the TUF Dev Team.';
 }

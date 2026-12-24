@@ -39,7 +39,7 @@ Future<void> main() async {
   runApp(TufApp(controller: controller));
   controller.initialize(settings: settings);
   // Debug builds are always newer than what is published.
-  if (!kDebugMode) controller.updates.check();
+  kDebugMode ? controller.updates.loadVersion() : controller.updates.check();
 }
 
 /// Rebuilds the whole tree when the language changes (page, scroll positions and open routes are kept).

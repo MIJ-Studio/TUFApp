@@ -1927,5 +1927,32 @@
   "appUpdateNotInstalled": "The installation was cancelled or didn't start.",
   "appUpdateDamaged": "The downloaded file is damaged.",
   "openDownloadPage": "Download page",
-  "later": "Later"
+  "later": "Later",
+  "aboutApp": "About TUFApp",
+  "appVersion": "Version {version}",
+  "@appVersion": {
+    "placeholders": {
+      "version": {
+        "type": "Object"
+      }
+    }
+  },
+  "newVersion": "New version {version}",
+  "@newVersion": {
+    "placeholders": {
+      "version": {
+        "type": "Object"
+      }
+    }
+  },
+  "upToDate": "Up to date",
+  "madeBy": "Created by",
+  "system": "System",
+  "copy": "Copy",
+  "copied": "Copied",
+  "links": "Links",
+  "reportProblem": "Report a problem",
+  "licenses": "Licenses",
+  "openSourceLicenses": "Open source licenses",
+  "notAffiliated": "Not created or approved by 7th Beat Games or the TUF Dev Team."
 }

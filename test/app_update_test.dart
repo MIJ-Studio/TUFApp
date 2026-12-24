@@ -44,7 +44,9 @@ class _FakeUpdater extends Fake implements AppUpdater {
   Future<String?> currentVersion() async => '1.0.0';
 
   @override
-  Future<AppRelease?> findNewer(String current) async => newer;
+  Future<AppRelease?> findNewer(String current) async => failure == null ? newer : throw failure!;
+
+  TufApiException? failure;
 
   late void Function(DownloadProgress progress) report;
   var downloaded = Completer<File>();
@@ -134,8 +136,9 @@ void main() {
       expect(await updater(_setup).findNewer('1.2.0'), isNull);
     });
 
-    test('릴리스가 없으면 오류로 끝난다', () {
-      expect(updater(_setup, status: 404).findNewer('1.0.0'), throwsA(isA<TufApiException>()));
+    test('아직 릴리스가 없으면 새 버전도 없고, 서버 오류는 오류로 끝난다', () async {
+      expect(await updater(_setup, status: 404).findNewer('1.0.0'), isNull);
+      expect(updater(_setup, status: 500).findNewer('1.0.0'), throwsA(isA<TufApiException>()));
     });
 
     test('올린 그대로 왔을 때만 파일을 넘긴다', () async {
@@ -171,7 +174,7 @@ void main() {
       updates = UpdateController(updater, isBusy: () => busy.value, work: busy);
       phases = [];
       updates.addListener(() {
-        if (phases.lastOrNull != updates.phase) phases.add(updates.phase);
+        if ((phases.lastOrNull ?? UpdatePhase.none) != updates.phase) phases.add(updates.phase);
       });
       await updates.check();
     });
@@ -246,6 +249,28 @@ void main() {
       addTearDown(quiet.dispose);
       await quiet.check();
       expect(quiet.phase, UpdatePhase.none);
+      expect(quiet.isUpToDate, isFalse);
+    });
+
+    test('확인 결과: 최신, 실패, 다시 확인', () async {
+      final checked = UpdateController(updater, isBusy: () => false, work: busy);
+      addTearDown(checked.dispose);
+      updater.newer = null;
+      final running = checked.check();
+      expect(checked.isChecking, isTrue);
+      await running;
+      expect((checked.isChecking, checked.isUpToDate, checked.checkError), (false, true, null));
+      expect(checked.currentVersion, '1.0.0');
+
+      updater.failure = const TufApiException('끊김');
+      await checked.check();
+      expect((checked.isChecking, checked.isUpToDate, checked.checkError), (false, false, '끊김'));
+
+      updater
+        ..failure = null
+        ..newer = AppRelease.fromJson(_json());
+      await checked.check();
+      expect((checked.phase, checked.isUpToDate, checked.checkError), (UpdatePhase.available, false, null));
     });
   });
 

@@ -37,6 +37,14 @@ class UpdateController extends ChangeNotifier {
   /// Why it failed.
   String? error;
 
+  bool isChecking = false;
+
+  /// Whether the last check found nothing newer.
+  bool isUpToDate = false;
+
+  /// Why the last check failed.
+  String? checkError;
+
   /// Progress (0-1) while downloading, otherwise null.
   double? progress;
 
@@ -49,16 +57,30 @@ class UpdateController extends ChangeNotifier {
   bool get isRunning =>
       phase == UpdatePhase.downloading || phase == UpdatePhase.waiting || phase == UpdatePhase.installing;
 
-  /// Looks for a newer version. Says nothing if that fails: it isn't what the user opened the app for.
+  Future<void> loadVersion() async {
+    currentVersion = await _updater.currentVersion();
+    _notify();
+  }
+
+  /// Looks for a newer version. If that fails there is only [checkError]: at startup it isn't what the user opened
+  /// the app for.
   Future<void> check() async {
+    if (isChecking || release != null) return;
+    isChecking = true;
+    isUpToDate = false;
+    checkError = null;
+    _notify();
     try {
-      final current = currentVersion = await _updater.currentVersion();
-      if (current == null) return;
-      release = await _updater.findNewer(current);
-    } on Object {
-      return;
+      await loadVersion();
+      if (currentVersion case final current?) {
+        release = await _updater.findNewer(current);
+        isUpToDate = release == null;
+      }
+    } on Object catch (e) {
+      checkError = TufApiException.messageOf(e);
     }
-    if (release != null) _show(UpdatePhase.available);
+    isChecking = false;
+    release == null ? _notify() : _show(UpdatePhase.available);
   }
 
   Future<void> install() async {
@@ -117,6 +139,10 @@ class UpdateController extends ChangeNotifier {
 
   void _show(UpdatePhase value) {
     phase = value;
+    _notify();
+  }
+
+  void _notify() {
     if (!_disposed) notifyListeners();
   }
 

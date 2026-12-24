@@ -2392,4 +2392,47 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get later => '나중에';
+
+  @override
+  String get aboutApp => 'TUFApp에 대하여';
+
+  @override
+  String appVersion(Object version) {
+    return '버전 $version';
+  }
+
+  @override
+  String newVersion(Object version) {
+    return '새 버전 $version';
+  }
+
+  @override
+  String get upToDate => '최신 버전';
+
+  @override
+  String get madeBy => '만든 사람';
+
+  @override
+  String get system => '시스템';
+
+  @override
+  String get copy => '복사';
+
+  @override
+  String get copied => '복사했습니다';
+
+  @override
+  String get links => '링크';
+
+  @override
+  String get reportProblem => '문제 신고';
+
+  @override
+  String get licenses => '라이선스';
+
+  @override
+  String get openSourceLicenses => '오픈소스 라이선스';
+
+  @override
+  String get notAffiliated => '7th Beat Games와 TUF 개발팀이 만들거나 승인한 앱이 아닙니다.';
 }

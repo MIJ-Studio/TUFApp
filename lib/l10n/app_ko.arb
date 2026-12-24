@@ -674,5 +674,18 @@
   "appUpdateNotInstalled": "설치가 취소되었거나 시작되지 않았습니다.",
   "appUpdateDamaged": "받은 파일이 손상되었습니다.",
   "openDownloadPage": "다운로드 페이지",
-  "later": "나중에"
+  "later": "나중에",
+  "aboutApp": "TUFApp에 대하여",
+  "appVersion": "버전 {version}",
+  "newVersion": "새 버전 {version}",
+  "upToDate": "최신 버전",
+  "madeBy": "만든 사람",
+  "system": "시스템",
+  "copy": "복사",
+  "copied": "복사했습니다",
+  "links": "링크",
+  "reportProblem": "문제 신고",
+  "licenses": "라이선스",
+  "openSourceLicenses": "오픈소스 라이선스",
+  "notAffiliated": "7th Beat Games와 TUF 개발팀이 만들거나 승인한 앱이 아닙니다."
 }
