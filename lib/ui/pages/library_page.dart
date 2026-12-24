@@ -738,14 +738,11 @@ class _LevelContent extends StatelessWidget {
                     child: JobProgressIndicator(job: job),
                   )
                 : update != null
-                ? HoverTip(
+                ? FilledButton.tonalIcon(
                     key: const ValueKey('update'),
-                    message: l10n.updateToTheNew,
-                    child: FilledButton.tonalIcon(
-                      onPressed: () => app.installs.install(update),
-                      icon: const Icon(Icons.update),
-                      label: Text(l10n.update),
-                    ),
+                    onPressed: () => app.installs.install(update),
+                    icon: const Icon(Icons.update),
+                    label: Text(l10n.update),
                   )
                 : const SizedBox.shrink(key: ValueKey('none')),
           ),
@@ -800,7 +797,7 @@ class _Header extends StatelessWidget {
     final checking = library.isCheckingUpdates;
     final checked = library.lastUpdateCheck;
     final summary = count == 0
-        ? l10n.organizeYourDownloadedLevels
+        ? ''
         : [
             l10n.levelCountAndSize(count, formatBytes(library.totalSize)),
             if (checked != null && library.updateCount == 0) l10n.upToDateAt(_clockTime(checked)),
@@ -810,7 +807,7 @@ class _Header extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: PageTitle(title: l10n.library, subtitle: summary),
+          child: PageTitle(title: l10n.library, note: summary),
         ),
         AnimatedSize(
           duration: Motion.medium,
@@ -895,7 +892,6 @@ class _UpdatePanelState extends State<_UpdatePanel> {
                         updates.isEmpty ? l10n.everythingIsUpTo : l10n.levelsToUpdate(updates.length),
                         style: theme.textTheme.titleSmall,
                       ),
-                      Text(l10n.levelsToUpdateHint, style: muted),
                     ],
                   ),
                 ),
@@ -1519,7 +1515,6 @@ class _EmptyFolder extends StatelessWidget {
         child: EmptyState(
           icon: Icon(atRoot ? Icons.download_outlined : Icons.folder_open_outlined),
           title: atRoot ? l10n.noDownloadedLevelsYet : l10n.thisFolderIsEmpty,
-          message: atRoot ? l10n.findLevelsYouLike : l10n.dragLevelsHereOr,
           action: atRoot
               ? FilledButton(onPressed: onBrowse, child: Text(l10n.browseLevels))
               : OutlinedButton.icon(

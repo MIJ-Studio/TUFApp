@@ -31,7 +31,6 @@ class CreatorsPage extends StatelessWidget {
       builder: (context, _) => BrowsePage<CreatorListEntry>(
         list: creators,
         title: l10n.creators,
-        subtitle: l10n.findThePeopleWho,
         toolbar: _Toolbar(creators: creators),
         filter: Reveal(
           visible: creators.filterOpen,
@@ -45,7 +44,6 @@ class CreatorsPage extends StatelessWidget {
         itemHeight: CreatorRow.heightOf(context),
         itemBuilder: (context, creator, index) => CreatorRow(creator: creator, sort: creators.sort),
         emptyTitle: l10n.noCreatorsFound,
-        endText: l10n.allCreatorsLoaded,
       ),
     );
   }
@@ -113,9 +111,7 @@ class _CreatorFilters extends StatelessWidget {
           const Divider(height: 32),
           Row(
             children: [
-              Expanded(
-                child: FilterHeading(title: l10n.curationTypes, description: l10n.onlyShowsCreatorsWith),
-              ),
+              Expanded(child: FilterHeading(l10n.curationTypes)),
               ConnectedButtons<bool>(
                 choices: [
                   ConnectedChoice(false, label: l10n.matchAny),

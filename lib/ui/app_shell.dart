@@ -12,6 +12,7 @@ import 'pages/library_page.dart';
 import 'pages/packs_page.dart';
 import 'pages/settings_page.dart';
 import 'widgets/activity_button.dart';
+import 'widgets/hover_tip.dart';
 import 'widgets/motion.dart';
 import 'widgets/update_button.dart';
 
@@ -164,7 +165,7 @@ class _AppShellState extends State<AppShell> with SingleTickerProviderStateMixin
                   listenable: app,
                   builder: (context, _) => FadeSwitcher(
                     alignment: Alignment.centerRight,
-                    child: Tooltip(
+                    child: HoverTip.whenCut(
                       key: ValueKey(app.status),
                       message: app.status,
                       child: Text(

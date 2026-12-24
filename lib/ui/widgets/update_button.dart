@@ -84,8 +84,10 @@ class UpdateDialog extends StatelessWidget {
                     ),
                   ),
                 ],
-                const SizedBox(height: 16),
-                _UpdateState(updates: updates),
+                if (updates.canInstall || updates.isRunning || updates.phase == UpdatePhase.failed) ...[
+                  const SizedBox(height: 16),
+                  _UpdateState(updates: updates),
+                ],
               ],
             ),
           ),
@@ -121,7 +123,7 @@ class _UpdateState extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final text = switch (updates.phase) {
-      UpdatePhase.none || UpdatePhase.available => updates.canInstall ? l10n.appUpdateRestarts : l10n.appUpdateManual,
+      UpdatePhase.none || UpdatePhase.available => l10n.appUpdateRestarts,
       UpdatePhase.downloading => l10n.appUpdateDownloading,
       UpdatePhase.waiting => l10n.appUpdateWaiting,
       UpdatePhase.installing => l10n.appUpdateInstalling,

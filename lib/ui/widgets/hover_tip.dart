@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
@@ -12,10 +13,14 @@ import 'motion.dart';
 /// and fast scrolling even throws errors.
 /// This widget only works while the mouse is actually over it and shows one tip at a time.
 class HoverTip extends StatefulWidget {
-  const HoverTip({super.key, required this.message, required this.child});
+  const HoverTip({super.key, required this.message, required this.child}) : _onlyWhenCut = false;
+
+  /// For a text that may be cut off: [message] is the whole of it, and shows only while some of it is missing.
+  const HoverTip.whenCut({super.key, required this.message, required this.child}) : _onlyWhenCut = true;
 
   final String message;
   final Widget child;
+  final bool _onlyWhenCut;
 
   /// How long the mouse must rest before the tip shows.
   static const delay = Duration(milliseconds: 500);
@@ -48,6 +53,7 @@ class _HoverTipState extends State<HoverTip> {
     final box = context.findRenderObject();
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
     if (box is! RenderBox || !box.attached || overlay == null) return;
+    if (widget._onlyWhenCut && !_isCut(box)) return;
 
     _shown?._hide();
     final overlayBox = overlay.context.findRenderObject()! as RenderBox;
@@ -64,6 +70,13 @@ class _HoverTipState extends State<HoverTip> {
     );
     overlay.insert(_entry!);
     _shown = this;
+  }
+
+  static bool _isCut(RenderObject object) {
+    if (object is RenderParagraph) return object.didExceedMaxLines;
+    var cut = false;
+    object.visitChildren((child) => cut = cut || _isCut(child));
+    return cut;
   }
 
   void _hide() {

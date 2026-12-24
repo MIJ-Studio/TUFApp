@@ -154,10 +154,8 @@ class AppController extends ChangeNotifier {
   /// Changes the UI language and saves it to the settings file. null follows the system language.
   /// [TufApp] listens and rebuilds the whole tree.
   Future<void> setLanguage(AppLanguage? choice) async {
-    final wasReady = status == _readyText;
     languageChoice = choice;
     appLanguage = choice ?? AppLanguage.system;
-    if (wasReady) status = _readyText;
     notifyListeners();
     await _saveSettings((settings) => settings.language = choice);
   }
@@ -266,8 +264,6 @@ class AppController extends ChangeNotifier {
     _viewSaveTimer = Timer(const Duration(milliseconds: 400), () => _saveSettings((_) {}));
   }
 
-  static String get _readyText => l10n.ready;
-
   /// [settings] are the settings main() already read to pick the language early (read here if null).
   Future<void> initialize({AppSettings? settings}) async {
     startupError = null;
@@ -293,7 +289,7 @@ class AppController extends ChangeNotifier {
       if (library.recovery case final message?) {
         reportError(message);
       } else {
-        setStatus(_readyText);
+        setStatus('');
       }
       final (tagCatalog, curationCatalog) = (FacetCatalog(await tags), FacetCatalog(await curations));
       levels.setCatalogs(catalog, tags: tagCatalog, curationTypes: curationCatalog);

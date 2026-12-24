@@ -31,8 +31,8 @@ void main() {
       await tester.runAsync(() => (FontLoader(family)..addFont(Future.value(data))).load());
     }
 
-    Future<(double, double)> measure(String title, String subtitle) async {
-      await pump(tester, PageTitle(title: title, subtitle: subtitle));
+    Future<(double, double)> measure(String title, [String note = '']) async {
+      await pump(tester, PageTitle(title: title, note: note));
       await tester.pumpAndSettle();
       final text = tester.renderObject<RenderBox>(find.text(title));
       return (
@@ -42,9 +42,9 @@ void main() {
       );
     }
 
-    final plain = await measure('클리어', '모든기록');
-    expect(await measure('레벨 찾기', 'TUF에 등록된 레벨'), plain);
-    expect(await measure('Levels', 'Find levels on TUF'), plain);
+    final plain = await measure('클리어');
+    expect(await measure('레벨 찾기'), plain);
+    expect(await measure('레벨 관리', '레벨 3개  ·  12 MB'), plain);
   });
 
   testWidgets('구역 제목은 버튼이 있든 없든 높이가 같다', (tester) async {
@@ -57,6 +57,35 @@ void main() {
     expect(await height([IconButton(onPressed: () {}, icon: const Icon(Icons.expand_less))]), plain);
     expect(await height([FilterChip(label: const Text('중복 포함'), onSelected: (_) {})]), plain);
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  testWidgets('잘린 글의 툴팁은 글이 잘렸을 때만 뜬다', (tester) async {
+    const text = 'C:/Users/Player/Documents/ADOFAI/Custom';
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(700, 500));
+    addTearDown(mouse.removePointer);
+
+    for (final (width, shown) in [(700.0, 1), (120.0, 2)]) {
+      await pump(
+        tester,
+        Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: width,
+            child: const HoverTip.whenCut(
+              message: text,
+              child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+          ),
+        ),
+      );
+      await mouse.moveTo(const Offset(20, 8));
+      await tester.pump(HoverTip.delay);
+      await tester.pumpAndSettle();
+      expect(find.text(text), findsNWidgets(shown));
+      await mouse.moveTo(const Offset(700, 500));
+      await tester.pumpAndSettle();
+    }
+  });
 
   testWidgets('버튼의 툴팁과 다른 곳의 툴팁이 같은 모양으로 같은 때에 뜬다', (tester) async {
     await pump(

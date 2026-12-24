@@ -41,9 +41,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get ready => 'Ready.';
-
-  @override
   String get loading => 'Loading...';
 
   @override
@@ -666,9 +663,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get retry => 'Retry';
 
   @override
-  String get tryDifferentFilters => 'Try different filters.';
-
-  @override
   String get clearSearch => 'Clear search';
 
   @override
@@ -676,9 +670,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ascending => 'Ascending';
-
-  @override
-  String get browsePassesFromEvery => 'Browse passes from every player.';
 
   @override
   String passCount(int count) {
@@ -693,9 +684,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noPassesFound => 'No passes found';
 
   @override
-  String get allPassesLoaded => 'All passes loaded';
-
-  @override
   String get searchBySongOr => 'Search by song or player (#id to find a pass)';
 
   @override
@@ -706,9 +694,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get difficulty => 'Difficulty';
-
-  @override
-  String get dragTheSliderTo => 'Drag the slider to set the range.';
 
   @override
   String get keyCountFilter => 'Key count';
@@ -726,9 +711,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get viewPlayerProfile => 'View player profile';
 
   @override
-  String get findThePeopleWho => 'Find the people who make levels by level count, clears, and curations.';
-
-  @override
   String creatorCount(int count) {
     final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
@@ -739,9 +721,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noCreatorsFound => 'No creators found';
-
-  @override
-  String get allCreatorsLoaded => 'All creators loaded';
 
   @override
   String get searchByCreatorName => 'Search by creator name (or @account)';
@@ -756,9 +735,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get curationTypes => 'Curation types';
 
   @override
-  String get onlyShowsCreatorsWith => 'Only shows creators with levels of the chosen types.';
-
-  @override
   String get matchAny => 'Any';
 
   @override
@@ -766,9 +742,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noLinkedAccount => 'No linked account';
-
-  @override
-  String get seePlayerRankingsBy => 'See player rankings by score, passes, top difficulty, and more.';
 
   @override
   String playerCount(int count) {
@@ -781,9 +754,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noPlayersFound => 'No players found';
-
-  @override
-  String get allPlayersLoaded => 'All players loaded';
 
   @override
   String get searchByPlayerName => 'Search by player name';
@@ -803,22 +773,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get couldntConnectToThe => 'Couldn\'t connect to the server';
 
   @override
-  String get findLevelsOnTUF => 'Find levels on TUF and download them right away.';
-
-  @override
   String get searchBySongArtist => 'Search by song, artist, or creator';
 
   @override
   String get includeQDifficulties => 'Include Q difficulties';
 
   @override
-  String get findByTheGrades => 'Find by the grades curators gave.';
-
-  @override
   String get tags => 'Tags';
-
-  @override
-  String get findByTheTags => 'Find by the tags on a level.';
 
   @override
   String get allStatuses => 'All statuses';
@@ -854,9 +815,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get specialDifficulties => 'Special difficulties';
 
   @override
-  String get selectedDifficultiesAreShown => 'Selected difficulties are shown in the results too.';
-
-  @override
   String get selectAll => 'Select all';
 
   @override
@@ -876,12 +834,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noLevelsMatch => 'No levels match';
-
-  @override
-  String get tryADifferentSearch => 'Try a different search or filter.';
-
-  @override
-  String get allLevelsLoaded => 'All levels loaded';
 
   @override
   String get back => 'Back';
@@ -954,7 +906,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get addedManuallyNotIn => 'Added manually (not in the app\'s list)';
+  String get addedManuallyNotIn => 'Added manually';
 
   @override
   String sizeAndDownloadDate(Object size, Object date) {
@@ -966,9 +918,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get more => 'More';
-
-  @override
-  String get organizeYourDownloadedLevels => 'Organize your downloaded levels into folders and check for updates.';
 
   @override
   String levelCountAndSize(int count, Object size) {
@@ -1093,20 +1042,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thisFolderIsEmpty => 'This folder is empty';
 
   @override
-  String get findLevelsYouLike => 'Find levels you like in Levels and download them.';
-
-  @override
-  String get dragLevelsHereOr => 'Drag levels here, or create more folders inside.';
-
-  @override
   String get browseLevels => 'Browse levels';
 
   @override
   String get levelPacks => 'Level Packs';
-
-  @override
-  String get browseLevelPacksMade =>
-      'Browse level packs made by the community and download them in one go, folders and all.';
 
   @override
   String get searchByPackName => 'Search by pack name';
@@ -1125,12 +1064,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noPacksFound => 'No packs found';
-
-  @override
-  String get trySearchingForA => 'Try searching for a different name.';
-
-  @override
-  String get allPacksLoaded => 'All packs loaded';
 
   @override
   String moreCount(Object more) {
@@ -1194,8 +1127,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String downloadPackExplanation(int count, Object folder) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'levels', one: 'level');
-    return 'Downloads the $count $_temp0 you don\'t have yet, one by one.\nThey\'re saved in the \'$folder\' folder of the library, in the same folder layout as the pack.\nLevels you already have are skipped and stay where they are.';
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count levels', one: 'level');
+    return 'Downloads the $_temp0 you don\'t have yet into the \'$folder\' folder.';
   }
 
   @override
@@ -1514,7 +1447,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get generalScore => 'General score';
 
   @override
-  String get passesAboveCountToward => 'Passes above count toward Ranked Score';
+  String get passesAboveCountToward => 'Counted toward Ranked Score up to here';
 
   @override
   String scoreOrMore(Object score) {
@@ -1551,16 +1484,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get rapidTriggerLegend => 'Top: distance to release, bottom: distance to press (mm)';
-
-  @override
-  String get ghostKeysLegend => 'Gray keys are ghost keys, pressed only to keep the rhythm';
-
-  @override
-  String get usedKeysLegend => 'Colored keys are the ones played with';
-
-  @override
-  String get outlinedKeysLegend => 'Outlined keys are the ones played with';
+  String get ghostKeys => 'Ghost keys';
 
   @override
   String usedSince(Object date) {
@@ -1654,14 +1578,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String baseScoreOverridePP(int score) {
-    final intl.NumberFormat scoreNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String scoreString = scoreNumberFormat.format(score);
-
-    return 'Base score override: $scoreString PP (used instead of the difficulty\'s base score)';
-  }
-
-  @override
   String get length => 'Length';
 
   @override
@@ -1697,19 +1613,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get levelFileSize => 'Level file size';
 
   @override
-  String get downloadToLibrary => 'Download to library';
-
-  @override
-  String get updateToTheNew => 'Update to the new version';
-
-  @override
-  String get alreadyDownloaded => 'Already downloaded';
-
-  @override
   String get downloaded => 'Downloaded';
-
-  @override
-  String get noFileToDownload => 'No file to download directly from TUF';
 
   @override
   String get noLink => 'No link';
@@ -1741,26 +1645,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get autoSubmitted => 'Auto-submitted';
 
   @override
-  String get submittedStraightFromThe => 'Submitted straight from the game';
-
-  @override
   String get noHold => 'No Hold';
 
   @override
   String get altHoldOption => 'Alt. hold option';
 
   @override
-  String get beforeTheEngineChange =>
-      'Before the engine change (up to v2.9.8).\nTiming engine issues made it less stable and precise.';
+  String get beforeTheEngineChange => 'Before the engine change (up to v2.9.8)';
 
   @override
-  String get beforeXPerfectUp => 'Before X-Perfect (up to v3.3.1).';
+  String get beforeXPerfectUp => 'Before X-Perfect (up to v3.3.1)';
 
   @override
-  String get whatThisPassAdds => 'What this pass adds to the ranked score';
+  String get whatThisPassAdds => 'Added to the ranked score';
 
   @override
-  String get doesntCountTowardThe => 'Doesn\'t count toward the ranked score (what it could have added)';
+  String get doesntCountTowardThe => 'Not counted toward the ranked score';
 
   @override
   String get speedMultiplier => 'Speed';
@@ -2075,7 +1975,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiScale => 'UI scale';
 
   @override
-  String get uiScaleHint => 'Ctrl + mouse wheel works too.';
+  String get uiScaleHint => 'Ctrl + mouse wheel';
 
   @override
   String get libraryFolder => 'Library folder';
@@ -2087,7 +1987,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get levelFolderName => 'Level folder name';
 
   @override
-  String get levelFolderNameHint => 'Click a tag to add it to the name. A / makes a subfolder.';
+  String get levelFolderNameHint => 'A / makes a subfolder.';
 
   @override
   String folderNameExample(Object name) {
@@ -2120,7 +2020,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fillChartMetadata => 'Fill in level info';
 
   @override
-  String get fillChartMetadataHint => 'Replaces a song, artist or author that is empty or differs from TUF.';
+  String get fillChartMetadataHint => 'Sets song, artist and author to TUF\'s.';
 
   @override
   String get applyToDownloaded => 'Apply to downloaded levels';
@@ -2156,13 +2056,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noFoldersToRename => 'Every downloaded level\'s folder already follows this format.';
 
   @override
-  String get renameFoldersNote =>
-      'Levels you put in a folder (or that came with a pack) stay there; only their own folder is renamed. A name that\'s already taken gets the level ID added. Close the game first, since folders it has open can\'t be renamed.';
+  String get renameFoldersNote => 'Close the game first if it is open.';
 
   @override
   String fillChartsNote(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'levels', one: 'level');
-    return 'Checks the level files of $count downloaded $_temp0 and writes TUF\'s song, artist and author where they are empty or differ. Downloading a level again brings back its original file.';
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count level files', one: '1 level file');
+    return 'Sets the info in $_temp0 to TUF\'s. Downloading a level again brings back its original file.';
   }
 
   @override
@@ -2184,10 +2083,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get apply => 'Apply';
-
-  @override
-  String get applyToDownloadedHint =>
-      'Uses the two settings above on levels you already have. Shows what will change first.';
 
   @override
   String get applyToDownloadedTitle => 'Apply to downloaded levels?';
@@ -2253,7 +2148,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get badgeUnitPerfects => 'perfects';
 
   @override
-  String get badgeReviewHint => 'A reviewer awards this badge. The clear video needs to show a webcam.';
+  String get badgeReviewHint => 'Reviewed, needs a webcam video';
 
   @override
   String get badgeName => 'Badge name';
@@ -2383,9 +2278,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get levelsToUpdateHint => 'A new file was uploaded to TUF. Updating replaces the files in the level folder.';
-
-  @override
   String get showList => 'Show list';
 
   @override
@@ -2467,7 +2359,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get storageWebCache => 'Video cache';
 
   @override
-  String get storageWebCacheHint => 'Builds up while watching videos and web pages. You stay signed in.';
+  String get storageWebCacheHint => 'You stay signed in.';
 
   @override
   String get storageWebCacheInUse => 'After watching a video, restart the app to clear this.';
@@ -2476,13 +2368,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get storageImageCache => 'Image cache';
 
   @override
-  String get storageImageCacheHint => 'Thumbnails and icons, downloaded again when needed.';
-
-  @override
   String get storageLeftovers => 'Unfinished downloads';
-
-  @override
-  String get storageLeftoversHint => 'Files left behind by downloads that were cut off.';
 
   @override
   String get storageClear => 'Clear';
@@ -2528,11 +2414,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get appUpdateRestarts =>
-      'Updating closes the app for a moment and opens the new version. Your settings and levels stay as they are.';
-
-  @override
-  String get appUpdateManual => 'You can get the new version from its download page.';
+  String get appUpdateRestarts => 'Updating restarts the app.';
 
   @override
   String get appUpdateDownloading => 'Downloading the new version...';

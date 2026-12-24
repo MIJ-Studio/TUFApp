@@ -149,7 +149,7 @@ class _LibraryFolderSetting extends StatelessWidget {
   Widget build(BuildContext context) => SettingTile(
     icon: Icons.folder_outlined,
     title: l10n.libraryFolder,
-    detail: HoverTip(
+    detail: HoverTip.whenCut(
       message: library.rootPath,
       child: Text(library.rootPath, maxLines: 1, overflow: TextOverflow.ellipsis),
     ),
@@ -426,7 +426,7 @@ class _ApplyToDownloadedSettingState extends State<_ApplyToDownloadedSetting> {
       icon: Icons.drive_file_move_outline,
       title: l10n.applyToDownloaded,
       detail: progress == null
-          ? Text(l10n.applyToDownloadedHint)
+          ? null
           : Row(
               spacing: 8,
               children: [

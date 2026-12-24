@@ -98,7 +98,7 @@ class _LevelsPageState extends State<LevelsPage> {
         PageSection(
           child: Padding(
             padding: const EdgeInsets.only(top: 24),
-            child: PageTitle(title: l10n.levels, subtitle: l10n.findLevelsOnTUF),
+            child: PageTitle(title: l10n.levels),
           ),
         ),
         PageSection(
@@ -324,7 +324,6 @@ class _LevelFilters extends StatelessWidget {
               FilterPicker.specials(choice: levels, catalog: catalog),
               FilterPicker.facet(
                 label: l10n.curationTypes,
-                description: l10n.findByTheGrades,
                 catalog: levels.curationCatalog,
                 selected: levels.selectedCurationIds,
                 matchAll: levels.curationsMatchAll,
@@ -334,7 +333,6 @@ class _LevelFilters extends StatelessWidget {
               ),
               FilterPicker.facet(
                 label: l10n.tags,
-                description: l10n.findByTheTags,
                 catalog: levels.tagCatalog,
                 selected: levels.selectedTagIds,
                 matchAll: levels.tagsMatchAll,
@@ -422,8 +420,6 @@ class _Footer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     final Widget content;
     if (levels.error case final message?) {
       content = Padding(
@@ -448,20 +444,7 @@ class _Footer extends StatelessWidget {
       content = Padding(
         key: const ValueKey('empty'),
         padding: const EdgeInsets.only(top: 32),
-        child: EmptyState(
-          icon: const Icon(Icons.search_off),
-          title: l10n.noLevelsMatch,
-          message: l10n.tryADifferentSearch,
-        ),
-      );
-    } else if (!levels.hasMore && levels.levels.isNotEmpty && !levels.isSearching) {
-      content = Padding(
-        key: const ValueKey('end'),
-        padding: const EdgeInsets.all(16),
-        child: Text(
-          l10n.allLevelsLoaded,
-          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-        ),
+        child: EmptyState(icon: const Icon(Icons.search_off), title: l10n.noLevelsMatch),
       );
     } else {
       content = const SizedBox(key: ValueKey('none'), width: double.infinity);

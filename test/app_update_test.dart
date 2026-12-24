@@ -279,7 +279,7 @@ void main() {
       expect(find.text('TUFApp 1.2.0'), findsOneWidget);
       expect(find.textContaining('지금 쓰는 버전: 1.0.0'), findsOneWidget);
       expect(find.text('•  새 기능'), findsOneWidget);
-      expect(find.textContaining('앱이 잠시 닫혔다가'), findsOneWidget);
+      expect(find.text('업데이트하면 앱이 다시 시작됩니다.'), findsOneWidget);
 
       await tester.tap(find.widgetWithText(FilledButton, '업데이트'));
       await tester.pump();
@@ -302,7 +302,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('앱 업데이트'));
       await tester.pumpAndSettle();
-      expect(find.text('새 버전은 다운로드 페이지에서 받을 수 있습니다.'), findsOneWidget);
+      expect(find.textContaining('다시 시작됩니다'), findsNothing);
       expect(find.widgetWithText(FilledButton, '업데이트'), findsNothing);
       expect(find.text('다운로드 페이지'), findsOneWidget);
     });

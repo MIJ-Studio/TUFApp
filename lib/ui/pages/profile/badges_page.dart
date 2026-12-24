@@ -490,7 +490,7 @@ class BadgeCard extends StatelessWidget {
                         ],
                       ),
                     if (badge.description case final description?)
-                      HoverTip(
+                      HoverTip.whenCut(
                         message: description,
                         child: Text(
                           description,

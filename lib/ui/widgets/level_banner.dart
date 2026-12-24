@@ -139,11 +139,8 @@ class _Info extends StatelessWidget {
                       spacing: 2,
                       children: [
                         Text(l10n.creator, style: theme.textTheme.labelSmall?.copyWith(color: muted)),
-                        HoverTip(
-                          message: creator,
-                          child: SlideOverflow(
-                            child: CreatorLinks(level: level, style: theme.textTheme.bodyLarge, fallback: creator),
-                          ),
+                        SlideOverflow(
+                          child: CreatorLinks(level: level, style: theme.textTheme.bodyLarge, fallback: creator),
                         ),
                       ],
                     ),
@@ -183,8 +180,7 @@ class _Difficulty extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final detail = this.detail;
-    final override = level.baseScoreOverride;
-    final score = override ?? level.difficulty?.baseScore ?? 0;
+    final score = level.baseScoreOverride ?? level.difficulty?.baseScore ?? 0;
     final scoreText = FittedBox(
       fit: BoxFit.scaleDown,
       child: Text('${formatNumber(score)} PP', style: theme.textTheme.labelMedium),
@@ -210,8 +206,7 @@ class _Difficulty extends StatelessWidget {
               ],
             ),
           ),
-          if (score > 0)
-            override == null ? scoreText : HoverTip(message: l10n.baseScoreOverridePP(override), child: scoreText),
+          if (score > 0) scoreText,
         ],
       ),
     );

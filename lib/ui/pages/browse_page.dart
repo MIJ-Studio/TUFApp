@@ -17,20 +17,17 @@ class BrowsePage<T> extends StatefulWidget {
     super.key,
     required this.list,
     required this.title,
-    required this.subtitle,
     required this.toolbar,
     required this.countText,
     required this.itemBuilder,
     required this.itemKey,
     required this.itemHeight,
     required this.emptyTitle,
-    required this.endText,
     this.filter,
   });
 
   final PagedList<T> list;
   final String title;
-  final String subtitle;
   final Widget toolbar;
 
   /// Filter card that expands below the toolbar.
@@ -44,7 +41,6 @@ class BrowsePage<T> extends StatefulWidget {
   /// Height of one row (all rows are equally tall).
   final double itemHeight;
   final String emptyTitle;
-  final String endText;
 
   @override
   State<BrowsePage<T>> createState() => _BrowsePageState<T>();
@@ -119,7 +115,7 @@ class _BrowsePageState<T> extends State<BrowsePage<T>> {
                 PageSection(
                   child: Padding(
                     padding: const EdgeInsets.only(top: 24),
-                    child: PageTitle(title: widget.title, subtitle: widget.subtitle),
+                    child: PageTitle(title: widget.title),
                   ),
                 ),
                 PageSection(
@@ -153,7 +149,7 @@ class _BrowsePageState<T> extends State<BrowsePage<T>> {
                   ),
                 ),
                 PageSection(
-                  child: _Footer(list: list, emptyTitle: widget.emptyTitle, endText: widget.endText),
+                  child: _Footer(list: list, emptyTitle: widget.emptyTitle),
                 ),
               ],
             ),
@@ -165,15 +161,13 @@ class _BrowsePageState<T> extends State<BrowsePage<T>> {
 }
 
 class _Footer extends StatelessWidget {
-  const _Footer({required this.list, required this.emptyTitle, required this.endText});
+  const _Footer({required this.list, required this.emptyTitle});
 
   final PagedList<Object?> list;
   final String emptyTitle;
-  final String endText;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final Widget content;
     if (list.error case final error? when list.items.isEmpty) {
       content = Padding(
@@ -198,15 +192,7 @@ class _Footer extends StatelessWidget {
       content = Padding(
         key: const ValueKey('empty'),
         padding: const EdgeInsets.only(top: 32),
-        child: EmptyState(icon: const Icon(Icons.search_off), title: emptyTitle, message: l10n.tryDifferentFilters),
-      );
-    } else if (!list.hasMore && !list.loading) {
-      content = Padding(
-        key: const ValueKey('end'),
-        padding: const EdgeInsets.all(16),
-        child: Center(
-          child: Text(endText, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-        ),
+        child: EmptyState(icon: const Icon(Icons.search_off), title: emptyTitle),
       );
     } else {
       content = const SizedBox(key: ValueKey('none'), width: double.infinity);

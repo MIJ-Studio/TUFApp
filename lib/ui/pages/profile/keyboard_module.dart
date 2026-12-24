@@ -180,14 +180,7 @@ class _RigView extends StatelessWidget {
     final modes = KeyboardViewMode.of(layout);
     final used = _period(rig.since, rig.until);
     final layoutUsed = _period(layout?.since, layout?.until);
-    final legend = switch (mode) {
-      _ when layout == null => null,
-      KeyboardViewMode.keys => layout.ghostKeys.isEmpty ? l10n.usedKeysLegend : l10n.ghostKeysLegend,
-      KeyboardViewMode.rapidTrigger when layout.rapidTrigger.values.any((trigger) => trigger.isSplit) =>
-        l10n.rapidTriggerLegend,
-      _ => l10n.outlinedKeysLegend,
-    };
-    final facts = layout == null ? const <Widget>[] : _facts(layout);
+    final facts = layout == null ? const <Widget>[] : _facts(layout, theme.colorScheme);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -245,7 +238,6 @@ class _RigView extends StatelessWidget {
         FadeSwitcher(
           child: KeyboardPicture(key: ValueKey((rig.id, layout?.id, mode)), keys: rig.keys, layout: layout, mode: mode),
         ),
-        if (legend != null) ...[const SizedBox(height: 8), Text(legend, textAlign: TextAlign.center, style: small)],
         if (facts.isNotEmpty) ...[const SizedBox(height: 16), Wrap(spacing: 8, runSpacing: 8, children: facts)],
         if (rig.note case final note?) ...[
           const SizedBox(height: 12),
@@ -255,7 +247,7 @@ class _RigView extends StatelessWidget {
     );
   }
 
-  static List<Widget> _facts(KeyLayout layout) => [
+  static List<Widget> _facts(KeyLayout layout, ColorScheme colors) => [
     if (layout.switches.isEmpty)
       if (_sensingLabel(layout.sensing) case final sensing?) _Fact(label: l10n.keyboardSwitch, value: sensing),
     for (final used in layout.usedSwitches)
@@ -267,6 +259,17 @@ class _RigView extends StatelessWidget {
         ),
     if (layout.actuation.isNotEmpty) _Fact(label: l10n.actuationPoint, value: _range(layout.actuation.values)),
     if (layout.rapidTrigger.isNotEmpty) _Fact(label: l10n.rapidTrigger, value: _triggers(layout.rapidTrigger.values)),
+    if (layout.ghostKeys.where((key) => !layout.keys.contains(key)).length case final count when count > 0)
+      _Fact(
+        leading: SizedBox.square(
+          dimension: 20,
+          child: DecoratedBox(
+            decoration: BoxDecoration(color: _ghostColor(colors), borderRadius: Corners.extraSmall),
+          ),
+        ),
+        label: l10n.ghostKeys,
+        value: '$count',
+      ),
   ];
 
   static String _triggers(Iterable<RapidTrigger> triggers) {
@@ -311,6 +314,9 @@ String formatDepth(double mm) {
   final text = mm.toStringAsFixed(2);
   return text.endsWith('0') ? text.substring(0, text.length - 1) : text;
 }
+
+/// Keys pressed only to keep the rhythm, in the picture and next to their number.
+Color _ghostColor(ColorScheme colors) => colors.outline;
 
 /// A value under its label, optionally next to a picture.
 class _Fact extends StatelessWidget {
@@ -521,7 +527,7 @@ class _KeyboardPainter extends CustomPainter {
       final (fill, ink) = played
           ? (_colors.primary, _colors.onPrimary)
           : ghost
-          ? (_colors.outline, _colors.surface)
+          ? (_ghostColor(_colors), _colors.surface)
           : (_plain, _colors.onSurfaceVariant);
       canvas.drawRRect(shape, Paint()..color = fill);
       // Dark letters on a light key look thinner.
@@ -575,9 +581,14 @@ class _KeyboardPainter extends CustomPainter {
     }
     final half = box.height / 2;
     final inner = box.deflate(unit * 0.06);
-    for (final (depth, area, spot) in [
-      (trigger.release, box.topLeft & Size(box.width, half), inner.topLeft & Size(inner.width, inner.height / 2)),
-      (trigger.press, box.centerLeft & Size(box.width, half), inner.centerLeft & Size(inner.width, inner.height / 2)),
+    for (final (depth, area, spot, up) in [
+      (trigger.release, box.topLeft & Size(box.width, half), inner.topLeft & Size(inner.width, inner.height / 2), true),
+      (
+        trigger.press,
+        box.centerLeft & Size(box.width, half),
+        inner.centerLeft & Size(inner.width, inner.height / 2),
+        false,
+      ),
     ]) {
       if (depth == null) continue;
       if (colored) {
@@ -587,8 +598,30 @@ class _KeyboardPainter extends CustomPainter {
           ..drawRRect(shape, Paint()..color = _tint(depth))
           ..restore();
       }
-      _text(canvas, spot, formatDepth(depth), _colors.onSurface, scale: 0.28);
+      // An arrow says which way the key moves. On a wide key it stays next to the number.
+      final arrow = unit * 0.14;
+      final line = Rect.fromCenter(center: spot.center, width: min(spot.width, unit * 0.8), height: spot.height);
+      _arrow(canvas, Offset(line.left + arrow, line.center.dy), arrow, up: up);
+      _text(
+        canvas,
+        Rect.fromLTRB(line.left + arrow * 1.5, line.top, line.right, line.bottom),
+        formatDepth(depth),
+        _colors.onSurface,
+        scale: 0.28,
+      );
     }
+  }
+
+  void _arrow(Canvas canvas, Offset center, double size, {required bool up}) {
+    final tip = up ? -size / 2 : size / 2;
+    canvas.drawPath(
+      Path()
+        ..moveTo(center.dx - size / 2, center.dy - tip)
+        ..lineTo(center.dx + size / 2, center.dy - tip)
+        ..lineTo(center.dx, center.dy + tip)
+        ..close(),
+      Paint()..color = _colors.onSurfaceVariant,
+    );
   }
 
   /// The shallower, the stronger.

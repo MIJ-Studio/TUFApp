@@ -4,7 +4,6 @@ import '../../core/l10n.dart';
 import '../../core/models/level.dart';
 import '../../core/models/pack.dart';
 import '../pages/profile/profile_navigation.dart';
-import 'hover_tip.dart';
 import 'level_info_dialog.dart';
 import 'slide_overflow.dart';
 
@@ -93,25 +92,22 @@ class PackOwnerLink extends StatelessWidget {
   Widget build(BuildContext context) {
     final owner = this.owner;
     final onTap = owner == null || !owner.hasAccount ? null : () => ProfileNavigation.openPackOwner(context, owner);
-    return HoverTip(
-      message: onTap == null ? '' : l10n.viewPlayerProfile,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 8,
-        children: [
-          // The name already takes the focus and is what screen readers read.
-          ExcludeFocus(
-            child: ExcludeSemantics(
-              child: InkWell(onTap: onTap, customBorder: const CircleBorder(), child: avatar),
-            ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 8,
+      children: [
+        // The name already takes the focus and is what screen readers read.
+        ExcludeFocus(
+          child: ExcludeSemantics(
+            child: InkWell(onTap: onTap, customBorder: const CircleBorder(), child: avatar),
           ),
-          Flexible(
-            child: SlideOverflow(
-              child: NameLink(owner?.name ?? l10n.unknown, onTap: onTap, style: Theme.of(context).textTheme.bodyMedium),
-            ),
+        ),
+        Flexible(
+          child: SlideOverflow(
+            child: NameLink(owner?.name ?? l10n.unknown, onTap: onTap, style: Theme.of(context).textTheme.bodyMedium),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

@@ -9,7 +9,6 @@ import '../../core/models/profile.dart';
 import '../../core/models/search_models.dart';
 import '../widgets/common.dart';
 import '../widgets/filters.dart';
-import '../widgets/hover_tip.dart';
 import '../widgets/motion.dart';
 import '../widgets/pass_row.dart';
 import '../widgets/slide_overflow.dart';
@@ -33,7 +32,6 @@ class ClearsPage extends StatelessWidget {
         return BrowsePage<PlayerPassEntry>(
           list: clears,
           title: l10n.passes,
-          subtitle: l10n.browsePassesFromEvery,
           toolbar: _Toolbar(clears: clears),
           filter: catalog == null
               ? null
@@ -49,7 +47,6 @@ class ClearsPage extends StatelessWidget {
           itemHeight: PassRow.height,
           itemBuilder: (context, entry, index) => ClearRow(entry: entry),
           emptyTitle: l10n.noPassesFound,
-          endText: l10n.allPassesLoaded,
         );
       },
     );
@@ -117,7 +114,6 @@ class _ClearFilters extends StatelessWidget {
                 Expanded(
                   child: FilterPicker.facet(
                     label: l10n.tags,
-                    description: l10n.findByTheTags,
                     catalog: tags,
                     selected: clears.selectedTagIds,
                     matchAll: clears.tagsMatchAll,
@@ -226,34 +222,31 @@ class _Player extends StatelessWidget {
       width: 180,
       child: Align(
         alignment: Alignment.centerLeft,
-        child: HoverTip(
-          message: l10n.viewPlayerProfile,
-          child: InkWell(
-            borderRadius: Corners.small,
-            onTap: () => ProfileNavigation.openPlayer(context, pass.playerId),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ProfileAvatar(avatar: pass.avatar, size: 36),
-                  const SizedBox(width: 12),
-                  // Nothing else goes under the name here, so the flag sits below it.
-                  Flexible(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SlideOverflow(child: slidingText(pass.playerName, style: theme.textTheme.titleSmall)),
-                        if (pass.country != null) ...[
-                          const SizedBox(height: 4),
-                          CountryFlag(country: pass.country, height: 12),
-                        ],
+        child: InkWell(
+          borderRadius: Corners.small,
+          onTap: () => ProfileNavigation.openPlayer(context, pass.playerId),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ProfileAvatar(avatar: pass.avatar, size: 36),
+                const SizedBox(width: 12),
+                // Nothing else goes under the name here, so the flag sits below it.
+                Flexible(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SlideOverflow(child: slidingText(pass.playerName, style: theme.textTheme.titleSmall)),
+                      if (pass.country != null) ...[
+                        const SizedBox(height: 4),
+                        CountryFlag(country: pass.country, height: 12),
                       ],
-                    ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),

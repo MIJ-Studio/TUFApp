@@ -13,7 +13,6 @@ import '../widgets/common.dart';
 import '../widgets/corner_button.dart';
 import '../widgets/embedded_video.dart';
 import '../widgets/side_by_side.dart';
-import '../widgets/hover_tip.dart';
 import '../widgets/labels.dart';
 import '../widgets/level_banner.dart';
 import '../widgets/level_info_dialog.dart';
@@ -514,29 +513,23 @@ class _PassRow extends StatelessWidget {
       pass: pass,
       onTap: () => PassViewerPage.open(context, level: level, pass: pass),
       // The avatar and name open the player page (the rest of the row opens the pass).
-      leading: HoverTip(
-        message: l10n.viewPlayerProfile,
-        child: InkWell(
-          borderRadius: Corners.small,
-          onTap: openPlayer,
-          child: Center(child: ProfileAvatar(avatar: pass.avatar, size: 48)),
-        ),
+      leading: InkWell(
+        borderRadius: Corners.small,
+        onTap: openPlayer,
+        child: Center(child: ProfileAvatar(avatar: pass.avatar, size: 48)),
       ),
       top: feeling == null || feeling.isEmpty ? null : l10n.feeling(feeling),
-      title: HoverTip(
-        message: l10n.viewPlayerProfile,
-        child: InkWell(
-          borderRadius: Corners.small,
-          onTap: openPlayer,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: SlideOverflow(child: slidingText(pass.playerName, style: theme.textTheme.titleMedium)),
-              ),
-              if (pass.country != null) ...[const SizedBox(width: 8), CountryFlag(country: pass.country, height: 14)],
-            ],
-          ),
+      title: InkWell(
+        borderRadius: Corners.small,
+        onTap: openPlayer,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: SlideOverflow(child: slidingText(pass.playerName, style: theme.textTheme.titleMedium)),
+            ),
+            if (pass.country != null) ...[const SizedBox(width: 8), CountryFlag(country: pass.country, height: 14)],
+          ],
         ),
       ),
       level: level,

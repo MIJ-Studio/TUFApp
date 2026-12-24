@@ -33,7 +33,7 @@ abstract final class JudgementColors {
 List<({String label, String? tip})> passFlags(LevelPass pass) => [
   if (pass.isWorldsFirst) (label: 'WF', tip: l10n.worldsFirstClearBadge),
   if (pass.isWorldsFirstPP) (label: 'WF PP', tip: l10n.worldsFirstPurePerfect),
-  if (pass.isAutoSubmitted) (label: l10n.autoSubmitted, tip: l10n.submittedStraightFromThe),
+  if (pass.isAutoSubmitted) (label: l10n.autoSubmitted, tip: null),
   if (pass.keyCountLabel case final keys?) (label: keys, tip: null),
   if (pass.isNoHoldTap) (label: l10n.noHold, tip: l10n.altHoldOption),
   if (pass.era == AdofaiEra.v2) (label: 'v2', tip: l10n.beforeTheEngineChange),

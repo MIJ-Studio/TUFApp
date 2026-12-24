@@ -296,6 +296,7 @@ void main() {
       expect(find.text('0.1 mm'), findsOneWidget);
       expect(find.text('0.3 mm'), findsOneWidget);
       expect(find.text('메모'), findsOneWidget);
+      expect(find.text('고스트 키'), findsNothing, reason: '없으면 말하지 않는다');
       expect(find.bySemanticsLabel('쓰는 키: Q, W, Space'), findsOneWidget, reason: '마지막 배치가 먼저');
 
       final below = tester.getTopLeft(find.text('Jade Pro'));
@@ -330,6 +331,21 @@ void main() {
       expect(find.text('멤브레인'), findsOneWidget);
       expect(find.byType(FilledButton), findsNothing, reason: '볼 것이 키 배치뿐');
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('고스트 키는 실제로 치는 키를 빼고 몇 개인지 보인다', (tester) async {
+      await pump(tester, [
+        rig(
+          [hall],
+          [
+            lane([
+              period(['KeyQ', 'KeyW'], ghost: ['KeyW', 'Space']),
+            ]),
+          ],
+        ),
+      ]);
+      expect(find.text('고스트 키'), findsOneWidget);
+      expect(find.text('1'), findsOneWidget);
     });
 
     testWidgets('보일 것이 없으면 사라진다', (tester) async {

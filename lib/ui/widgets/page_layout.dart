@@ -40,27 +40,34 @@ class PageSection extends StatelessWidget {
   Widget build(BuildContext context) => SliverToBoxAdapter(child: PageWidth(child: child));
 }
 
-/// Top of a tab: its name, and a line about it. Equally tall on every tab, so nothing jumps when switching between them.
+/// Top of a tab: its name. Equally tall on every tab, so nothing jumps when switching between them.
 class PageTitle extends StatelessWidget {
-  const PageTitle({super.key, required this.title, required this.subtitle});
+  const PageTitle({super.key, required this.title, this.note = ''});
 
   final String title;
-  final String subtitle;
+
+  /// Dim text next to the title (a count, etc.).
+  final String note;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 4,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      spacing: 16,
       children: [
         EvenText(title, style: theme.textTheme.headlineMediumEmphasized),
-        FadeSwitcher(
-          alignment: Alignment.centerLeft,
-          child: EvenText(
-            subtitle,
-            key: ValueKey(subtitle),
-            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        Expanded(
+          child: FadeSwitcher(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              note,
+              key: ValueKey(note),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
           ),
         ),
       ],

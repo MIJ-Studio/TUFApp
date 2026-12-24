@@ -72,7 +72,6 @@
       }
     }
   },
-  "ready": "Ready.",
   "loading": "Loading...",
   "couldNotStart": "Could not start: {message}",
   "@couldNotStart": {
@@ -742,11 +741,9 @@
   },
   "couldntLoadTheList": "Couldn't load the list",
   "retry": "Retry",
-  "tryDifferentFilters": "Try different filters.",
   "clearSearch": "Clear search",
   "descending": "Descending",
   "ascending": "Ascending",
-  "browsePassesFromEvery": "Browse passes from every player.",
   "passCount": "{count} {count, plural, =1{pass} other{passes}}",
   "@passCount": {
     "placeholders": {
@@ -757,18 +754,15 @@
     }
   },
   "noPassesFound": "No passes found",
-  "allPassesLoaded": "All passes loaded",
   "searchBySongOr": "Search by song or player (#id to find a pass)",
   "sort": "Sort",
   "filter": "Filter",
   "difficulty": "Difficulty",
-  "dragTheSliderTo": "Drag the slider to set the range.",
   "keyCountFilter": "Key count",
   "worldsFirst": "World's first",
   "gameVersion": "Game version",
   "hiddenLevel": "Hidden level",
   "viewPlayerProfile": "View player profile",
-  "findThePeopleWho": "Find the people who make levels by level count, clears, and curations.",
   "creatorCount": "{count} {count, plural, =1{creator} other{creators}}",
   "@creatorCount": {
     "placeholders": {
@@ -779,16 +773,13 @@
     }
   },
   "noCreatorsFound": "No creators found",
-  "allCreatorsLoaded": "All creators loaded",
   "searchByCreatorName": "Search by creator name (or @account)",
   "other": "Other",
   "verificationStatus": "Verification status",
   "curationTypes": "Curation types",
-  "onlyShowsCreatorsWith": "Only shows creators with levels of the chosen types.",
   "matchAny": "Any",
   "matchAll": "All",
   "noLinkedAccount": "No linked account",
-  "seePlayerRankingsBy": "See player rankings by score, passes, top difficulty, and more.",
   "playerCount": "{count} {count, plural, =1{player} other{players}}",
   "@playerCount": {
     "placeholders": {
@@ -799,7 +790,6 @@
     }
   },
   "noPlayersFound": "No players found",
-  "allPlayersLoaded": "All players loaded",
   "searchByPlayerName": "Search by player name",
   "refresh": "Refresh",
   "topDifficulty": "Top difficulty {difficulty}",
@@ -812,12 +802,9 @@
   },
   "loadingDifficulties": "Loading difficulties...",
   "couldntConnectToThe": "Couldn't connect to the server",
-  "findLevelsOnTUF": "Find levels on TUF and download them right away.",
   "searchBySongArtist": "Search by song, artist, or creator",
   "includeQDifficulties": "Include Q difficulties",
-  "findByTheGrades": "Find by the grades curators gave.",
   "tags": "Tags",
-  "findByTheTags": "Find by the tags on a level.",
   "allStatuses": "All statuses",
   "filterAll": "All",
   "resetFilters": "Reset filters",
@@ -829,7 +816,6 @@
   "downloadFilterNo": "Unavailable",
   "clearSelection": "Clear",
   "specialDifficulties": "Special difficulties",
-  "selectedDifficultiesAreShown": "Selected difficulties are shown in the results too.",
   "selectAll": "Select all",
   "levelCount": "{count} {count, plural, =1{level} other{levels}}",
   "@levelCount": {
@@ -843,8 +829,6 @@
   "detailedView": "Detailed view",
   "compactView": "Compact view",
   "noLevelsMatch": "No levels match",
-  "tryADifferentSearch": "Try a different search or filter.",
-  "allLevelsLoaded": "All levels loaded",
   "back": "Back",
   "uniquePlayerCount": "{count} {count, plural, =1{player} other{players}}",
   "@uniquePlayerCount": {
@@ -899,7 +883,7 @@
       }
     }
   },
-  "addedManuallyNotIn": "Added manually (not in the app's list)",
+  "addedManuallyNotIn": "Added manually",
   "sizeAndDownloadDate": "{size}  ·  downloaded {date}",
   "@sizeAndDownloadDate": {
     "placeholders": {
@@ -913,7 +897,6 @@
   },
   "update": "Update",
   "more": "More",
-  "organizeYourDownloadedLevels": "Organize your downloaded levels into folders and check for updates.",
   "levelCountAndSize": "{count} {count, plural, =1{level} other{levels}}  ·  {size}",
   "@levelCountAndSize": {
     "placeholders": {
@@ -1007,11 +990,8 @@
   "moveHere": "Move here",
   "noDownloadedLevelsYet": "No downloaded levels yet",
   "thisFolderIsEmpty": "This folder is empty",
-  "findLevelsYouLike": "Find levels you like in Levels and download them.",
-  "dragLevelsHereOr": "Drag levels here, or create more folders inside.",
   "browseLevels": "Browse levels",
   "levelPacks": "Level Packs",
-  "browseLevelPacksMade": "Browse level packs made by the community and download them in one go, folders and all.",
   "searchByPackName": "Search by pack name",
   "packCount": "{count} {count, plural, =1{pack} other{packs}}",
   "@packCount": {
@@ -1024,8 +1004,6 @@
   },
   "couldntLoadPacks": "Couldn't load packs",
   "noPacksFound": "No packs found",
-  "trySearchingForA": "Try searching for a different name.",
-  "allPacksLoaded": "All packs loaded",
   "moreCount": "+{more} more",
   "@moreCount": {
     "placeholders": {
@@ -1086,7 +1064,7 @@
       }
     }
   },
-  "downloadPackExplanation": "Downloads the {count} {count, plural, =1{level} other{levels}} you don't have yet, one by one.\nThey're saved in the '{folder}' folder of the library, in the same folder layout as the pack.\nLevels you already have are skipped and stay where they are.",
+  "downloadPackExplanation": "Downloads the {count, plural, =1{level} other{{count} levels}} you don't have yet into the '{folder}' folder.",
   "@downloadPackExplanation": {
     "placeholders": {
       "count": {
@@ -1307,7 +1285,7 @@
   "rankOverTime": "Rank over time",
   "rankedScoreLine": "Ranked score",
   "generalScore": "General score",
-  "passesAboveCountToward": "Passes above count toward Ranked Score",
+  "passesAboveCountToward": "Counted toward Ranked Score up to here",
   "scoreOrMore": "{score}+",
   "@scoreOrMore": {
     "placeholders": {
@@ -1336,10 +1314,7 @@
       }
     }
   },
-  "rapidTriggerLegend": "Top: distance to release, bottom: distance to press (mm)",
-  "ghostKeysLegend": "Gray keys are ghost keys, pressed only to keep the rhythm",
-  "usedKeysLegend": "Colored keys are the ones played with",
-  "outlinedKeysLegend": "Outlined keys are the ones played with",
+  "ghostKeys": "Ghost keys",
   "usedSince": "Since {date}",
   "@usedSince": {
     "placeholders": {
@@ -1409,15 +1384,6 @@
       }
     }
   },
-  "baseScoreOverridePP": "Base score override: {score} PP (used instead of the difficulty's base score)",
-  "@baseScoreOverridePP": {
-    "placeholders": {
-      "score": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
   "length": "Length",
   "tileCount": "Tiles",
   "noCreatorInfo": "No creator info",
@@ -1439,11 +1405,7 @@
   "steamWorkshop": "Steam Workshop",
   "downloads": "Downloads",
   "levelFileSize": "Level file size",
-  "downloadToLibrary": "Download to library",
-  "updateToTheNew": "Update to the new version",
-  "alreadyDownloaded": "Already downloaded",
   "downloaded": "Downloaded",
-  "noFileToDownload": "No file to download directly from TUF",
   "noLink": "No link",
   "addedOn": "Added: {date}",
   "@addedOn": {
@@ -1460,13 +1422,12 @@
   "worldsFirstClearBadge": "World's First Clear!",
   "worldsFirstPurePerfect": "World's First Pure Perfect!",
   "autoSubmitted": "Auto-submitted",
-  "submittedStraightFromThe": "Submitted straight from the game",
   "noHold": "No Hold",
   "altHoldOption": "Alt. hold option",
-  "beforeTheEngineChange": "Before the engine change (up to v2.9.8).\nTiming engine issues made it less stable and precise.",
-  "beforeXPerfectUp": "Before X-Perfect (up to v3.3.1).",
-  "whatThisPassAdds": "What this pass adds to the ranked score",
-  "doesntCountTowardThe": "Doesn't count toward the ranked score (what it could have added)",
+  "beforeTheEngineChange": "Before the engine change (up to v2.9.8)",
+  "beforeXPerfectUp": "Before X-Perfect (up to v3.3.1)",
+  "whatThisPassAdds": "Added to the ranked score",
+  "doesntCountTowardThe": "Not counted toward the ranked score",
   "speedMultiplier": "Speed",
   "clearSortRecent": "Date",
   "clearSortScore": "Score",
@@ -1571,11 +1532,11 @@
   "settingsGeneral": "General",
   "settingsDownloads": "Downloads",
   "uiScale": "UI scale",
-  "uiScaleHint": "Ctrl + mouse wheel works too.",
+  "uiScaleHint": "Ctrl + mouse wheel",
   "libraryFolder": "Library folder",
   "change": "Change",
   "levelFolderName": "Level folder name",
-  "levelFolderNameHint": "Click a tag to add it to the name. A / makes a subfolder.",
+  "levelFolderNameHint": "A / makes a subfolder.",
   "folderNameExample": "Example: {name}",
   "@folderNameExample": {
     "placeholders": {
@@ -1605,7 +1566,7 @@
   "folderTagSong": "Song",
   "folderTagArtist": "Artist",
   "fillChartMetadata": "Fill in level info",
-  "fillChartMetadataHint": "Replaces a song, artist or author that is empty or differs from TUF.",
+  "fillChartMetadataHint": "Sets song, artist and author to TUF's.",
   "applyToDownloaded": "Apply to downloaded levels",
   "gettingLevelInfo": "Getting level info ({done}/{total})",
   "@gettingLevelInfo": {
@@ -1663,8 +1624,8 @@
     }
   },
   "noFoldersToRename": "Every downloaded level's folder already follows this format.",
-  "renameFoldersNote": "Levels you put in a folder (or that came with a pack) stay there; only their own folder is renamed. A name that's already taken gets the level ID added. Close the game first, since folders it has open can't be renamed.",
-  "fillChartsNote": "Checks the level files of {count} downloaded {count, plural, =1{level} other{levels}} and writes TUF's song, artist and author where they are empty or differ. Downloading a level again brings back its original file.",
+  "renameFoldersNote": "Close the game first if it is open.",
+  "fillChartsNote": "Sets the info in {count, plural, =1{1 level file} other{{count} level files}} to TUF's. Downloading a level again brings back its original file.",
   "@fillChartsNote": {
     "placeholders": {
       "count": {
@@ -1697,7 +1658,6 @@
     }
   },
   "apply": "Apply",
-  "applyToDownloadedHint": "Uses the two settings above on levels you already have. Shows what will change first.",
   "applyToDownloadedTitle": "Apply to downloaded levels?",
   "renameFoldersHeading": "Rename {count} {count, plural, =1{folder} other{folders}}",
   "@renameFoldersHeading": {
@@ -1744,7 +1704,7 @@
   "badgeUnitKeys": "keys",
   "badgeUnitPerfect": "perfect",
   "badgeUnitPerfects": "perfects",
-  "badgeReviewHint": "A reviewer awards this badge. The clear video needs to show a webcam.",
+  "badgeReviewHint": "Reviewed, needs a webcam video",
   "badgeName": "Badge name",
   "badgeStatus": "Status",
   "badgeStatusAll": "All",
@@ -1846,7 +1806,6 @@
       }
     }
   },
-  "levelsToUpdateHint": "A new file was uploaded to TUF. Updating replaces the files in the level folder.",
   "showList": "Show list",
   "updating": "Updating",
   "andMoreLevels": "and {count} more",
@@ -1905,12 +1864,10 @@
   },
   "storageClearable": "Safe to clear",
   "storageWebCache": "Video cache",
-  "storageWebCacheHint": "Builds up while watching videos and web pages. You stay signed in.",
+  "storageWebCacheHint": "You stay signed in.",
   "storageWebCacheInUse": "After watching a video, restart the app to clear this.",
   "storageImageCache": "Image cache",
-  "storageImageCacheHint": "Thumbnails and icons, downloaded again when needed.",
   "storageLeftovers": "Unfinished downloads",
-  "storageLeftoversHint": "Files left behind by downloads that were cut off.",
   "storageClear": "Clear",
   "sortByOldest": "Oldest first",
   "selectedWithSize": "{count} selected  ·  {size}",
@@ -1963,8 +1920,7 @@
       }
     }
   },
-  "appUpdateRestarts": "Updating closes the app for a moment and opens the new version. Your settings and levels stay as they are.",
-  "appUpdateManual": "You can get the new version from its download page.",
+  "appUpdateRestarts": "Updating restarts the app.",
   "appUpdateDownloading": "Downloading the new version...",
   "appUpdateWaiting": "It will be installed when the current work on your levels is done.",
   "appUpdateInstalling": "Starting the installation. The app will close in a moment.",

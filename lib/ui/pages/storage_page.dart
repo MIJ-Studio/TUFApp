@@ -201,7 +201,6 @@ class _StoragePageState extends State<StoragePage> {
                       cache: StorageCache.images,
                       icon: Icons.image_outlined,
                       title: l10n.storageImageCache,
-                      detail: l10n.storageImageCacheHint,
                     ),
                     if (measured.leftovers > 0)
                       _CacheTile(
@@ -209,7 +208,6 @@ class _StoragePageState extends State<StoragePage> {
                         cache: StorageCache.leftovers,
                         icon: Icons.downloading,
                         title: l10n.storageLeftovers,
-                        detail: l10n.storageLeftoversHint,
                       ),
                   ],
                 ),
@@ -477,19 +475,13 @@ class _ShareBar extends StatelessWidget {
 }
 
 class _CacheTile extends StatelessWidget {
-  const _CacheTile({
-    required this.storage,
-    required this.cache,
-    required this.icon,
-    required this.title,
-    required this.detail,
-  });
+  const _CacheTile({required this.storage, required this.cache, required this.icon, required this.title, this.detail});
 
   final StorageController storage;
   final StorageCache cache;
   final IconData icon;
   final String title;
-  final String detail;
+  final String? detail;
 
   @override
   Widget build(BuildContext context) {
@@ -499,7 +491,7 @@ class _CacheTile extends StatelessWidget {
     return SettingTile(
       icon: icon,
       title: title,
-      detail: Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis),
+      detail: detail == null ? null : Text(detail!, maxLines: 1, overflow: TextOverflow.ellipsis),
       control: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: 16,

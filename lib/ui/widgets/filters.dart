@@ -98,9 +98,7 @@ class DifficultyFilterHeader extends StatelessWidget {
     children: [
       Row(
         children: [
-          Expanded(
-            child: FilterHeading(title: l10n.difficulty, description: l10n.dragTheSliderTo),
-          ),
+          Expanded(child: FilterHeading(l10n.difficulty)),
           if (catalog.q.isNotEmpty)
             FilterChip(
               avatar: NetworkIcon(catalog.qIcon, size: 18),
@@ -148,7 +146,6 @@ class FilterPicker<T> extends StatelessWidget {
   const FilterPicker({
     super.key,
     required this.label,
-    required this.description,
     required this.groups,
     required this.selected,
     required this.onToggle,
@@ -161,7 +158,6 @@ class FilterPicker<T> extends StatelessWidget {
   /// Picker for tags or curation types. Disabled while [catalog] couldn't be loaded.
   static FilterPicker<int> facet({
     required String label,
-    required String description,
     required FacetCatalog? catalog,
     required Set<int> selected,
     required ValueChanged<int> onToggle,
@@ -170,7 +166,6 @@ class FilterPicker<T> extends StatelessWidget {
     required ValueChanged<bool> onMatchAllChanged,
   }) => FilterPicker<int>(
     label: label,
-    description: description,
     groups: [
       for (final group in catalog?.groups ?? const <FacetGroup>[])
         (
@@ -189,7 +184,6 @@ class FilterPicker<T> extends StatelessWidget {
   static FilterPicker<String> specials({required DifficultyChoice choice, required DifficultyCatalog catalog}) =>
       FilterPicker<String>(
         label: l10n.specialDifficulties,
-        description: l10n.selectedDifficultiesAreShown,
         groups: [
           for (final group in catalog.specialGroups)
             (title: group.title, items: [for (final d in group.items) (value: d.name, name: d.name, icon: d.icon)]),
@@ -201,7 +195,6 @@ class FilterPicker<T> extends StatelessWidget {
       );
 
   final String label;
-  final String description;
   final List<PickerGroup<T>> groups;
   final Set<T> selected;
   final ValueChanged<T> onToggle;
@@ -289,9 +282,7 @@ class _PickerPanelState<T> extends State<_PickerPanel<T>> {
           children: [
             Row(
               children: [
-                Expanded(
-                  child: FilterHeading(title: picker.label, description: picker.description),
-                ),
+                Expanded(child: FilterHeading(picker.label)),
                 TextButton(
                   onPressed: selectAll ?? (picker.selected.isEmpty ? null : picker.onClear),
                   child: Text(selectAll != null ? l10n.selectAll : l10n.clearSelection),
@@ -363,20 +354,10 @@ class _PickerPanelState<T> extends State<_PickerPanel<T>> {
 
 /// Title of a filter section with a line explaining it.
 class FilterHeading extends StatelessWidget {
-  const FilterHeading({super.key, required this.title, required this.description});
+  const FilterHeading(this.title, {super.key});
 
   final String title;
-  final String description;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: theme.textTheme.titleMedium),
-        Text(description, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Text(title, style: Theme.of(context).textTheme.titleMedium);
 }

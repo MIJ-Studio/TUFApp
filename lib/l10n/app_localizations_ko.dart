@@ -41,9 +41,6 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get ready => '준비됐습니다.';
-
-  @override
   String get loading => '불러오는 중...';
 
   @override
@@ -657,9 +654,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get retry => '다시 시도';
 
   @override
-  String get tryDifferentFilters => '다른 조건으로 찾아보세요.';
-
-  @override
   String get clearSearch => '검색어 지우기';
 
   @override
@@ -667,9 +661,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get ascending => '오름차순';
-
-  @override
-  String get browsePassesFromEvery => '모든 플레이어의 클리어 기록을 둘러보세요.';
 
   @override
   String passCount(int count) {
@@ -683,9 +674,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get noPassesFound => '찾는 클리어 기록이 없어요';
 
   @override
-  String get allPassesLoaded => '모든 클리어 기록을 불러왔어요';
-
-  @override
   String get searchBySongOr => '곡 이름, 플레이어로 검색 (#번호로 기록 찾기)';
 
   @override
@@ -696,9 +684,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get difficulty => '난이도';
-
-  @override
-  String get dragTheSliderTo => '슬라이더를 끌어서 범위를 정하세요.';
 
   @override
   String get keyCountFilter => '키 수';
@@ -716,9 +701,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get viewPlayerProfile => '플레이어 프로필 보기';
 
   @override
-  String get findThePeopleWho => '레벨을 만든 사람들을 레벨 수, 클리어 수, 큐레이션으로 찾아보세요.';
-
-  @override
   String creatorCount(int count) {
     final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
@@ -728,9 +710,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get noCreatorsFound => '찾는 제작자가 없어요';
-
-  @override
-  String get allCreatorsLoaded => '모든 제작자를 불러왔어요';
 
   @override
   String get searchByCreatorName => '제작자 이름으로 검색 (@계정으로도)';
@@ -745,9 +724,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get curationTypes => '큐레이션 유형';
 
   @override
-  String get onlyShowsCreatorsWith => '고른 유형의 레벨이 있는 제작자만 보여줍니다.';
-
-  @override
   String get matchAny => '하나라도';
 
   @override
@@ -755,9 +731,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get noLinkedAccount => '연동된 계정 없음';
-
-  @override
-  String get seePlayerRankingsBy => '플레이어 순위를 점수, 클리어 수, 최고 난이도 등으로 보세요.';
 
   @override
   String playerCount(int count) {
@@ -769,9 +742,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get noPlayersFound => '찾는 플레이어가 없어요';
-
-  @override
-  String get allPlayersLoaded => '모든 플레이어를 불러왔어요';
 
   @override
   String get searchByPlayerName => '플레이어 이름으로 검색';
@@ -791,22 +761,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get couldntConnectToThe => '서버에 연결하지 못했습니다';
 
   @override
-  String get findLevelsOnTUF => 'TUF에 등록된 레벨을 찾아서 바로 받아보세요.';
-
-  @override
   String get searchBySongArtist => '곡 이름, 작곡가, 제작자로 검색';
 
   @override
   String get includeQDifficulties => 'Q 난이도 포함';
 
   @override
-  String get findByTheGrades => '큐레이터가 매긴 등급으로 찾습니다.';
-
-  @override
   String get tags => '태그';
-
-  @override
-  String get findByTheTags => '레벨에 붙은 태그로 찾습니다.';
 
   @override
   String get allStatuses => '모든 상태';
@@ -842,9 +803,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get specialDifficulties => '특수 난이도';
 
   @override
-  String get selectedDifficultiesAreShown => '선택한 난이도를 결과에 함께 보여줍니다.';
-
-  @override
   String get selectAll => '전체 선택';
 
   @override
@@ -863,12 +821,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get noLevelsMatch => '조건에 맞는 레벨이 없어요';
-
-  @override
-  String get tryADifferentSearch => '검색어나 필터를 바꿔 보세요.';
-
-  @override
-  String get allLevelsLoaded => '모든 레벨을 불러왔어요';
 
   @override
   String get back => '뒤로';
@@ -938,7 +890,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get addedManuallyNotIn => '직접 넣은 레벨 (앱 목록에는 없어요)';
+  String get addedManuallyNotIn => '직접 넣은 레벨';
 
   @override
   String sizeAndDownloadDate(Object size, Object date) {
@@ -950,9 +902,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get more => '더 보기';
-
-  @override
-  String get organizeYourDownloadedLevels => '받아 둔 레벨을 폴더로 정리하고 업데이트를 확인할 수 있어요.';
 
   @override
   String levelCountAndSize(int count, Object size) {
@@ -1073,19 +1022,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get thisFolderIsEmpty => '빈 폴더예요';
 
   @override
-  String get findLevelsYouLike => '레벨 찾기에서 마음에 드는 레벨을 받아보세요.';
-
-  @override
-  String get dragLevelsHereOr => '레벨을 끌어다 놓거나, 안에 폴더를 더 만들 수 있어요.';
-
-  @override
   String get browseLevels => '레벨 둘러보기';
 
   @override
   String get levelPacks => '레벨 팩';
-
-  @override
-  String get browseLevelPacksMade => '커뮤니티에서 만든 레벨 팩을 둘러보고, 폴더 구조 그대로 한 번에 받아보세요.';
 
   @override
   String get searchByPackName => '팩 이름으로 검색';
@@ -1103,12 +1043,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get noPacksFound => '찾는 팩이 없어요';
-
-  @override
-  String get trySearchingForA => '다른 이름으로 검색해 보세요.';
-
-  @override
-  String get allPacksLoaded => '모든 팩을 불러왔어요';
 
   @override
   String moreCount(Object more) {
@@ -1169,7 +1103,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String downloadPackExplanation(int count, Object folder) {
-    return '아직 받지 않은 레벨 $count개를 차례로 받습니다.\n레벨 관리의 \'$folder\' 폴더 안에 팩과 같은 폴더 구조로 저장돼요.\n이미 받은 레벨은 건너뛰고 원래 자리에 그대로 둡니다.';
+    return '아직 받지 않은 레벨 $count개를 \'$folder\' 폴더에 받습니다.';
   }
 
   @override
@@ -1481,7 +1415,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get generalScore => '일반 점수';
 
   @override
-  String get passesAboveCountToward => '여기까지 랭크 점수에 들어가요';
+  String get passesAboveCountToward => '여기까지 랭크 점수 반영';
 
   @override
   String scoreOrMore(Object score) {
@@ -1518,16 +1452,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get rapidTriggerLegend => '위는 뗄 때, 아래는 누를 때의 거리예요 (mm)';
-
-  @override
-  String get ghostKeysLegend => '회색 키는 박자만 맞추는 고스트 키예요';
-
-  @override
-  String get usedKeysLegend => '색칠된 키가 실제로 쓰는 키예요';
-
-  @override
-  String get outlinedKeysLegend => '테두리가 있는 키가 실제로 쓰는 키예요';
+  String get ghostKeys => '고스트 키';
 
   @override
   String usedSince(Object date) {
@@ -1620,14 +1545,6 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String baseScoreOverridePP(int score) {
-    final intl.NumberFormat scoreNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String scoreString = scoreNumberFormat.format(score);
-
-    return '기반 점수 변동: $scoreString PP (난이도 기본 점수 대신 적용됩니다)';
-  }
-
-  @override
   String get length => '길이';
 
   @override
@@ -1662,19 +1579,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get levelFileSize => '레벨 파일 크기';
 
   @override
-  String get downloadToLibrary => '라이브러리에 받기';
-
-  @override
-  String get updateToTheNew => '새 버전으로 업데이트';
-
-  @override
-  String get alreadyDownloaded => '이미 받은 레벨입니다';
-
-  @override
   String get downloaded => '받음';
-
-  @override
-  String get noFileToDownload => 'TUF에서 직접 받을 수 있는 파일이 없습니다';
 
   @override
   String get noLink => '링크 없음';
@@ -1706,25 +1611,22 @@ class AppLocalizationsKo extends AppLocalizations {
   String get autoSubmitted => '자동 제출';
 
   @override
-  String get submittedStraightFromThe => '게임에서 바로 제출된 기록';
-
-  @override
   String get noHold => '홀드 설정 꺼짐';
 
   @override
   String get altHoldOption => '기본 외 홀드 타일 동작';
 
   @override
-  String get beforeTheEngineChange => '엔진 변경 이전 버전입니다 (v2.9.8까지).\n타이밍 엔진 문제로 안정성과 정밀도가 낮았습니다.';
+  String get beforeTheEngineChange => '엔진 변경 이전 버전 (v2.9.8까지)';
 
   @override
-  String get beforeXPerfectUp => 'X-Perfect 이전 버전입니다 (v3.3.1까지).';
+  String get beforeXPerfectUp => 'X-Perfect 이전 버전 (v3.3.1까지)';
 
   @override
-  String get whatThisPassAdds => '이 기록이 랭킹 점수에 보탠 몫';
+  String get whatThisPassAdds => '랭킹 점수에 더해진 점수';
 
   @override
-  String get doesntCountTowardThe => '랭킹 점수에 들어가지 않는 기록이에요 (보탤 수 있었던 몫)';
+  String get doesntCountTowardThe => '랭킹 점수에 반영되지 않음';
 
   @override
   String get speedMultiplier => '배속';
@@ -2039,7 +1941,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get uiScale => 'UI 배율';
 
   @override
-  String get uiScaleHint => 'Ctrl + 마우스 휠로도 바꿀 수 있습니다.';
+  String get uiScaleHint => 'Ctrl + 마우스 휠';
 
   @override
   String get libraryFolder => '라이브러리 폴더';
@@ -2051,7 +1953,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get levelFolderName => '레벨 폴더 이름';
 
   @override
-  String get levelFolderNameHint => '태그를 누르면 이름에 들어갑니다. /를 넣으면 하위 폴더가 됩니다.';
+  String get levelFolderNameHint => '/를 넣으면 하위 폴더가 됩니다.';
 
   @override
   String folderNameExample(Object name) {
@@ -2084,7 +1986,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get fillChartMetadata => '레벨 정보 채우기';
 
   @override
-  String get fillChartMetadataHint => '곡·작곡가·제작자가 비어 있거나 TUF와 다르면 TUF 정보로 바꿉니다.';
+  String get fillChartMetadataHint => '곡·작곡가·제작자를 TUF 정보로 맞춥니다.';
 
   @override
   String get applyToDownloaded => '받은 레벨에 적용';
@@ -2118,12 +2020,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get noFoldersToRename => '받은 레벨의 폴더가 모두 이미 이 형식을 따릅니다.';
 
   @override
-  String get renameFoldersNote =>
-      '폴더 안에 정리한 레벨(팩으로 받은 레벨 포함)은 그 폴더에 둔 채 자기 폴더 이름만 바뀝니다. 이미 있는 이름이면 뒤에 레벨 ID가 붙습니다. 게임이 열어 둔 폴더는 바꿀 수 없으니 게임을 먼저 닫아 주세요.';
+  String get renameFoldersNote => '게임이 열려 있으면 먼저 닫아 주세요.';
 
   @override
   String fillChartsNote(int count) {
-    return '받은 레벨 $count개의 파일을 확인해서, 곡·작곡가·제작자가 비어 있거나 TUF와 다르면 TUF 정보로 바꿉니다. 레벨을 다시 받으면 원래 파일로 돌아갑니다.';
+    return '받은 레벨 $count개의 파일을 TUF 정보로 맞춥니다. 레벨을 다시 받으면 원래 파일로 돌아갑니다.';
   }
 
   @override
@@ -2143,9 +2044,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get apply => '적용';
-
-  @override
-  String get applyToDownloadedHint => '위 두 설정을 이미 받은 레벨에도 적용합니다. 바뀔 내용을 먼저 보여 줍니다.';
 
   @override
   String get applyToDownloadedTitle => '받은 레벨에 적용할까요?';
@@ -2210,7 +2108,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get badgeUnitPerfects => '퍼펙트';
 
   @override
-  String get badgeReviewHint => '심사자가 이 배지를 부여합니다. 클리어 영상에 웹캠이 보여야 합니다.';
+  String get badgeReviewHint => '웹캠 영상 심사 필요';
 
   @override
   String get badgeName => '배지 이름';
@@ -2337,9 +2235,6 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get levelsToUpdateHint => 'TUF에 새 파일이 올라온 레벨입니다. 업데이트하면 레벨 폴더의 파일이 새 파일로 바뀝니다.';
-
-  @override
   String get showList => '목록 보기';
 
   @override
@@ -2420,7 +2315,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get storageWebCache => '영상 재생 캐시';
 
   @override
-  String get storageWebCacheHint => '영상과 웹 페이지를 볼 때 쌓입니다. 로그인은 그대로 남습니다.';
+  String get storageWebCacheHint => '로그인은 그대로 남습니다.';
 
   @override
   String get storageWebCacheInUse => '영상을 본 뒤에는 앱을 다시 시작해야 비울 수 있습니다.';
@@ -2429,13 +2324,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get storageImageCache => '이미지 캐시';
 
   @override
-  String get storageImageCacheHint => '썸네일과 아이콘입니다. 필요할 때 다시 받습니다.';
-
-  @override
   String get storageLeftovers => '다운로드 임시 파일';
-
-  @override
-  String get storageLeftoversHint => '중간에 끊긴 다운로드가 남긴 파일입니다.';
 
   @override
   String get storageClear => '비우기';
@@ -2481,10 +2370,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get appUpdateRestarts => '업데이트하면 앱이 잠시 닫혔다가 새 버전으로 다시 켜집니다. 설정과 레벨은 그대로 남습니다.';
-
-  @override
-  String get appUpdateManual => '새 버전은 다운로드 페이지에서 받을 수 있습니다.';
+  String get appUpdateRestarts => '업데이트하면 앱이 다시 시작됩니다.';
 
   @override
   String get appUpdateDownloading => '새 버전을 받는 중...';

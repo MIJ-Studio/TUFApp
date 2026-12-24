@@ -144,7 +144,7 @@ class _PackListState extends State<_PackList> {
             PageSection(
               child: Padding(
                 padding: const EdgeInsets.only(top: 24),
-                child: PageTitle(title: l10n.levelPacks, subtitle: l10n.browseLevelPacksMade),
+                child: PageTitle(title: l10n.levelPacks),
               ),
             ),
             PageSection(
@@ -237,8 +237,6 @@ class _ListFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     final Widget content;
     if (packs.error case final error?) {
       content = Padding(
@@ -263,18 +261,7 @@ class _ListFooter extends StatelessWidget {
       content = Padding(
         key: const ValueKey('empty'),
         padding: const EdgeInsets.only(top: 32),
-        child: EmptyState(icon: const Icon(Icons.search_off), title: l10n.noPacksFound, message: l10n.trySearchingForA),
-      );
-    } else if (!packs.hasMore && packs.packs.isNotEmpty && !packs.isSearching) {
-      content = Padding(
-        key: const ValueKey('end'),
-        padding: const EdgeInsets.all(16),
-        child: Center(
-          child: Text(
-            l10n.allPacksLoaded,
-            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-          ),
-        ),
+        child: EmptyState(icon: const Icon(Icons.search_off), title: l10n.noPacksFound),
       );
     } else {
       content = const SizedBox(key: ValueKey('none'), width: double.infinity);

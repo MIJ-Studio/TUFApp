@@ -344,24 +344,21 @@ class _BaseScoreBadge extends StatelessWidget {
     final theme = Theme.of(context);
 
     // Same look as the website: 10px, weight 600, opacity 0.9, 10px black shadow.
-    return HoverTip(
-      message: l10n.baseScoreOverridePP(score),
-      child: Text(
-        '$score PP',
-        maxLines: 1,
-        softWrap: false,
-        // Fixed size so a large text scale doesn't cover the icon.
-        textScaler: TextScaler.noScaling,
-        style: theme.textTheme.labelSmall?.copyWith(
-          color: Colors.white.withValues(alpha: 0.9),
-          fontWeight: FontWeight.w600,
-          fontSize: 10,
-          height: 1.2,
-          shadows: const [
-            Shadow(color: Colors.black, blurRadius: 10),
-            Shadow(color: Colors.black, blurRadius: 4),
-          ],
-        ),
+    return Text(
+      '$score PP',
+      maxLines: 1,
+      softWrap: false,
+      // Fixed size so a large text scale doesn't cover the icon.
+      textScaler: TextScaler.noScaling,
+      style: theme.textTheme.labelSmall?.copyWith(
+        color: Colors.white.withValues(alpha: 0.9),
+        fontWeight: FontWeight.w600,
+        fontSize: 10,
+        height: 1.2,
+        shadows: const [
+          Shadow(color: Colors.black, blurRadius: 10),
+          Shadow(color: Colors.black, blurRadius: 4),
+        ],
       ),
     );
   }
@@ -775,11 +772,8 @@ class _CreatorInfo extends StatelessWidget {
           Text(l10n.creator, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         SizedBox(
           height: 20,
-          child: HoverTip(
-            message: creator,
-            child: SlideOverflow(
-              child: CreatorLinks(level: level, style: theme.textTheme.bodyMedium, fallback: creator),
-            ),
+          child: SlideOverflow(
+            child: CreatorLinks(level: level, style: theme.textTheme.bodyMedium, fallback: creator),
           ),
         ),
       ],
@@ -941,30 +935,22 @@ class LevelInstallButton extends StatelessWidget {
 
   Widget _buttonFor(InstallCenter installs, LevelInstallState state) {
     return switch (state) {
-      LevelInstallState.notInstalled => HoverTip(
-        message: l10n.downloadToLibrary,
-        child: FilledButton.icon(
-          onPressed: () => installs.install(level),
-          icon: const Icon(Icons.download),
-          label: Text(l10n.download),
-        ),
+      LevelInstallState.notInstalled => FilledButton.icon(
+        onPressed: () => installs.install(level),
+        icon: const Icon(Icons.download),
+        label: Text(l10n.download),
       ),
-      LevelInstallState.updateAvailable => HoverTip(
-        message: l10n.updateToTheNew,
-        child: FilledButton.tonalIcon(
-          onPressed: () => installs.install(level),
-          icon: const Icon(Icons.update),
-          label: Text(l10n.update),
-        ),
+      LevelInstallState.updateAvailable => FilledButton.tonalIcon(
+        onPressed: () => installs.install(level),
+        icon: const Icon(Icons.update),
+        label: Text(l10n.update),
       ),
-      LevelInstallState.installed => HoverTip(
-        message: l10n.alreadyDownloaded,
-        child: OutlinedButton.icon(onPressed: null, icon: const Icon(Icons.check), label: Text(l10n.downloaded)),
+      LevelInstallState.installed => OutlinedButton.icon(
+        onPressed: null,
+        icon: const Icon(Icons.check),
+        label: Text(l10n.downloaded),
       ),
-      LevelInstallState.notDownloadable => HoverTip(
-        message: l10n.noFileToDownload,
-        child: TextButton(onPressed: null, child: Text(l10n.noLink)),
-      ),
+      LevelInstallState.notDownloadable => TextButton(onPressed: null, child: Text(l10n.noLink)),
     };
   }
 }

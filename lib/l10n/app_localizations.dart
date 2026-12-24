@@ -134,12 +134,6 @@ abstract class AppLocalizations {
   /// **'Could not save settings: {error}'**
   String couldNotSaveSettings(Object error);
 
-  /// No description provided for @ready.
-  ///
-  /// In en, this message translates to:
-  /// **'Ready.'**
-  String get ready;
-
   /// No description provided for @loading.
   ///
   /// In en, this message translates to:
@@ -1118,12 +1112,6 @@ abstract class AppLocalizations {
   /// **'Retry'**
   String get retry;
 
-  /// No description provided for @tryDifferentFilters.
-  ///
-  /// In en, this message translates to:
-  /// **'Try different filters.'**
-  String get tryDifferentFilters;
-
   /// No description provided for @clearSearch.
   ///
   /// In en, this message translates to:
@@ -1142,12 +1130,6 @@ abstract class AppLocalizations {
   /// **'Ascending'**
   String get ascending;
 
-  /// No description provided for @browsePassesFromEvery.
-  ///
-  /// In en, this message translates to:
-  /// **'Browse passes from every player.'**
-  String get browsePassesFromEvery;
-
   /// No description provided for @passCount.
   ///
   /// In en, this message translates to:
@@ -1159,12 +1141,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No passes found'**
   String get noPassesFound;
-
-  /// No description provided for @allPassesLoaded.
-  ///
-  /// In en, this message translates to:
-  /// **'All passes loaded'**
-  String get allPassesLoaded;
 
   /// No description provided for @searchBySongOr.
   ///
@@ -1189,12 +1165,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Difficulty'**
   String get difficulty;
-
-  /// No description provided for @dragTheSliderTo.
-  ///
-  /// In en, this message translates to:
-  /// **'Drag the slider to set the range.'**
-  String get dragTheSliderTo;
 
   /// No description provided for @keyCountFilter.
   ///
@@ -1226,12 +1196,6 @@ abstract class AppLocalizations {
   /// **'View player profile'**
   String get viewPlayerProfile;
 
-  /// No description provided for @findThePeopleWho.
-  ///
-  /// In en, this message translates to:
-  /// **'Find the people who make levels by level count, clears, and curations.'**
-  String get findThePeopleWho;
-
   /// No description provided for @creatorCount.
   ///
   /// In en, this message translates to:
@@ -1243,12 +1207,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No creators found'**
   String get noCreatorsFound;
-
-  /// No description provided for @allCreatorsLoaded.
-  ///
-  /// In en, this message translates to:
-  /// **'All creators loaded'**
-  String get allCreatorsLoaded;
 
   /// No description provided for @searchByCreatorName.
   ///
@@ -1274,12 +1232,6 @@ abstract class AppLocalizations {
   /// **'Curation types'**
   String get curationTypes;
 
-  /// No description provided for @onlyShowsCreatorsWith.
-  ///
-  /// In en, this message translates to:
-  /// **'Only shows creators with levels of the chosen types.'**
-  String get onlyShowsCreatorsWith;
-
   /// No description provided for @matchAny.
   ///
   /// In en, this message translates to:
@@ -1298,12 +1250,6 @@ abstract class AppLocalizations {
   /// **'No linked account'**
   String get noLinkedAccount;
 
-  /// No description provided for @seePlayerRankingsBy.
-  ///
-  /// In en, this message translates to:
-  /// **'See player rankings by score, passes, top difficulty, and more.'**
-  String get seePlayerRankingsBy;
-
   /// No description provided for @playerCount.
   ///
   /// In en, this message translates to:
@@ -1315,12 +1261,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No players found'**
   String get noPlayersFound;
-
-  /// No description provided for @allPlayersLoaded.
-  ///
-  /// In en, this message translates to:
-  /// **'All players loaded'**
-  String get allPlayersLoaded;
 
   /// No description provided for @searchByPlayerName.
   ///
@@ -1352,12 +1292,6 @@ abstract class AppLocalizations {
   /// **'Couldn\'t connect to the server'**
   String get couldntConnectToThe;
 
-  /// No description provided for @findLevelsOnTUF.
-  ///
-  /// In en, this message translates to:
-  /// **'Find levels on TUF and download them right away.'**
-  String get findLevelsOnTUF;
-
   /// No description provided for @searchBySongArtist.
   ///
   /// In en, this message translates to:
@@ -1370,23 +1304,11 @@ abstract class AppLocalizations {
   /// **'Include Q difficulties'**
   String get includeQDifficulties;
 
-  /// No description provided for @findByTheGrades.
-  ///
-  /// In en, this message translates to:
-  /// **'Find by the grades curators gave.'**
-  String get findByTheGrades;
-
   /// No description provided for @tags.
   ///
   /// In en, this message translates to:
   /// **'Tags'**
   String get tags;
-
-  /// No description provided for @findByTheTags.
-  ///
-  /// In en, this message translates to:
-  /// **'Find by the tags on a level.'**
-  String get findByTheTags;
 
   /// No description provided for @allStatuses.
   ///
@@ -1454,12 +1376,6 @@ abstract class AppLocalizations {
   /// **'Special difficulties'**
   String get specialDifficulties;
 
-  /// No description provided for @selectedDifficultiesAreShown.
-  ///
-  /// In en, this message translates to:
-  /// **'Selected difficulties are shown in the results too.'**
-  String get selectedDifficultiesAreShown;
-
   /// No description provided for @selectAll.
   ///
   /// In en, this message translates to:
@@ -1489,18 +1405,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No levels match'**
   String get noLevelsMatch;
-
-  /// No description provided for @tryADifferentSearch.
-  ///
-  /// In en, this message translates to:
-  /// **'Try a different search or filter.'**
-  String get tryADifferentSearch;
-
-  /// No description provided for @allLevelsLoaded.
-  ///
-  /// In en, this message translates to:
-  /// **'All levels loaded'**
-  String get allLevelsLoaded;
 
   /// No description provided for @back.
   ///
@@ -1601,7 +1505,7 @@ abstract class AppLocalizations {
   /// No description provided for @addedManuallyNotIn.
   ///
   /// In en, this message translates to:
-  /// **'Added manually (not in the app\'s list)'**
+  /// **'Added manually'**
   String get addedManuallyNotIn;
 
   /// No description provided for @sizeAndDownloadDate.
@@ -1621,12 +1525,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More'**
   String get more;
-
-  /// No description provided for @organizeYourDownloadedLevels.
-  ///
-  /// In en, this message translates to:
-  /// **'Organize your downloaded levels into folders and check for updates.'**
-  String get organizeYourDownloadedLevels;
 
   /// No description provided for @levelCountAndSize.
   ///
@@ -1820,18 +1718,6 @@ abstract class AppLocalizations {
   /// **'This folder is empty'**
   String get thisFolderIsEmpty;
 
-  /// No description provided for @findLevelsYouLike.
-  ///
-  /// In en, this message translates to:
-  /// **'Find levels you like in Levels and download them.'**
-  String get findLevelsYouLike;
-
-  /// No description provided for @dragLevelsHereOr.
-  ///
-  /// In en, this message translates to:
-  /// **'Drag levels here, or create more folders inside.'**
-  String get dragLevelsHereOr;
-
   /// No description provided for @browseLevels.
   ///
   /// In en, this message translates to:
@@ -1843,12 +1729,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Level Packs'**
   String get levelPacks;
-
-  /// No description provided for @browseLevelPacksMade.
-  ///
-  /// In en, this message translates to:
-  /// **'Browse level packs made by the community and download them in one go, folders and all.'**
-  String get browseLevelPacksMade;
 
   /// No description provided for @searchByPackName.
   ///
@@ -1873,18 +1753,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No packs found'**
   String get noPacksFound;
-
-  /// No description provided for @trySearchingForA.
-  ///
-  /// In en, this message translates to:
-  /// **'Try searching for a different name.'**
-  String get trySearchingForA;
-
-  /// No description provided for @allPacksLoaded.
-  ///
-  /// In en, this message translates to:
-  /// **'All packs loaded'**
-  String get allPacksLoaded;
 
   /// No description provided for @moreCount.
   ///
@@ -1973,7 +1841,7 @@ abstract class AppLocalizations {
   /// No description provided for @downloadPackExplanation.
   ///
   /// In en, this message translates to:
-  /// **'Downloads the {count} {count, plural, =1{level} other{levels}} you don\'t have yet, one by one.\nThey\'re saved in the \'{folder}\' folder of the library, in the same folder layout as the pack.\nLevels you already have are skipped and stay where they are.'**
+  /// **'Downloads the {count, plural, =1{level} other{{count} levels}} you don\'t have yet into the \'{folder}\' folder.'**
   String downloadPackExplanation(int count, Object folder);
 
   /// No description provided for @download.
@@ -2501,7 +2369,7 @@ abstract class AppLocalizations {
   /// No description provided for @passesAboveCountToward.
   ///
   /// In en, this message translates to:
-  /// **'Passes above count toward Ranked Score'**
+  /// **'Counted toward Ranked Score up to here'**
   String get passesAboveCountToward;
 
   /// No description provided for @scoreOrMore.
@@ -2564,29 +2432,11 @@ abstract class AppLocalizations {
   /// **'Press {press} · Release {release}'**
   String rapidTriggerSplit(Object press, Object release);
 
-  /// No description provided for @rapidTriggerLegend.
+  /// No description provided for @ghostKeys.
   ///
   /// In en, this message translates to:
-  /// **'Top: distance to release, bottom: distance to press (mm)'**
-  String get rapidTriggerLegend;
-
-  /// No description provided for @ghostKeysLegend.
-  ///
-  /// In en, this message translates to:
-  /// **'Gray keys are ghost keys, pressed only to keep the rhythm'**
-  String get ghostKeysLegend;
-
-  /// No description provided for @usedKeysLegend.
-  ///
-  /// In en, this message translates to:
-  /// **'Colored keys are the ones played with'**
-  String get usedKeysLegend;
-
-  /// No description provided for @outlinedKeysLegend.
-  ///
-  /// In en, this message translates to:
-  /// **'Outlined keys are the ones played with'**
-  String get outlinedKeysLegend;
+  /// **'Ghost keys'**
+  String get ghostKeys;
 
   /// No description provided for @usedSince.
   ///
@@ -2744,12 +2594,6 @@ abstract class AppLocalizations {
   /// **'Curation: {curation}'**
   String curation(Object curation);
 
-  /// No description provided for @baseScoreOverridePP.
-  ///
-  /// In en, this message translates to:
-  /// **'Base score override: {score} PP (used instead of the difficulty\'s base score)'**
-  String baseScoreOverridePP(int score);
-
   /// No description provided for @length.
   ///
   /// In en, this message translates to:
@@ -2804,35 +2648,11 @@ abstract class AppLocalizations {
   /// **'Level file size'**
   String get levelFileSize;
 
-  /// No description provided for @downloadToLibrary.
-  ///
-  /// In en, this message translates to:
-  /// **'Download to library'**
-  String get downloadToLibrary;
-
-  /// No description provided for @updateToTheNew.
-  ///
-  /// In en, this message translates to:
-  /// **'Update to the new version'**
-  String get updateToTheNew;
-
-  /// No description provided for @alreadyDownloaded.
-  ///
-  /// In en, this message translates to:
-  /// **'Already downloaded'**
-  String get alreadyDownloaded;
-
   /// No description provided for @downloaded.
   ///
   /// In en, this message translates to:
   /// **'Downloaded'**
   String get downloaded;
-
-  /// No description provided for @noFileToDownload.
-  ///
-  /// In en, this message translates to:
-  /// **'No file to download directly from TUF'**
-  String get noFileToDownload;
 
   /// No description provided for @noLink.
   ///
@@ -2888,12 +2708,6 @@ abstract class AppLocalizations {
   /// **'Auto-submitted'**
   String get autoSubmitted;
 
-  /// No description provided for @submittedStraightFromThe.
-  ///
-  /// In en, this message translates to:
-  /// **'Submitted straight from the game'**
-  String get submittedStraightFromThe;
-
   /// No description provided for @noHold.
   ///
   /// In en, this message translates to:
@@ -2909,25 +2723,25 @@ abstract class AppLocalizations {
   /// No description provided for @beforeTheEngineChange.
   ///
   /// In en, this message translates to:
-  /// **'Before the engine change (up to v2.9.8).\nTiming engine issues made it less stable and precise.'**
+  /// **'Before the engine change (up to v2.9.8)'**
   String get beforeTheEngineChange;
 
   /// No description provided for @beforeXPerfectUp.
   ///
   /// In en, this message translates to:
-  /// **'Before X-Perfect (up to v3.3.1).'**
+  /// **'Before X-Perfect (up to v3.3.1)'**
   String get beforeXPerfectUp;
 
   /// No description provided for @whatThisPassAdds.
   ///
   /// In en, this message translates to:
-  /// **'What this pass adds to the ranked score'**
+  /// **'Added to the ranked score'**
   String get whatThisPassAdds;
 
   /// No description provided for @doesntCountTowardThe.
   ///
   /// In en, this message translates to:
-  /// **'Doesn\'t count toward the ranked score (what it could have added)'**
+  /// **'Not counted toward the ranked score'**
   String get doesntCountTowardThe;
 
   /// No description provided for @speedMultiplier.
@@ -3557,7 +3371,7 @@ abstract class AppLocalizations {
   /// No description provided for @uiScaleHint.
   ///
   /// In en, this message translates to:
-  /// **'Ctrl + mouse wheel works too.'**
+  /// **'Ctrl + mouse wheel'**
   String get uiScaleHint;
 
   /// No description provided for @libraryFolder.
@@ -3581,7 +3395,7 @@ abstract class AppLocalizations {
   /// No description provided for @levelFolderNameHint.
   ///
   /// In en, this message translates to:
-  /// **'Click a tag to add it to the name. A / makes a subfolder.'**
+  /// **'A / makes a subfolder.'**
   String get levelFolderNameHint;
 
   /// No description provided for @folderNameExample.
@@ -3635,7 +3449,7 @@ abstract class AppLocalizations {
   /// No description provided for @fillChartMetadataHint.
   ///
   /// In en, this message translates to:
-  /// **'Replaces a song, artist or author that is empty or differs from TUF.'**
+  /// **'Sets song, artist and author to TUF\'s.'**
   String get fillChartMetadataHint;
 
   /// No description provided for @applyToDownloaded.
@@ -3683,13 +3497,13 @@ abstract class AppLocalizations {
   /// No description provided for @renameFoldersNote.
   ///
   /// In en, this message translates to:
-  /// **'Levels you put in a folder (or that came with a pack) stay there; only their own folder is renamed. A name that\'s already taken gets the level ID added. Close the game first, since folders it has open can\'t be renamed.'**
+  /// **'Close the game first if it is open.'**
   String get renameFoldersNote;
 
   /// No description provided for @fillChartsNote.
   ///
   /// In en, this message translates to:
-  /// **'Checks the level files of {count} downloaded {count, plural, =1{level} other{levels}} and writes TUF\'s song, artist and author where they are empty or differ. Downloading a level again brings back its original file.'**
+  /// **'Sets the info in {count, plural, =1{1 level file} other{{count} level files}} to TUF\'s. Downloading a level again brings back its original file.'**
   String fillChartsNote(int count);
 
   /// No description provided for @filledLevelFiles.
@@ -3715,12 +3529,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Apply'**
   String get apply;
-
-  /// No description provided for @applyToDownloadedHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Uses the two settings above on levels you already have. Shows what will change first.'**
-  String get applyToDownloadedHint;
 
   /// No description provided for @applyToDownloadedTitle.
   ///
@@ -3833,7 +3641,7 @@ abstract class AppLocalizations {
   /// No description provided for @badgeReviewHint.
   ///
   /// In en, this message translates to:
-  /// **'A reviewer awards this badge. The clear video needs to show a webcam.'**
+  /// **'Reviewed, needs a webcam video'**
   String get badgeReviewHint;
 
   /// No description provided for @badgeName.
@@ -4052,12 +3860,6 @@ abstract class AppLocalizations {
   /// **'{count} {count, plural, =1{level has} other{levels have}} an update'**
   String levelsToUpdate(int count);
 
-  /// No description provided for @levelsToUpdateHint.
-  ///
-  /// In en, this message translates to:
-  /// **'A new file was uploaded to TUF. Updating replaces the files in the level folder.'**
-  String get levelsToUpdateHint;
-
   /// No description provided for @showList.
   ///
   /// In en, this message translates to:
@@ -4205,7 +4007,7 @@ abstract class AppLocalizations {
   /// No description provided for @storageWebCacheHint.
   ///
   /// In en, this message translates to:
-  /// **'Builds up while watching videos and web pages. You stay signed in.'**
+  /// **'You stay signed in.'**
   String get storageWebCacheHint;
 
   /// No description provided for @storageWebCacheInUse.
@@ -4220,23 +4022,11 @@ abstract class AppLocalizations {
   /// **'Image cache'**
   String get storageImageCache;
 
-  /// No description provided for @storageImageCacheHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Thumbnails and icons, downloaded again when needed.'**
-  String get storageImageCacheHint;
-
   /// No description provided for @storageLeftovers.
   ///
   /// In en, this message translates to:
   /// **'Unfinished downloads'**
   String get storageLeftovers;
-
-  /// No description provided for @storageLeftoversHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Files left behind by downloads that were cut off.'**
-  String get storageLeftoversHint;
 
   /// No description provided for @storageClear.
   ///
@@ -4307,14 +4097,8 @@ abstract class AppLocalizations {
   /// No description provided for @appUpdateRestarts.
   ///
   /// In en, this message translates to:
-  /// **'Updating closes the app for a moment and opens the new version. Your settings and levels stay as they are.'**
+  /// **'Updating restarts the app.'**
   String get appUpdateRestarts;
-
-  /// No description provided for @appUpdateManual.
-  ///
-  /// In en, this message translates to:
-  /// **'You can get the new version from its download page.'**
-  String get appUpdateManual;
 
   /// No description provided for @appUpdateDownloading.
   ///

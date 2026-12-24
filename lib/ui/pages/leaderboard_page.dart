@@ -26,14 +26,12 @@ class LeaderboardPage extends StatelessWidget {
       builder: (context, _) => BrowsePage<LeaderboardPlayer>(
         list: leaderboard,
         title: l10n.leaderboard,
-        subtitle: l10n.seePlayerRankingsBy,
         toolbar: _Toolbar(leaderboard: leaderboard),
         countText: (total) => l10n.playerCount(total),
         itemKey: (player) => player.id,
         itemHeight: LeaderboardRow.heightOf(context),
         itemBuilder: (context, player, index) => LeaderboardRow(player: player, sort: leaderboard.sort),
         emptyTitle: l10n.noPlayersFound,
-        endText: l10n.allPlayersLoaded,
       ),
     );
   }
