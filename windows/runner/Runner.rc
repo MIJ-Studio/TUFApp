@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.tufapp" "\0"
-            VALUE "FileDescription", "tufapp" "\0"
+            VALUE "CompanyName", "MAIJEUN" "\0"
+            VALUE "FileDescription", "TUFApp" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "tufapp" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.tufapp. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 MAIJEUN. Licensed under the GNU GPL v3.0." "\0"
             VALUE "OriginalFilename", "tufapp.exe" "\0"
-            VALUE "ProductName", "tufapp" "\0"
+            VALUE "ProductName", "TUFApp" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END
