@@ -10,6 +10,12 @@ An unofficial Windows app for browsing and downloading ADOFAI custom levels and 
 - Manage downloaded levels and check for updates
 - Updates itself from GitHub releases
 
+## Download
+
+Get `TUFApp-Setup-<version>.exe` from the [latest release](https://github.com/MIJ-Studio/TUFApp/releases/latest). Requires 64-bit Windows 10 or 11.
+
+The installer is not signed, so Windows may show a warning. Choose "More info", then "Run anyway".
+
 ## Build
 
 Requires the [Flutter SDK](https://docs.flutter.dev/get-started/install/windows/desktop) and Visual Studio 2022 (Desktop development with C++).
@@ -35,7 +41,7 @@ Installed copies look for the latest GitHub release when they start and can upda
 
 1. Raise `version` in `pubspec.yaml`, e.g. to `1.0.1+2`.
 2. Build the installer.
-3. Create a GitHub release with the tag `v1.0.1` and attach `TUFApp-Setup-1.0.1.exe` under that name. The release text is shown in the app as what's new.
+3. Create a GitHub release with the tag `1.0.1` and attach `TUFApp-Setup-1.0.1.exe` under that name. The release text is shown in the app as what's new.
 
 Pre-releases and drafts are not offered. The installer is not signed, so Windows may warn when it is downloaded with a browser.
 
