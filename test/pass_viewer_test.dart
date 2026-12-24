@@ -92,6 +92,31 @@ void main() {
     expect(find.text('세계 최초 클리어'), findsNothing);
   });
 
+  testWidgets('좋아요는 카드 위쪽과 선 사이 한가운데에 있다', (tester) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final app = AppController();
+    addTearDown(app.dispose);
+    // Wide windows make the video, and with it this card, taller.
+    for (final width in [1000.0, 1280.0]) {
+      await tester.binding.setSurfaceSize(Size(width, 900));
+      await tester.pumpWidget(
+        AppScope(
+          controller: app,
+          child: MaterialApp(
+            theme: buildAppTheme(),
+            home: PassViewerPage(level: level, pass: pass),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      final likes = find.byIcon(Icons.favorite_border).last;
+      final card = find.ancestor(of: likes, matching: find.byType(Card)).first;
+      final divider = find.descendant(of: card, matching: find.byType(Divider)).first;
+      final above = tester.getCenter(likes).dy - tester.getTopLeft(card).dy;
+      expect(tester.getTopLeft(divider).dy - tester.getCenter(likes).dy, closeTo(above, 0.5), reason: '$width');
+    }
+  });
+
   testWidgets('3.4.0 X-Perfect 기록은 판정 아홉 칸과 새 표시를 보여준다', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1280, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));

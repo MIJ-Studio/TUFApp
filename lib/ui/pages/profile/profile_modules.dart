@@ -10,6 +10,7 @@ import '../../widgets/connected_buttons.dart';
 import '../../widgets/hover_tip.dart';
 import '../../widgets/level_card.dart';
 import '../../widgets/motion.dart';
+import '../../widgets/page_layout.dart';
 import '../../widgets/pass_badges.dart';
 import '../../widgets/pass_row.dart';
 import '../../widgets/slide_overflow.dart';
@@ -588,8 +589,10 @@ class RankedCutoffNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return SizedBox(
+    return Container(
       height: height,
+      // Rows have a gap below them; the same above keeps the line in the middle between two cards.
+      padding: const EdgeInsets.only(top: PageRows.gap),
       child: Row(
         children: [
           const Expanded(child: Divider()),

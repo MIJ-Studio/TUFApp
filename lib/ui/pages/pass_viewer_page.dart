@@ -360,39 +360,51 @@ class _PassDetails extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Column(
-          // Same height as the right column, so the spare space is split above and below.
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             // At the top right, like on the website.
-            Align(
+            Container(
+              height: 52,
               alignment: Alignment.centerRight,
               child: _Likes(count: likes),
             ),
-            const SizedBox(height: 12),
             divider,
-            const SizedBox(height: 12),
-            for (final (index, stat) in stats.indexed)
-              Padding(
-                padding: EdgeInsets.only(bottom: index == stats.length - 1 ? 0 : 12),
-                child: stat,
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Column(
+                  // Same height as the right column, so the spare space is split above and below.
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    for (final (index, stat) in stats.indexed)
+                      Padding(
+                        padding: EdgeInsets.only(bottom: index == stats.length - 1 ? 0 : 12),
+                        child: stat,
+                      ),
+                    if (flags.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      divider,
+                      const SizedBox(height: 16),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.center,
+                        children: [for (final flag in flags) PassFlagChip(label: flag.label, tip: flag.tip)],
+                      ),
+                    ],
+                    if (pass.judgements case final judgements?) ...[
+                      const SizedBox(height: 16),
+                      _JudgementBox(
+                        judgements: judgements,
+                        xPerfect: pass.showsXPerfect,
+                        combined: pass.showsCombinedPerfects,
+                      ),
+                    ],
+                  ],
+                ),
               ),
-            if (flags.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              divider,
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                alignment: WrapAlignment.center,
-                children: [for (final flag in flags) PassFlagChip(label: flag.label, tip: flag.tip)],
-              ),
-            ],
-            if (pass.judgements case final judgements?) ...[
-              const SizedBox(height: 16),
-              _JudgementBox(judgements: judgements, xPerfect: pass.showsXPerfect, combined: pass.showsCombinedPerfects),
-            ],
+            ),
           ],
         ),
       ),
