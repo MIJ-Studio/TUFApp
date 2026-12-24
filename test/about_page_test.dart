@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -53,12 +52,13 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('설정 맨 위의 카드에서 연다', (tester) async {
+  testWidgets('설정 맨 위의 카드에서 연다', variant: TargetPlatformVariant.only(TargetPlatform.windows), (tester) async {
     await pump(tester, const SettingsPage());
     final card = find.byType(AboutTile);
     expect(find.descendant(of: card, matching: find.byType(AppIcon)), findsOneWidget);
     expect(find.descendant(of: card, matching: find.text('버전 1.0.0')), findsOneWidget);
     expect(tester.getTopLeft(card).dy, lessThan(tester.getTopLeft(find.text('일반')).dy));
+    expect(tester.getSize(find.byType(AppIcon)), const Size.square(56));
     final text = find.descendant(of: card, matching: find.byType(Text));
     final middle = (tester.getTopLeft(text.first).dy + tester.getBottomLeft(text.last).dy) / 2;
     expect(middle, closeTo(tester.getCenter(card).dy, 2), reason: '글자는 카드의 가운데');
@@ -66,6 +66,7 @@ void main() {
     await tester.tap(card);
     await tester.pumpAndSettle();
     expect(find.byType(AboutPage), findsOneWidget);
+    expect(tester.getSize(find.byType(AppIcon)), const Size.square(96));
     expect(find.text('MIJ-Studio/TUFApp'), findsOneWidget);
     expect(find.text('GNU General Public License v3.0'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -95,21 +96,6 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, '업데이트'));
     await tester.pumpAndSettle();
     expect(find.byType(UpdateDialog), findsOneWidget);
-  });
-
-  testWidgets('시스템 정보를 버전과 함께 복사한다', (tester) async {
-    String? copied;
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
-      if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String;
-      return null;
-    });
-    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
-    await pump(tester, const AboutPage());
-    await tester.tap(find.text('복사'));
-    await tester.pump();
-    expect(copied, startsWith('TUFApp 1.0.0\n'));
-    expect(copied, isNot(contains('"')));
-    expect(find.text('복사했습니다'), findsOneWidget);
   });
 
   testWidgets('라이선스: 이름순 목록과 본문, 앱의 것은 따로', (tester) async {

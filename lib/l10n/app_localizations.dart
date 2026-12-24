@@ -4166,30 +4166,6 @@ abstract class AppLocalizations {
   /// **'Up to date'**
   String get upToDate;
 
-  /// No description provided for @madeBy.
-  ///
-  /// In en, this message translates to:
-  /// **'Created by'**
-  String get madeBy;
-
-  /// No description provided for @system.
-  ///
-  /// In en, this message translates to:
-  /// **'System'**
-  String get system;
-
-  /// No description provided for @copy.
-  ///
-  /// In en, this message translates to:
-  /// **'Copy'**
-  String get copy;
-
-  /// No description provided for @copied.
-  ///
-  /// In en, this message translates to:
-  /// **'Copied'**
-  String get copied;
-
   /// No description provided for @links.
   ///
   /// In en, this message translates to:

@@ -2410,18 +2410,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get upToDate => '최신 버전';
 
   @override
-  String get madeBy => '만든 사람';
-
-  @override
-  String get system => '시스템';
-
-  @override
-  String get copy => '복사';
-
-  @override
-  String get copied => '복사했습니다';
-
-  @override
   String get links => '링크';
 
   @override

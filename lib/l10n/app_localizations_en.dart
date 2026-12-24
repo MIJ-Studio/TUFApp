@@ -2454,18 +2454,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get upToDate => 'Up to date';
 
   @override
-  String get madeBy => 'Created by';
-
-  @override
-  String get system => 'System';
-
-  @override
-  String get copy => 'Copy';
-
-  @override
-  String get copied => 'Copied';
-
-  @override
   String get links => 'Links';
 
   @override

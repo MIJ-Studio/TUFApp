@@ -131,9 +131,16 @@ class GroupedTile extends StatelessWidget {
 }
 
 /// What a setting is, its current value or a short explanation in one line, and the control that changes it.
-/// Also used for plain values, and with [onTap] for links.
+/// With [onTap] the whole tile is a link.
 class SettingTile extends StatelessWidget {
-  const SettingTile({super.key, required this.icon, required this.title, this.detail, this.control, this.onTap});
+  const SettingTile({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.detail,
+    required this.control,
+    this.onTap,
+  });
 
   /// Every tile is this high, with or without a [detail].
   static const height = 72.0;
@@ -141,7 +148,7 @@ class SettingTile extends StatelessWidget {
   final IconData icon;
   final String title;
   final Widget? detail;
-  final Widget? control;
+  final Widget control;
   final VoidCallback? onTap;
 
   @override

@@ -1,7 +1,3 @@
-import 'dart:async';
-import 'dart:io';
-
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/controllers.dart';
@@ -50,13 +46,7 @@ class AboutPage extends StatelessWidget {
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyLarge?.copyWith(color: muted),
             ),
-          TileGroup(
-            tiles: [
-              _UpdateTile(app: app),
-              SettingTile(icon: Icons.person_outline, title: l10n.madeBy, detail: const Text('MAIJEUN')),
-              _SystemTile(version: app.updates.currentVersion),
-            ],
-          ),
+          TileGroup(tiles: [_UpdateTile(app: app)]),
           TileGroup(
             title: l10n.links,
             tiles: [
@@ -107,6 +97,8 @@ class AboutTile extends StatelessWidget {
   Widget build(BuildContext context) => ListTile(
     // The text is only centered in tiles of the normal height, so the rest is padding.
     minTileHeight: SettingTile.height,
+    // The compact tiles of desktops would squeeze the icon to 48 px of height.
+    visualDensity: VisualDensity.standard,
     contentPadding: const EdgeInsetsDirectional.fromSTEB(16, 8, 24, 8),
     leading: const AppIcon(size: 56),
     title: Text(l10n.aboutApp),
@@ -147,36 +139,6 @@ class _UpdateTile extends StatelessWidget {
                   ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
                   : Text(l10n.checkForUpdates),
             ),
-    );
-  }
-}
-
-/// What the app runs on, to copy into a problem report.
-class _SystemTile extends StatelessWidget {
-  const _SystemTile({required this.version});
-
-  final String? version;
-
-  @override
-  Widget build(BuildContext context) {
-    // "Windows 11 Home" 10.0 (Build 26100)
-    final system = Platform.operatingSystemVersion.replaceAll('"', '');
-    final flutter = [
-      if (FlutterVersion.version case final version?) 'Flutter $version',
-      if (FlutterVersion.dartVersion case final version?) 'Dart $version',
-    ].join(', ');
-    return SettingTile(
-      icon: Icons.computer,
-      title: l10n.system,
-      detail: Text(system, maxLines: 1, overflow: TextOverflow.ellipsis),
-      control: OutlinedButton(
-        onPressed: () {
-          final lines = ['TUFApp ${version ?? ''}'.trim(), system, if (flutter.isNotEmpty) flutter];
-          unawaited(Clipboard.setData(ClipboardData(text: lines.join('\n'))));
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.copied)));
-        },
-        child: Text(l10n.copy),
-      ),
     );
   }
 }
