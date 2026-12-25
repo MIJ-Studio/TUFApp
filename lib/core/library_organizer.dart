@@ -332,7 +332,8 @@ class LibraryOrganizer {
     final source = Directory(fullPath(from));
     final destination = Directory(fullPath(to));
     if (!await source.exists()) throw LibraryOperationException(l10n.folderNotFound);
-    if (await destination.exists()) throw LibraryOperationException(existsMessage);
+    final sameIgnoringCase = Platform.isWindows && _normalize(from).toLowerCase() == _normalize(to).toLowerCase();
+    if (!sameIgnoringCase && await destination.exists()) throw LibraryOperationException(existsMessage);
 
     await Directory(p.dirname(destination.path)).create(recursive: true);
     await source.rename(destination.path);

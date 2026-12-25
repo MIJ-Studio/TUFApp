@@ -126,6 +126,17 @@ void main() {
     expect(Directory(p.join(root.path, 'new', '안쪽', '#2 song2')).existsSync(), isTrue);
   });
 
+  test('대소문자만 바꿔서 폴더 이름을 고칠 수 있다', () async {
+    await organizer.createFolder('', 'song');
+    await addLevel(1, 'song/#1 song1');
+
+    final folder = (await organizer.list('')).folders.single;
+    expect(await organizer.rename(folder, 'Song'), 'Song');
+
+    expect((await organizer.list('')).folders.single.name, 'Song');
+    expect(library.get(1)!.folderName, 'Song/#1 song1');
+  }, testOn: 'windows');
+
   test('폴더를 지우면 안에 있던 레벨도 목록에서 빠진다', () async {
     await organizer.createFolder('', 'temp');
     await addLevel(1, 'temp/#1 song1');
