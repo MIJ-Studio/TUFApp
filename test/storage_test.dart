@@ -227,6 +227,19 @@ void main() {
       expect(storage.webViewInUse, isFalse);
       expect(storage.levels, hasLength(3));
     });
+
+    test('선택을 해제하면 Shift 범위 기준점도 함께 지운다', () async {
+      final (app, storage) = await open();
+      addTearDown(app.dispose);
+      await storage.refresh();
+
+      storage
+        ..toggle(storage.levels[0])
+        ..clearSelection()
+        ..toggle(storage.levels[2], range: true);
+
+      expect(storage.selection, {storage.levels[2].entry.relativePath});
+    });
   });
 
   testWidgets('레벨을 골라 확인한 뒤에만 지운다', (tester) async {

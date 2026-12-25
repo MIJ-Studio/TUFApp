@@ -145,6 +145,7 @@ class StorageController extends ChangeNotifier {
   void clearSelection() {
     if (selection.isEmpty) return;
     selection.clear();
+    _anchor = null;
     _changed();
   }
 
