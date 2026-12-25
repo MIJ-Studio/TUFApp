@@ -360,6 +360,8 @@ abstract final class LevelArchive {
       final slash = path.indexOf('/');
       if (slash <= 0) return '';
       final first = path.substring(0, slash + 1);
+      // Never strip relative segments like '../' as if they were a wrapper folder.
+      if (first == '../' || first == './') return '';
       if (prefix == null) {
         prefix = first;
       } else if (prefix != first) {

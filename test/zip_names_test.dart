@@ -131,6 +131,11 @@ void main() {
     expect(ZipNames.decode(932, Uint8List.fromList(korean)), isNull, reason: '일본어 코드 페이지로는 읽을 수 없다');
     expect(ZipNames.decode(932, Uint8List.fromList(japanese)), '曲.mp3');
   });
+
+  test('상대 경로로만 이뤄진 zip도 바깥 경로로 풀지 않는다', () {
+    final zip = ZipEncoder().encode(Archive()..addFile(ArchiveFile('../escape.txt', 1, [65])));
+    expect(() => extractTo(zip, folder: 'escape'), throwsA(isA<ZipInvalidPathException>()));
+  });
 }
 
 class ZipEntry {
