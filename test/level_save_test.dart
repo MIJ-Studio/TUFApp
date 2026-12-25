@@ -88,6 +88,12 @@ void main() {
     expect(detailRequests, isEmpty, reason: '제작자를 안 쓰면 레벨 정보를 다시 받지 않는다');
   });
 
+  test('빈 상위 폴더를 넘겨도 라이브러리 루트 아래에 저장한다', () async {
+    final installed = await manager.install(level(11), parentFolder: '');
+    expect(installed.folderName, '#11 Song');
+    expect(File(p.join(root.path, '#11 Song', 'main.adofai')).existsSync(), isTrue);
+  });
+
   test('ID가 없는 형식에서 이름이 겹치면 ID를 붙이고, 있던 폴더는 지우지 않는다', () async {
     settings.levelFolderTemplate = '{artist} - {song}';
     final userFiles = Directory(p.join(root.path, 'Artist - Song'))..createSync();

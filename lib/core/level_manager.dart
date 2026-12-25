@@ -118,9 +118,13 @@ class LevelManager {
       // A recorded location that isn't a folder inside the library (like the
       // root) is not used, since it would be replaced wholesale.
       final existing = library.get(level.id);
+      final folderParts = [
+        if (parentFolder != null && parentFolder.isNotEmpty) parentFolder,
+        folderNameFor(level, template),
+      ];
       final folderName = existing != null && library.safeFolderPathOf(existing) != null
           ? existing.folderName
-          : await library.freeFolderName([?parentFolder, folderNameFor(level, template)].join('/'), level.id);
+          : await library.freeFolderName(folderParts.join('/'), level.id);
       final finalDir = p.join(library.rootPath, folderName);
       await Directory(p.dirname(finalDir)).create(recursive: true);
       await _replaceDirectory(stagingDir, finalDir);
