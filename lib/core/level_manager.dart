@@ -206,8 +206,13 @@ class LevelManager {
   /// Extracts the zip in a separate isolate.
   /// A closure captures its whole enclosing scope, so creating it inside [install] would try to send
   /// onProgress (and with it the widget tree) to the isolate and fail. It is created in a scope holding only two paths.
-  static Future<int> _extractInBackground(String zipPath, String destinationDir) =>
-      Isolate.run(() => LevelArchive.extract(zipPath, destinationDir));
+  static Future<int> _extractInBackground(String zipPath, String destinationDir) async {
+    try {
+      return await Isolate.run(() => LevelArchive.extract(zipPath, destinationDir));
+    } on ZipInvalidPathException catch (e) {
+      throw FormatException(l10n.zipInvalidPath(e.entryName));
+    }
+  }
 
   Future<CdnLevelMetadata?> _tryGetCdnMetadata(int levelId) async {
     try {

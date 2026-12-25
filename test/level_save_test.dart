@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
+import 'package:tufapp/core/l10n.dart';
 import 'package:tufapp/core/level_library.dart';
 import 'package:tufapp/core/level_manager.dart';
 import 'package:tufapp/core/models/level.dart';
@@ -115,5 +116,31 @@ void main() {
     expect(text, contains('"song": "<b>Song</b>"'), reason: '꾸밈만 다른 값은 그대로');
     expect(text, contains('"author": "Charter A & Charter B"'), reason: '검색 결과에 없는 크레딧은 레벨 정보로 채운다');
     expect(detailRequests, [4]);
+  });
+
+  test('압축 해제 중 잘못된 경로 오류도 현재 언어로 번역한다', () async {
+    final previous = appLanguage;
+    appLanguage = AppLanguage.en;
+    addTearDown(() => appLanguage = previous);
+
+    final badZip = ZipEncoder().encode(
+      Archive()
+        ..addFile(ArchiveFile('safe.txt', 1, [65]))
+        ..addFile(ArchiveFile('../escape.txt', 1, [65])),
+    );
+    final badApi = TufApiClient(client: MockClient((_) async => http.Response.bytes(badZip, 200)));
+    addTearDown(badApi.close);
+    final badManager = LevelManager(badApi, library, settings: () => settings);
+
+    await expectLater(
+      () => badManager.install(level(5)),
+      throwsA(
+        isA<FormatException>().having(
+          (e) => e.message,
+          'message',
+          AppLanguage.en.strings.zipInvalidPath('../escape.txt'),
+        ),
+      ),
+    );
   });
 }

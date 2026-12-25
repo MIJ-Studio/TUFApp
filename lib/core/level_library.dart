@@ -8,6 +8,26 @@ import 'json.dart';
 import 'l10n.dart';
 import 'zip_names.dart';
 
+/// Thrown when a zip entry tries to extract outside the target folder.
+/// Raised from a background isolate without reading `l10n`, so callers translate [entryName] on the main isolate.
+class ZipInvalidPathException implements FormatException {
+  const ZipInvalidPathException(this.entryName);
+
+  final String entryName;
+
+  @override
+  String get message => 'Invalid path in zip: $entryName';
+
+  @override
+  Object? get source => entryName;
+
+  @override
+  int? get offset => null;
+
+  @override
+  String toString() => 'FormatException: $message';
+}
+
 /// A downloaded level. Uses the same JSON format as the C# version, so existing libraries load as is.
 class InstalledLevel {
   const InstalledLevel({
@@ -288,7 +308,7 @@ abstract final class LevelArchive {
         final target = p.normalize(p.join(root, relative));
         // Zip slip protection: reject paths that escape the target folder.
         if (!p.isWithin(root, target)) {
-          throw FormatException(l10n.zipInvalidPath(entry.name));
+          throw ZipInvalidPathException(entry.name);
         }
 
         if (!entry.isFile) {
