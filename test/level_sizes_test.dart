@@ -1,9 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
+import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:tufapp/core/level_library.dart';
+import 'package:tufapp/core/level_manager.dart';
 import 'package:tufapp/core/level_sizes.dart';
 import 'package:tufapp/core/models/level.dart';
 import 'package:tufapp/core/models/search_models.dart';
@@ -61,5 +65,47 @@ void main() {
     expect(sizes.peek(level(3)), 3000);
     await sizes.resolve(level(3));
     expect(asked, hasLength(6), reason: '알아 둔 크기는 다시 묻지 않는다');
+  });
+
+  test('카드가 미리 받은 CDN 메타데이터를 다운로드가 재사용한다', () async {
+    var cdnCalls = 0;
+    final zip = ZipEncoder().encode(
+      Archive()
+        ..addFile(ArchiveFile('other.adofai', 100, List.filled(100, 65)))
+        ..addFile(ArchiveFile('target.adofai', 2, utf8.encode('{}'))),
+    );
+    final api = TufApiClient(
+      client: MockClient((request) async {
+        if (request.url.host == 'cdn.tuforums.com') return http.Response.bytes(zip, 200);
+        if (request.url.path.endsWith('/cdnData')) {
+          cdnCalls++;
+          return http.Response(
+            jsonEncode({
+              'metadata': {
+                'targetLevelRelativePath': 'wrap/target.adofai',
+                'originalZip': {'size': zip.length},
+              },
+            }),
+            200,
+          );
+        }
+        return http.Response('{}', 404);
+      }),
+    );
+    addTearDown(api.close);
+
+    final root = await Directory.systemTemp.createTemp('tufapp_sizes_cache_');
+    addTearDown(() => root.delete(recursive: true));
+    final sizes = LevelSizes(api);
+    const level = Level(id: 9, song: 'S', artist: 'A', fileId: 'f9', dlLink: 'https://cdn.tuforums.com/9.zip');
+
+    expect(await sizes.resolve(level), zip.length);
+    expect(sizes.isResolved(level), isTrue);
+    expect(cdnCalls, 1);
+
+    final manager = LevelManager(api, await LevelLibrary.open(root.path), metadataCache: sizes);
+    final installed = await manager.install(level);
+    expect(installed.mainChartPath, 'target.adofai');
+    expect(cdnCalls, 1, reason: '이미 받아 둔 메타데이터를 다시 요청하지 않는다');
   });
 }

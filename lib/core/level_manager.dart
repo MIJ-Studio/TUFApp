@@ -13,6 +13,7 @@ import 'folder_template.dart';
 import 'l10n.dart';
 import 'level_downloader.dart';
 import 'level_library.dart';
+import 'level_sizes.dart';
 import 'models/level.dart';
 import 'models/search_models.dart';
 import 'tuf_api_client.dart';
@@ -62,7 +63,7 @@ class LevelUpdateCheck {
 /// Entry point for downloading, updating and deleting levels.
 class LevelManager {
   /// [settings] gives the current settings (folder name template, filling in level info); read on every download.
-  LevelManager(this._api, this.library, {AppSettings? Function()? settings})
+  LevelManager(this._api, this.library, {AppSettings? Function()? settings, this.metadataCache})
     : _downloader = LevelDownloader(_api),
       _settings = settings ?? _noSettings;
 
@@ -75,6 +76,7 @@ class LevelManager {
   final LevelLibrary library;
   final LevelDownloader _downloader;
   final AppSettings? Function() _settings;
+  final LevelSizes? metadataCache;
   int _tempCounter = 0;
   Future<void> _commitChain = Future.value();
 
@@ -105,7 +107,7 @@ class LevelManager {
     final template = settings?.levelFolderTemplate ?? LevelFolderTemplate.defaultTemplate;
     final fillChart = settings?.fillChartMetadata ?? false;
     final (metadata, detailed) = await _raceCancel(
-      (_tryGetCdnMetadata(level.id), _withCredits(level, template, fillChart)).wait,
+      (_tryGetCdnMetadata(level), _withCredits(level, template, fillChart)).wait,
       cancelToken,
     );
     level = detailed;
@@ -251,9 +253,10 @@ class LevelManager {
     }
   }
 
-  Future<CdnLevelMetadata?> _tryGetCdnMetadata(int levelId) async {
+  Future<CdnLevelMetadata?> _tryGetCdnMetadata(Level level) async {
+    if (metadataCache case final cache?) return cache.resolveMetadata(level);
     try {
-      return await _api.getLevelCdnMetadata(levelId);
+      return await _api.getLevelCdnMetadata(level.id);
     } on TufApiException {
       // Metadata is only used to find the main chart; installing works without it.
       return null;

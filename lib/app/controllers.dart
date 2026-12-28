@@ -61,7 +61,13 @@ class AppController extends ChangeNotifier {
   AppController({TufApiClient? api, AppUpdater? updater}) : api = api ?? TufApiClient() {
     installs = InstallCenter(onStatus: setStatus, onError: reportError);
     levels = LevelsController(api: this.api, onStatus: setStatus);
-    library = LibraryController(api: this.api, installs: installs, onStatus: setStatus, onError: reportError);
+    library = LibraryController(
+      api: this.api,
+      installs: installs,
+      metadataCache: levelSizes,
+      onStatus: setStatus,
+      onError: reportError,
+    );
     packs = PacksController(
       api: this.api,
       levels: levels,
@@ -1063,12 +1069,14 @@ class LibraryController extends ChangeNotifier implements RemembersView {
   LibraryController({
     required this.api,
     required this.installs,
+    this.metadataCache,
     required this.onStatus,
     void Function(String message)? onError,
   }) : onError = onError ?? onStatus;
 
   final TufApiClient api;
   final InstallCenter installs;
+  final LevelSizes? metadataCache;
   final void Function(String message) onStatus;
 
   /// Failures, shown more prominently than [onStatus].
@@ -1277,7 +1285,7 @@ class LibraryController extends ChangeNotifier implements RemembersView {
     await opened.pruneMissing();
     library = opened;
     organizer = LibraryOrganizer(opened);
-    installs.manager = LevelManager(api, opened, settings: () => settings);
+    installs.manager = LevelManager(api, opened, settings: () => settings, metadataCache: metadataCache);
     _pendingUpdates.clear();
     lastUpdateCheck = null;
     currentPath = '';

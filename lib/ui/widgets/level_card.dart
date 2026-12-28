@@ -872,36 +872,38 @@ class LevelDownloadInfo extends StatelessWidget {
     final sizes = AppScope.of(context).levelSizes;
     final count = level.downloadCount;
 
+    Widget row(int? size) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (count > 0)
+          HoverTip(
+            message: l10n.downloads,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.download_outlined, size: 14, color: muted),
+                const SizedBox(width: 3),
+                Text(formatNumber(count), style: style),
+              ],
+            ),
+          ),
+        if (count > 0 && size != null) Text('  ·  ', style: style),
+        if (size != null)
+          HoverTip(
+            message: l10n.levelFileSize,
+            child: Text(formatBytes(size), style: style),
+          ),
+      ],
+    );
+
+    if (!LevelDownloader.isTufCdnLink(level.dlLink) || sizes.isResolved(level)) {
+      return row(sizes.peek(level));
+    }
+
     return FutureBuilder<int?>(
-      // Known sizes don't wait; only unknown CDN levels are asked.
-      future: LevelDownloader.isTufCdnLink(level.dlLink) ? sizes.resolve(level) : null,
+      future: sizes.resolve(level),
       initialData: sizes.peek(level),
-      builder: (context, snapshot) {
-        final size = snapshot.data;
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (count > 0)
-              HoverTip(
-                message: l10n.downloads,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.download_outlined, size: 14, color: muted),
-                    const SizedBox(width: 3),
-                    Text(formatNumber(count), style: style),
-                  ],
-                ),
-              ),
-            if (count > 0 && size != null) Text('  ·  ', style: style),
-            if (size != null)
-              HoverTip(
-                message: l10n.levelFileSize,
-                child: Text(formatBytes(size), style: style),
-              ),
-          ],
-        );
-      },
+      builder: (context, snapshot) => row(snapshot.data),
     );
   }
 }
