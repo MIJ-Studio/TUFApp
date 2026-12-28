@@ -2391,6 +2391,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get openDownloadPage => '다운로드 페이지';
 
   @override
+  String get hide => '숨기기';
+
+  @override
   String get later => '나중에';
 
   @override

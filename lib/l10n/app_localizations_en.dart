@@ -2435,6 +2435,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get openDownloadPage => 'Download page';
 
   @override
+  String get hide => 'Hide';
+
+  @override
   String get later => 'Later';
 
   @override

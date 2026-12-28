@@ -4136,6 +4136,12 @@ abstract class AppLocalizations {
   /// **'Download page'**
   String get openDownloadPage;
 
+  /// No description provided for @hide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get hide;
+
   /// No description provided for @later.
   ///
   /// In en, this message translates to:

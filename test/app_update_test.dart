@@ -380,6 +380,14 @@ void main() {
       );
       expect(app.workProgress, 0.42);
       expect(tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).value, 0.42);
+      expect(find.text('42%  ·  7 B / 17 B'), findsOneWidget);
+
+      await tester.tap(find.text('숨기기'));
+      await tester.pumpAndSettle();
+      expect(find.byType(UpdateDialog), findsNothing);
+      expect(app.updates.phase, UpdatePhase.downloading, reason: '창을 닫아도 계속 받는다');
+      await tester.tap(find.text('42%'));
+      await tester.pumpAndSettle();
 
       await tester.tap(find.text('취소'));
       await tester.pump();

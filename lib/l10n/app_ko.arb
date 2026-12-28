@@ -674,6 +674,7 @@
   "appUpdateNotInstalled": "설치가 취소되었거나 시작되지 않았습니다.",
   "appUpdateDamaged": "받은 파일이 손상되었습니다.",
   "openDownloadPage": "다운로드 페이지",
+  "hide": "숨기기",
   "later": "나중에",
   "aboutApp": "TUFApp에 대하여",
   "appVersion": "버전 {version}",

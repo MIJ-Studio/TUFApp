@@ -102,17 +102,21 @@ class UpdateDialog extends StatelessWidget {
             TextButton(onPressed: () => app.openLink(release.page), child: Text(l10n.openDownloadPage)),
             if (updates.phase == UpdatePhase.downloading || updates.phase == UpdatePhase.waiting)
               TextButton(onPressed: updates.cancel, child: Text(l10n.cancel)),
-            if (!updates.isRunning) ...[
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text(updates.canInstall ? l10n.later : l10n.close),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(
+                updates.isRunning
+                    ? l10n.hide
+                    : updates.canInstall
+                    ? l10n.later
+                    : l10n.close,
               ),
-              if (updates.canInstall)
-                FilledButton(
-                  onPressed: updates.install,
-                  child: Text(updates.phase == UpdatePhase.failed ? l10n.retry : l10n.update),
-                ),
-            ],
+            ),
+            if (updates.canInstall && !updates.isRunning)
+              FilledButton(
+                onPressed: updates.install,
+                child: Text(updates.phase == UpdatePhase.failed ? l10n.retry : l10n.update),
+              ),
           ],
         );
       },
@@ -192,7 +196,10 @@ class _UpdateState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final muted = theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant);
+    final size = updates.release?.installer?.bytes ?? 0;
     final text = switch (updates.phase) {
       UpdatePhase.none || UpdatePhase.available => l10n.appUpdateRestarts,
       UpdatePhase.downloading => l10n.appUpdateDownloading,
@@ -204,7 +211,30 @@ class _UpdateState extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 12,
       children: [
-        Text(text, style: updates.phase == UpdatePhase.failed ? TextStyle(color: colors.error) : null),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 16,
+          children: [
+            Expanded(
+              child: Text(
+                text,
+                style: switch (updates.phase) {
+                  UpdatePhase.failed => muted?.copyWith(color: colors.error),
+                  _ when updates.isRunning => theme.textTheme.bodyMedium,
+                  _ => muted,
+                },
+              ),
+            ),
+            if (updates.progress case final progress?)
+              Text(
+                [
+                  '${(progress * 100).round()}%',
+                  if (size > 0) '${formatBytes((progress * size).round())} / ${formatBytes(size)}',
+                ].join('  ·  '),
+                style: muted?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+              ),
+          ],
+        ),
         if (updates.isRunning) LinearProgressIndicator(value: updates.progress),
       ],
     );

@@ -1927,6 +1927,7 @@
   "appUpdateNotInstalled": "The installation was cancelled or didn't start.",
   "appUpdateDamaged": "The downloaded file is damaged.",
   "openDownloadPage": "Download page",
+  "hide": "Hide",
   "later": "Later",
   "aboutApp": "About TUFApp",
   "appVersion": "Version {version}",
