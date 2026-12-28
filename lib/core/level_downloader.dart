@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -12,7 +13,7 @@ class DownloadProgress {
   final int bytesReceived;
   final int? totalBytes;
 
-  double? get fraction => (totalBytes ?? 0) > 0 ? bytesReceived / totalBytes! : null;
+  double? get fraction => (totalBytes ?? 0) > 0 ? (bytesReceived / totalBytes!).clamp(0.0, 1.0) : null;
 }
 
 class OperationCancelledException implements Exception {
@@ -43,14 +44,20 @@ class CancelToken {
 }
 
 class LevelDownloader {
-  LevelDownloader(this._api);
+  LevelDownloader(this._api, {this.retryDelay = const Duration(milliseconds: 500)});
 
   static const _reportInterval = Duration(milliseconds: 100);
+
+  /// Flushes buffered chunks to disk once this much has accumulated, capping memory per download.
+  static const _writeBufferBytes = 256 * 1024;
+
+  static const _maxAttempts = 3;
 
   /// A download that receives no data for this long is treated as stalled and fails.
   static const idleTimeout = Duration(seconds: 30);
 
   final TufApiClient _api;
+  final Duration retryDelay;
 
   /// Whether the link is a zip on the TUF CDN. External links (Google Drive etc.) can't be downloaded directly.
   static bool isTufCdnLink(String? url) {
@@ -67,70 +74,73 @@ class LevelDownloader {
     void Function(DownloadProgress progress)? onProgress,
     CancelToken? cancelToken,
   }) async {
-    final response = await _api.openDownload(url);
-    final total = response.contentLength;
-    final partFile = File('$destinationPath.part');
-    final sink = partFile.openWrite();
+    cancelToken?.throwIfCancelled();
 
+    final partFile = File('$destinationPath.part');
     var received = 0;
-    var lastReport = DateTime.now();
-    var sinkClosed = false;
+    int? total;
+    String? resumeValidator;
+    var canResume = false;
     var completed = false;
 
     try {
-      onProgress?.call(DownloadProgress(0, total));
+      for (var attempt = 0; attempt < _maxAttempts; attempt++) {
+        cancelToken?.throwIfCancelled();
+        final resuming = received > 0 && canResume && resumeValidator != null;
+        final headers = <String, String>{
+          // Ask for raw bytes so proxies don't recompress zips/exes and strip Content-Length.
+          'Accept-Encoding': 'identity',
+          if (resuming) ...{'Range': 'bytes=$received-', 'If-Range': resumeValidator},
+        };
 
-      // Read while data arrives; cancel the subscription (which closes
-      // the connection) on cancel or after a quiet period.
-      // Checking for cancellation only when a chunk arrives would never end a stalled connection.
-      final finished = Completer<void>();
-      final subscription = response.stream
-          .timeout(idleTimeout)
-          .listen(
-            (chunk) {
-              sink.add(chunk);
-              received += chunk.length;
-              final now = DateTime.now();
-              if (now.difference(lastReport) >= _reportInterval) {
-                lastReport = now;
-                onProgress?.call(DownloadProgress(received, total));
-              }
-            },
-            onError: (Object error, StackTrace stack) {
-              if (!finished.isCompleted) finished.completeError(error, stack);
-            },
-            onDone: () {
-              if (!finished.isCompleted) finished.complete();
-            },
-            cancelOnError: true,
+        try {
+          final response = await _openCancellable(url, headers, cancelToken);
+          final isPartial = resuming && response.statusCode == 206;
+          if (isPartial) {
+            total ??=
+                _totalFromContentRange(response.headers['content-range']) ??
+                (response.contentLength != null ? received + response.contentLength! : null);
+          } else {
+            received = 0;
+            total = response.contentLength;
+            final acceptRanges = response.headers['accept-ranges']?.toLowerCase() ?? '';
+            resumeValidator = response.headers['etag'] ?? response.headers['last-modified'];
+            canResume = acceptRanges.contains('bytes') && resumeValidator != null;
+          }
+
+          onProgress?.call(DownloadProgress(received, total));
+          received = await _writeStream(
+            response.stream,
+            partFile,
+            append: isPartial,
+            initialReceived: received,
+            total: total,
+            onProgress: onProgress,
+            cancelToken: cancelToken,
           );
-      unawaited(
-        cancelToken?.whenCancelled.then((_) {
-          if (!finished.isCompleted) finished.completeError(const OperationCancelledException());
-        }),
-      );
-      try {
-        await finished.future;
-      } on TimeoutException {
-        throw TufApiException(l10n.theDownloadStalledFor(idleTimeout.inSeconds));
-      } on http.ClientException catch (e) {
-        throw TufApiException(l10n.theDownloadWasInterrupted(e.message));
-      } finally {
-        await subscription.cancel();
+
+          if (total != null && received != total) {
+            throw TufApiException(l10n.theDownloadWasInterruptedBytes(received, total));
+          }
+
+          onProgress?.call(DownloadProgress(received, total));
+          await partFile.rename(destinationPath);
+          completed = true;
+          return;
+        } on TufApiException catch (e) {
+          if (e.statusCode == 416 && resuming) {
+            // Range no longer valid (file changed or partial file out of bounds); restart from byte 0.
+            received = 0;
+            total = null;
+            canResume = false;
+            resumeValidator = null;
+            if (attempt + 1 < _maxAttempts) continue;
+          }
+          if (!_isRetryable(e) || attempt + 1 >= _maxAttempts) rethrow;
+          await _waitRetry(retryDelay * (attempt + 1), cancelToken);
+        }
       }
-
-      await sink.close();
-      sinkClosed = true;
-
-      if (total != null && received != total) {
-        throw TufApiException(l10n.theDownloadWasInterruptedBytes(received, total));
-      }
-
-      onProgress?.call(DownloadProgress(received, total));
-      await partFile.rename(destinationPath);
-      completed = true;
     } finally {
-      if (!sinkClosed) await sink.close();
       if (!completed) {
         try {
           await partFile.delete();
@@ -139,5 +149,157 @@ class LevelDownloader {
         }
       }
     }
+  }
+
+  /// Opens the HTTP response while reacting to [cancelToken] immediately and draining late responses.
+  Future<http.StreamedResponse> _openCancellable(
+    String url,
+    Map<String, String> headers,
+    CancelToken? cancelToken,
+  ) async {
+    final request = _api.openDownload(url, headers: headers);
+    if (cancelToken == null) return request;
+
+    var abandoned = false;
+    unawaited(
+      request.then((response) {
+        if (abandoned) unawaited(response.stream.drain<void>().catchError((Object _) {}));
+      }, onError: (Object _) {}),
+    );
+
+    try {
+      return await Future.any([
+        request,
+        cancelToken.whenCancelled.then<http.StreamedResponse>((_) => throw const OperationCancelledException()),
+      ]);
+    } catch (_) {
+      abandoned = true;
+      rethrow;
+    }
+  }
+
+  /// Streams [stream] into [partFile] with bounded memory backpressure.
+  Future<int> _writeStream(
+    Stream<List<int>> stream,
+    File partFile, {
+    required bool append,
+    required int initialReceived,
+    required int? total,
+    required void Function(DownloadProgress progress)? onProgress,
+    required CancelToken? cancelToken,
+  }) async {
+    final raf = await partFile.open(mode: append ? FileMode.writeOnlyAppend : FileMode.write);
+    final buffer = BytesBuilder(copy: false);
+    var received = initialReceived;
+    var lastReport = DateTime.now();
+    Future<void>? flushing;
+    final finished = Completer<void>();
+
+    late final StreamSubscription<List<int>> subscription;
+
+    void flush() {
+      final data = buffer.takeBytes();
+      if (data.isEmpty) {
+        subscription.resume();
+        return;
+      }
+      flushing = raf
+          .writeFrom(data)
+          .then(
+            (_) {
+              flushing = null;
+              if (!finished.isCompleted) subscription.resume();
+            },
+            onError: (Object error, StackTrace stack) {
+              flushing = null;
+              if (!finished.isCompleted) finished.completeError(error, stack);
+            },
+          );
+    }
+
+    // Read while data arrives; pause the stream while flushing so memory stays bounded even on slow disks,
+    // and cancel the subscription on cancel or after a quiet period.
+    subscription = stream
+        .timeout(idleTimeout)
+        .listen(
+          (chunk) {
+            buffer.add(chunk);
+            received += chunk.length;
+            final now = DateTime.now();
+            if (now.difference(lastReport) >= _reportInterval) {
+              lastReport = now;
+              onProgress?.call(DownloadProgress(received, total));
+            }
+            if (buffer.length >= _writeBufferBytes && flushing == null) {
+              subscription.pause();
+              flush();
+            }
+          },
+          onError: (Object error, StackTrace stack) {
+            if (!finished.isCompleted) finished.completeError(error, stack);
+          },
+          onDone: () async {
+            try {
+              await flushing;
+              final tail = buffer.takeBytes();
+              if (tail.isNotEmpty) await raf.writeFrom(tail);
+              if (!finished.isCompleted) finished.complete();
+            } catch (error, stack) {
+              if (!finished.isCompleted) finished.completeError(error, stack);
+            }
+          },
+          cancelOnError: true,
+        );
+
+    unawaited(
+      cancelToken?.whenCancelled.then((_) {
+        if (!finished.isCompleted) finished.completeError(const OperationCancelledException());
+      }),
+    );
+
+    try {
+      await finished.future;
+      return received;
+    } on TimeoutException {
+      throw TufApiException(l10n.theDownloadStalledFor(idleTimeout.inSeconds));
+    } on http.ClientException catch (e) {
+      throw TufApiException(l10n.theDownloadWasInterrupted(e.message));
+    } finally {
+      await subscription.cancel();
+      try {
+        await flushing;
+      } catch (_) {
+        // Error was already reported or superseded by cancellation.
+      }
+      try {
+        await raf.close();
+      } on FileSystemException {
+        // Ensure cleanup of the .part file still runs.
+      }
+    }
+  }
+
+  static bool _isRetryable(TufApiException error) {
+    final code = error.statusCode;
+    return code == null || code == 408 || code == 429 || (code >= 500 && code < 600);
+  }
+
+  static int? _totalFromContentRange(String? header) {
+    if (header == null) return null;
+    final slash = header.lastIndexOf('/');
+    if (slash < 0) return null;
+    return int.tryParse(header.substring(slash + 1).trim());
+  }
+
+  static Future<void> _waitRetry(Duration delay, CancelToken? cancelToken) async {
+    if (cancelToken == null) {
+      await Future<void>.delayed(delay);
+      return;
+    }
+    await Future.any([
+      Future<void>.delayed(delay),
+      cancelToken.whenCancelled.then<void>((_) => throw const OperationCancelledException()),
+    ]);
+    cancelToken.throwIfCancelled();
   }
 }

@@ -401,8 +401,10 @@ class TufApiClient {
   }
 
   /// A response with headers only; the caller streams the body.
-  Future<http.StreamedResponse> openDownload(String url) async {
-    final request = http.Request('GET', Uri.parse(url))..headers.addAll(_headers);
+  Future<http.StreamedResponse> openDownload(String url, {Map<String, String>? headers}) async {
+    final request = http.Request('GET', Uri.parse(url))
+      ..headers.addAll(_headers)
+      ..headers.addAll(headers ?? const {});
 
     final http.StreamedResponse response;
     try {
