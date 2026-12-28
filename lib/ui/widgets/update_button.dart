@@ -65,6 +65,7 @@ class UpdateDialog extends StatelessWidget {
       builder: (context, _) {
         final release = updates.release;
         if (release == null) return const SizedBox.shrink();
+        final notes = release.notesIn(appLanguage);
         return AlertDialog(
           title: Text(l10n.appUpdateTitle(release.version)),
           content: SizedBox(
@@ -80,13 +81,13 @@ class UpdateDialog extends StatelessWidget {
                   ].join('  ·  '),
                   style: muted,
                 ),
-                if (release.notes.isNotEmpty) ...[
+                if (notes.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   Flexible(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxHeight: 320),
                       child: SmoothScrollView(
-                        child: SizedBox(width: double.infinity, child: SelectableText(release.notes)),
+                        child: SizedBox(width: double.infinity, child: SelectableText(notes)),
                       ),
                     ),
                   ),

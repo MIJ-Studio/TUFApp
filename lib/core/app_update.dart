@@ -23,7 +23,7 @@ class AppRelease {
   /// The release's web page.
   final String page;
 
-  /// What changed, as plain text.
+  /// What changed, in Markdown. See [notesIn].
   final String notes;
 
   /// null if the release has none that can be checked after downloading.
@@ -36,7 +36,7 @@ class AppRelease {
     return AppRelease(
       version: version,
       page: page,
-      notes: plainNotes(asStringOrNull(json['body']) ?? ''),
+      notes: asStringOrNull(json['body']) ?? '',
       installer: asObjectList(json['assets']).map(AppInstaller.fromJson).nonNulls.firstOrNull,
     );
   }
@@ -60,9 +60,25 @@ class AppRelease {
     return [for (final part in match[1]!.split('.')) int.parse(part)];
   }
 
-  /// Release notes are Markdown; this keeps their text and lists.
-  static String plainNotes(String markdown) => markdown
-      .replaceAll('\r', '')
+  /// The notes in one language, as plain text.
+  ///
+  /// Releases repeat their notes in Korean and English, with a line (---) in between. Without a part in the language
+  /// this is the first one.
+  String notesIn(AppLanguage language) {
+    final parts = notes.replaceAll('\r', '').split(_line).map(_plain).where((part) => part.isNotEmpty).toList();
+    final isKorean = language == AppLanguage.ko;
+    return parts.where((part) => _hangul.hasMatch(part) == isKorean).firstOrNull ?? parts.firstOrNull ?? '';
+  }
+
+  static final _line = RegExp(r'^-{3,} *$', multiLine: true);
+  static final _hangul = RegExp('[가-힣]');
+
+  /// How to install the setup program by hand, which the app does itself.
+  static final _installing = RegExp(r'^\*\*(?:설치|Install):?\*\*.*(?:\n.+)*', multiLine: true);
+
+  /// Keeps the text and lists of Markdown.
+  static String _plain(String markdown) => markdown
+      .replaceAll(_installing, '')
       .replaceAll(RegExp(r'<!--.*?-->', dotAll: true), '')
       .replaceAll(RegExp(r'^\**Full Changelog\**:.*$', multiLine: true), '')
       .replaceAll(RegExp(r'!\[[^\]]*\]\([^)]*\)'), '')
