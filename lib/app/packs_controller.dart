@@ -496,7 +496,7 @@ class PacksController extends ChangeNotifier implements RemembersView {
 
   /// Downloads in order, a few at a time. The pressed button ([scope]) shows progress and turns back into a button when done.
   Future<void> startDownload(Object scope, String label, List<PackDownloadItem> items) async {
-    if (items.isEmpty || isDownloading) return;
+    if (items.isEmpty || isDownloading || !installs.canStart) return;
 
     final ancestors = _folderAncestors();
     final ids = {for (final item in items) item.level.id};

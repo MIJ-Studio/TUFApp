@@ -96,6 +96,8 @@ void main() {
       expect(newer('2.0.0', '1.9.9'), isTrue);
       expect(newer('1.0.0', '1.0.0'), isFalse);
       expect(newer('1.0.9', '1.1.0'), isFalse);
+      expect(newer('1.1.0', '1.0.0-beta.1'), isTrue);
+      expect(newer('1.1.0', 'unknown'), isFalse);
       expect(AppRelease.fromJson(_json(tag: 'nightly')), isNull);
     });
 
@@ -141,16 +143,54 @@ void main() {
       expect(updater(_setup, status: 500).findNewer('1.0.0'), throwsA(isA<TufApiException>()));
     });
 
-    test('올린 그대로 왔을 때만 파일을 넘긴다', () async {
+    test('올린 그대로 왔을 때만 파일을 넘기고, 이미 검증된 파일은 다시 받지 않는다', () async {
       final installer = AppRelease.fromJson(_json())!.installer!;
-      final file = await updater(_setup).download(installer);
+      var downloads = 0;
+      final counting = AppUpdater(
+        TufApiClient(
+          client: MockClient((_) async {
+            downloads++;
+            return http.Response.bytes(_setup, 200);
+          }),
+        ),
+        folder: folder,
+      );
+      final file = await counting.download(installer);
       expect(file.readAsBytesSync(), _setup);
+      expect(downloads, 1);
 
+      // Reuses the already-verified installer on retry without hitting the network again.
+      final reused = await counting.download(installer);
+      expect(reused.path, file.path);
+      expect(downloads, 1);
+
+      file.deleteSync();
       await expectLater(
         updater(utf8.encode('something else...')).download(installer),
         throwsA(isA<TufApiException>().having((e) => e.message, 'message', '받은 파일이 손상되었습니다.')),
       );
       expect(folder.listSync(), isEmpty);
+    });
+
+    test('ETag 304 응답이면 캐시한 릴리스를 그대로 쓴다', () async {
+      var calls = 0;
+      final etagUpdater = AppUpdater(
+        TufApiClient(
+          client: MockClient((request) async {
+            calls++;
+            expect(request.headers['accept'], 'application/vnd.github+json');
+            if (calls == 1) {
+              return http.Response.bytes(utf8.encode(jsonEncode(_json())), 200, headers: {'etag': '"r1"'});
+            }
+            expect(request.headers['if-none-match'], '"r1"');
+            return http.Response('', 304);
+          }),
+        ),
+        folder: folder,
+      );
+      expect((await etagUpdater.findNewer('1.0.0'))!.version, '1.2.0');
+      expect((await etagUpdater.findNewer('1.0.0'))!.version, '1.2.0');
+      expect(calls, 2);
     });
 
     test('실행할 수 없는 설치 파일은 이유만 알려 준다', () async {
@@ -188,6 +228,9 @@ void main() {
       await flush();
       updater.report(const DownloadProgress(30, 100));
       expect(updates.progress, 0.3);
+      // Falls back to installer.bytes when HTTP Content-Length is absent.
+      updater.report(DownloadProgress(_setup.length ~/ 2, null));
+      expect(updates.progress, closeTo(0.5, 0.05));
       updater.downloaded.complete(File('setup.exe'));
       await flush();
       expect(phases, [UpdatePhase.available, UpdatePhase.downloading, UpdatePhase.installing]);

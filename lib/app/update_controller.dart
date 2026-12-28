@@ -95,7 +95,8 @@ class UpdateController extends ChangeNotifier {
       final file = await _updater.download(
         installer,
         onProgress: (download) {
-          progress = download.fraction;
+          final total = download.totalBytes ?? (installer.bytes > 0 ? installer.bytes : null);
+          progress = total != null && total > 0 ? (download.bytesReceived / total).clamp(0.0, 1.0) : null;
           _show(UpdatePhase.downloading);
         },
         cancelToken: token,

@@ -59,7 +59,11 @@ class AppScope extends InheritedWidget {
 class AppController extends ChangeNotifier {
   /// [api] and [updater] are only passed by tests to plug in a fake server.
   AppController({TufApiClient? api, AppUpdater? updater}) : api = api ?? TufApiClient() {
-    installs = InstallCenter(onStatus: setStatus, onError: reportError);
+    installs = InstallCenter(
+      onStatus: setStatus,
+      onError: reportError,
+      canStart: () => updates.phase != UpdatePhase.installing,
+    );
     levels = LevelsController(api: this.api, onStatus: setStatus);
     library = LibraryController(
       api: this.api,
@@ -469,7 +473,9 @@ class InstallJob extends ChangeNotifier {
 /// Running, waiting and recently finished downloads. A level is never downloaded twice at once, and every page shows
 /// the same progress.
 class InstallCenter extends ChangeNotifier {
-  InstallCenter({required this.onStatus, void Function(String message)? onError}) : onError = onError ?? onStatus;
+  InstallCenter({required this.onStatus, void Function(String message)? onError, bool Function()? canStart})
+    : onError = onError ?? onStatus,
+      _canStartCheck = canStart;
 
   /// Downloads beyond this many wait for their turn.
   static const maxParallel = 3;
@@ -480,7 +486,11 @@ class InstallCenter extends ChangeNotifier {
 
   /// Failures, shown more prominently than [onStatus].
   final void Function(String message) onError;
+  final bool Function()? _canStartCheck;
   LevelManager? manager;
+
+  /// Whether new downloads are allowed right now (false while the app is closing to install an update).
+  bool get canStart => _canStartCheck?.call() ?? true;
 
   final Map<int, InstallJob> _jobs = {};
   final List<InstallJob> _recent = [];
@@ -565,7 +575,7 @@ class InstallCenter extends ChangeNotifier {
   /// With [quiet], a failure is only a status message (the caller sums up several downloads).
   Future<bool> install(Level level, {String? parentFolder, bool quiet = false}) async {
     final current = manager;
-    if (current == null || _jobs.containsKey(level.id)) return false;
+    if (current == null || !canStart || _jobs.containsKey(level.id)) return false;
 
     final job = InstallJob(level, parentFolder: parentFolder, isUpdate: current.library.get(level.id) != null);
     if (_jobs.isEmpty) _batchTotal = 0;
