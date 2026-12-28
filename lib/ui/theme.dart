@@ -43,6 +43,8 @@ ThemeData _componentTheme() => ThemeData(
     // The newer look, with rounded ends and a gap before the track, becomes the default when this flag goes away.
     // ignore: deprecated_member_use
     year2023: false,
+    // Without the dot at the end of the track, which looks like a mistake on short bars.
+    stopIndicatorRadius: 0,
     // The spinners here are small and in fixed boxes; the default padding would shrink them to dots.
     circularTrackPadding: EdgeInsets.zero,
   ),

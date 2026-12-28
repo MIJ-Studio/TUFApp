@@ -47,6 +47,13 @@ void main() {
     expect(await measure('레벨 관리', '레벨 3개  ·  12 MB'), plain);
   });
 
+  testWidgets('진행 막대 끝에 점이 붙지 않는다', (tester) async {
+    for (final value in [0.0, 0.06, 0.5, 1.0]) {
+      await pump(tester, LinearProgressIndicator(value: value));
+      expect(find.byType(LinearProgressIndicator), isNot(paints..circle()), reason: '$value');
+    }
+  });
+
   testWidgets('구역 제목은 버튼이 있든 없든 높이가 같다', (tester) async {
     Future<double> height(List<Widget> trailing) async {
       await pump(tester, SectionHeader(title: '점수', subtitle: '3개', trailing: trailing));

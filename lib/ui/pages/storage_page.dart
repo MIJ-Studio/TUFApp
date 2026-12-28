@@ -607,12 +607,7 @@ class _LevelRow extends StatelessWidget {
                     spacing: 6,
                     children: [
                       Text(formatBytes(level.bytes), style: theme.textTheme.titleSmall),
-                      LinearProgressIndicator(
-                        value: share,
-                        minHeight: 4,
-                        // The dot marks the end of a running progress; this bar only compares sizes.
-                        stopIndicatorRadius: 0,
-                      ),
+                      LinearProgressIndicator(value: share, minHeight: 4),
                     ],
                   ),
                 ),

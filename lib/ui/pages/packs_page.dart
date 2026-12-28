@@ -473,7 +473,6 @@ class _PackCardBar extends StatelessWidget {
           // Flush with the edges of the card, so without the rounded ends and gaps.
           borderRadius: BorderRadius.zero,
           trackGap: 0,
-          stopIndicatorColor: Colors.transparent,
           color: color,
           backgroundColor: color.withValues(alpha: 0.2),
         ),
