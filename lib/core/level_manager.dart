@@ -198,7 +198,11 @@ class LevelManager {
   ///
   /// Levels are asked for in batches, so a library of hundreds takes a few requests. Levels deleted from TUF have no
   /// update; levels in a failed batch are counted in [LevelUpdateCheck.unchecked].
-  Future<LevelUpdateCheck> checkUpdates({void Function(int done, int total)? onProgress}) async {
+  Future<LevelUpdateCheck> checkUpdates({
+    void Function(int done, int total)? onProgress,
+    CancelToken? cancelToken,
+  }) async {
+    cancelToken?.throwIfCancelled();
     final installed = {for (final item in library.getAll()) item.levelId: item};
     final batches = Queue.of(TufApiClient.idBatches(installed.keys.toList()));
     final updates = <LevelUpdateInfo>[];
@@ -208,14 +212,18 @@ class LevelManager {
 
     Future<void> work() async {
       while (batches.isNotEmpty) {
+        if (cancelToken?.isCancelled ?? false) return;
         final batch = batches.removeFirst();
         try {
-          for (final remote in await _api.getLevelsByIds(batch)) {
+          for (final remote in await _raceCancel(_api.getLevelsByIds(batch), cancelToken)) {
             final item = installed[remote.id];
             final remoteFileId = remote.fileId;
             if (item == null || remote.isDeleted || remoteFileId == null) continue;
+            if (remote.dlLink != null && !LevelDownloader.isTufCdnLink(remote.dlLink)) continue;
             if (remoteFileId.toLowerCase() != item.fileId.toLowerCase()) updates.add(LevelUpdateInfo(item, remote));
           }
+        } on OperationCancelledException {
+          return;
         } on TufApiException catch (e) {
           unchecked += batch.length;
           error = e.message;
@@ -227,6 +235,7 @@ class LevelManager {
 
     onProgress?.call(0, installed.length);
     await Future.wait([for (var i = 0; i < _updateCheckConcurrency; i++) work()]);
+    cancelToken?.throwIfCancelled();
     updates.sort((a, b) => a.installed.song.toLowerCase().compareTo(b.installed.song.toLowerCase()));
     return LevelUpdateCheck(updates: updates, total: installed.length, unchecked: unchecked, error: error);
   }

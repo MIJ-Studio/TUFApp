@@ -251,6 +251,16 @@ class LevelLibrary {
     return removed;
   }
 
+  /// Removes multiple levels in a single index write. Returns how many were removed.
+  Future<int> removeAll(Iterable<int> levelIds) async {
+    var removed = 0;
+    for (final levelId in levelIds) {
+      if (_levels.remove(levelId) != null) removed++;
+    }
+    if (removed > 0) await _save();
+    return removed;
+  }
+
   /// Removes entries whose folder is gone (deleted by hand, for example).
   /// Levels reported as busy by [isBusy] are skipped so an in-flight folder swap is never pruned.
   Future<List<InstalledLevel>> pruneMissing({bool Function(int levelId)? isBusy}) async {

@@ -56,7 +56,10 @@ class _FakeManager extends Fake implements LevelManager {
   final checked = Completer<void>();
 
   @override
-  Future<LevelUpdateCheck> checkUpdates({void Function(int done, int total)? onProgress}) async {
+  Future<LevelUpdateCheck> checkUpdates({
+    void Function(int done, int total)? onProgress,
+    CancelToken? cancelToken,
+  }) async {
     reportCheck = onProgress;
     await checked.future;
     return const LevelUpdateCheck(updates: [], total: 4);

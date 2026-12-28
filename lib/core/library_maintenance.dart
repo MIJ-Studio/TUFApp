@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -35,6 +36,8 @@ class LibraryApplyPlan {
 class LibraryMaintenance {
   LibraryMaintenance(this._api, this.library);
 
+  static const _fetchConcurrency = 3;
+
   final TufApiClient _api;
   final LevelLibrary library;
 
@@ -46,21 +49,28 @@ class LibraryMaintenance {
   }) async {
     final result = <int, Level>{};
     final ids = [for (final level in levels) level.levelId];
+    final batches = Queue.of(TufApiClient.idBatches(ids));
     var done = 0;
     TufApiException? lastError;
-    for (final batch in TufApiClient.idBatches(ids)) {
-      try {
-        for (final level in await _api.getLevelsByIds(batch)) {
-          result[level.id] = level;
+
+    Future<void> work() async {
+      while (batches.isNotEmpty) {
+        final batch = batches.removeFirst();
+        try {
+          for (final level in await _api.getLevelsByIds(batch)) {
+            result[level.id] = level;
+          }
+        } on TufApiException catch (e) {
+          // Levels in a failed batch are just not changed.
+          lastError = e;
         }
-      } on TufApiException catch (e) {
-        // Levels in a failed batch are just not changed.
-        lastError = e;
+        done += batch.length;
+        onProgress?.call(done, ids.length);
       }
-      done += batch.length;
-      onProgress?.call(done, ids.length);
     }
-    if (result.isEmpty && lastError != null) throw lastError;
+
+    await Future.wait([for (var i = 0; i < _fetchConcurrency; i++) work()]);
+    if (result.isEmpty && lastError != null) throw lastError!;
     return result;
   }
 

@@ -269,6 +269,38 @@ void main() {
       await library.checkUpdates();
       expect(messages.last, contains('확인하지 못했습니다'));
     });
+
+    test('업데이트 확인을 취소하거나 외부 링크로 바뀐 레벨은 건너뛴다', () async {
+      writeLibrary({1: 'level1', 2: 'level2'});
+      final externalApi = TufApiClient(
+        client: MockClient((request) async {
+          return http.Response(
+            jsonEncode({
+              'results': [
+                {'id': 1, 'song': 'Song 1', 'fileId': 'new', 'dlLink': 'https://drive.google.com/file'},
+                {'id': 2, 'song': 'Song 2', 'fileId': 'new', 'dlLink': 'https://cdn.tuforums.com/2.zip'},
+              ],
+            }),
+            200,
+          );
+        }),
+      );
+      addTearDown(externalApi.close);
+      final manager = LevelManager(externalApi, await LevelLibrary.open(root.path));
+      final result = await manager.checkUpdates();
+      expect(result.updates.map((u) => u.installed.levelId), [2]);
+
+      final stuck = Completer<http.Response>();
+      final slowManager = LevelManager(
+        TufApiClient(client: MockClient((_) => stuck.future)),
+        await LevelLibrary.open(root.path),
+      );
+      final cancel = CancelToken();
+      final checking = slowManager.checkUpdates(cancelToken: cancel);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      cancel.cancel();
+      await expectLater(checking.timeout(const Duration(seconds: 2)), throwsA(isA<OperationCancelledException>()));
+    });
   });
 
   group('화면', () {

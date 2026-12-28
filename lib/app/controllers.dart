@@ -1271,6 +1271,7 @@ class LibraryController extends ChangeNotifier implements RemembersView {
   }
 
   Future<void> open(String path) async {
+    _updateCheckToken?.cancel();
     final opened = await LevelLibrary.open(path);
     recovery = opened.recovery;
     await opened.pruneMissing();
@@ -1468,6 +1469,8 @@ class LibraryController extends ChangeNotifier implements RemembersView {
 
   /// Whether the user didn't ask for the check that is running.
   bool _isQuietCheck = false;
+  CancelToken? _updateCheckToken;
+  bool _disposed = false;
 
   /// Progress (0-1) of a change to the whole library or of a check for updates the user asked for, or null.
   double? get workProgress {
@@ -1491,6 +1494,7 @@ class LibraryController extends ChangeNotifier implements RemembersView {
 
     isCheckingUpdates = true;
     _isQuietCheck = quiet;
+    final token = _updateCheckToken = CancelToken();
     updateCheckProgress = (done: 0, total: installedCount);
     if (!quiet) onStatus(l10n.checkingForUpdates);
     notifyListeners();
@@ -1498,13 +1502,14 @@ class LibraryController extends ChangeNotifier implements RemembersView {
     try {
       final missing = await manager.library.pruneMissing(isBusy: (id) => installs.jobFor(id) != null);
       final result = await manager.checkUpdates(
+        cancelToken: token,
         onProgress: (done, total) {
           updateCheckProgress = (done: done, total: total);
-          notifyListeners();
+          if (!_disposed) notifyListeners();
         },
       );
       // Another library folder was opened meanwhile.
-      if (installs.manager != manager) return;
+      if (installs.manager != manager || token.isCancelled) return;
 
       if (result.total > 0 && result.unchecked == result.total) {
         if (!quiet) onError(l10n.couldNotCheckForUpdates(result.error ?? ''));
@@ -1524,11 +1529,14 @@ class LibraryController extends ChangeNotifier implements RemembersView {
           if (result.unchecked > 0) l10n.levelsNotChecked(result.unchecked),
         ].join(),
       );
+    } on OperationCancelledException {
+      // Stopped because the folder changed or the controller was disposed.
     } on FileSystemException catch (e) {
       if (!quiet) onError(l10n.couldNotCheckForUpdates(e.message));
     } finally {
+      if (_updateCheckToken == token) _updateCheckToken = null;
       isCheckingUpdates = false;
-      notifyListeners();
+      if (!_disposed) notifyListeners();
     }
   }
 
@@ -1686,6 +1694,14 @@ class LibraryController extends ChangeNotifier implements RemembersView {
     } on LibraryOperationException catch (e) {
       onError(e.message);
     }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _updateCheckToken?.cancel();
+    selectionRevision.dispose();
+    super.dispose();
   }
 }
 

@@ -321,9 +321,7 @@ class LibraryOrganizer {
     final directory = Directory(fullPath(folder.relativePath));
     final inside = _levelsInside(folder.relativePath);
     if (await directory.exists()) await directory.delete(recursive: true);
-    for (final level in inside) {
-      await library.remove(level.levelId);
-    }
+    if (inside.isNotEmpty) await library.removeAll(inside.map((level) => level.levelId));
     return inside.length;
   }
 
