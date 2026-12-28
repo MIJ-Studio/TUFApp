@@ -17,6 +17,8 @@ class UpdateButton extends StatelessWidget {
       builder: (context, _) => AnimatedSize(
         duration: Motion.medium,
         curve: Motion.curve,
+        // Keep the right edge anchored next to the trailing app bar actions while the width changes.
+        alignment: Alignment.centerRight,
         child: updates.phase == UpdatePhase.none
             ? const SizedBox.shrink()
             : Padding(
@@ -28,10 +30,15 @@ class UpdateButton extends StatelessWidget {
                   ),
                   onPressed: () => UpdateDialog.show(context),
                   icon: Icon(updates.phase == UpdatePhase.failed ? Icons.error_outline : Icons.upgrade, size: 18),
-                  label: Text(switch (updates.progress) {
-                    final progress? => '${(progress * 100).round()}%',
-                    null => l10n.appUpdate,
-                  }),
+                  label: Text(
+                    switch (updates.progress) {
+                      final progress? => '${(progress * 100).round()}%',
+                      null => l10n.appUpdate,
+                    },
+                    style: updates.progress == null
+                        ? null
+                        : const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
+                  ),
                 ),
               ),
       ),

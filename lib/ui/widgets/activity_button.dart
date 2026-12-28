@@ -37,6 +37,7 @@ class ActivityButton extends StatelessWidget {
           return AnimatedSize(
             duration: Motion.medium,
             curve: Motion.curve,
+            alignment: Alignment.centerRight,
             child: FadeSwitcher(
               scale: true,
               child: !busy && installs.recent.isEmpty

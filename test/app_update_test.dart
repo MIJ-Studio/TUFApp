@@ -354,6 +354,11 @@ void main() {
       updater.report(const DownloadProgress(42, 100));
       await tester.pump();
       expect(find.text('42%'), findsOneWidget);
+      // Right edge stays flush with AnimatedSize during the width shrink animation instead of centering.
+      expect(
+        tester.getRect(find.byType(FilledButton).first).right,
+        closeTo(tester.getRect(find.byType(AnimatedSize)).right, 0.5),
+      );
       expect(app.workProgress, 0.42);
       expect(tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).value, 0.42);
 
