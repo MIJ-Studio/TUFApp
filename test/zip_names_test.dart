@@ -136,6 +136,21 @@ void main() {
     final zip = ZipEncoder().encode(Archive()..addFile(ArchiveFile('../escape.txt', 1, [65])));
     expect(() => extractTo(zip, folder: 'escape'), throwsA(isA<ZipInvalidPathException>()));
   });
+
+  test('압축 해제 시 심볼릭 링크는 건너뛰고 실제 파일 크기와 차트 목록을 함께 돌려준다', () {
+    final archive = Archive()
+      ..addFile(ArchiveFile('pack/sub/small.adofai', 2, utf8.encode('{}')))
+      ..addFile(ArchiveFile('pack/main.adofai', 10, utf8.encode('{"a":1234}')))
+      ..addFile(ArchiveFile.symlink('pack/link.txt', '../outside'));
+    final zipPath = p.join(temp.path, 'with_charts.zip');
+    File(zipPath).writeAsBytesSync(ZipEncoder().encode(archive));
+    final out = p.join(temp.path, 'with_charts');
+
+    final result = LevelArchive.extractWithCharts(zipPath, out);
+    expect(result.sizeBytes, 12);
+    expect(result.charts.map((c) => (c.relative, c.size)).toSet(), {('main.adofai', 10), ('sub/small.adofai', 2)});
+    expect(File(p.join(out, 'link.txt')).existsSync(), isFalse);
+  });
 }
 
 class ZipEntry {

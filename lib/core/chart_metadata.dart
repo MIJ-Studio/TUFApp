@@ -42,7 +42,18 @@ class ChartMetadata {
 
     final updated = apply(text, tuf);
     if (updated == null) return false;
-    file.writeAsBytesSync([if (hasBom) ..._bom, ...utf8.encode(updated)], flush: true);
+    final temp = File('$path.tufapp-tmp');
+    try {
+      temp.writeAsBytesSync([if (hasBom) ..._bom, ...utf8.encode(updated)], flush: true);
+      temp.renameSync(path);
+    } catch (_) {
+      try {
+        if (temp.existsSync()) temp.deleteSync();
+      } on FileSystemException {
+        // Ignore cleanup failures.
+      }
+      rethrow;
+    }
     return true;
   }
 

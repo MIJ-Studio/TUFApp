@@ -110,8 +110,18 @@ class LevelManager {
       cancelToken?.throwIfCancelled();
 
       onProgress?.call(InstallProgress(level.id, InstallStage.extracting));
-      final size = await _extractInBackground(zipPath, stagingDir);
+      final extracted = await _extractInBackground(zipPath, stagingDir);
       await _tryDeleteFile(zipPath);
+      cancelToken?.throwIfCancelled();
+
+      final mainChartPath = _pickMainChart(extracted.charts, metadata);
+      var size = extracted.sizeBytes;
+      if (fillChart && mainChartPath != null) {
+        final chartFile = File(p.join(stagingDir, mainChartPath));
+        final before = await chartFile.length();
+        await _tryFillChart(chartFile.path, level);
+        size += await chartFile.length() - before;
+      }
       cancelToken?.throwIfCancelled();
 
       // A level already in the library stays where the user moved it; a new one goes under [parentFolder].
@@ -128,11 +138,6 @@ class LevelManager {
       final finalDir = p.join(library.rootPath, folderName);
       await Directory(p.dirname(finalDir)).create(recursive: true);
       await _replaceDirectory(stagingDir, finalDir);
-
-      final mainChartPath = await _findMainChart(finalDir, metadata);
-      if (fillChart && mainChartPath != null) {
-        await _tryFillChart(p.join(finalDir, mainChartPath), level);
-      }
 
       final installed = InstalledLevel(
         levelId: level.id,
@@ -210,9 +215,9 @@ class LevelManager {
   /// Extracts the zip in a separate isolate.
   /// A closure captures its whole enclosing scope, so creating it inside [install] would try to send
   /// onProgress (and with it the widget tree) to the isolate and fail. It is created in a scope holding only two paths.
-  static Future<int> _extractInBackground(String zipPath, String destinationDir) async {
+  static Future<ExtractedArchive> _extractInBackground(String zipPath, String destinationDir) async {
     try {
-      return await Isolate.run(() => LevelArchive.extract(zipPath, destinationDir));
+      return await Isolate.run(() => LevelArchive.extractWithCharts(zipPath, destinationDir));
     } on ZipInvalidPathException catch (e) {
       throw FormatException(l10n.zipInvalidPath(e.entryName));
     }
@@ -294,16 +299,7 @@ class LevelManager {
   }
 
   /// Relative path of the main .adofai. Prefers the CDN metadata, otherwise the largest .adofai file.
-  static Future<String?> _findMainChart(String folder, CdnLevelMetadata? metadata) async {
-    final charts = <({String relative, int size})>[];
-    await for (final entity in Directory(folder).list(recursive: true, followLinks: false)) {
-      if (entity is File && p.extension(entity.path).toLowerCase() == '.adofai') {
-        charts.add((
-          relative: p.relative(entity.path, from: folder).replaceAll('\\', '/'),
-          size: await entity.length(),
-        ));
-      }
-    }
+  static String? _pickMainChart(List<({String relative, int size})> charts, CdnLevelMetadata? metadata) {
     if (charts.isEmpty) return null;
 
     // The top-level folder may have been flattened during extraction, so compare by suffix.
@@ -316,8 +312,8 @@ class LevelManager {
       if (matches.isNotEmpty) return matches.first.relative;
     }
 
-    charts.sort((a, b) => b.size.compareTo(a.size));
-    return charts.first.relative;
+    final bySize = [...charts]..sort((a, b) => b.size.compareTo(a.size));
+    return bySize.first.relative;
   }
 
   static Future<void> _tryDeleteFile(String path) async {

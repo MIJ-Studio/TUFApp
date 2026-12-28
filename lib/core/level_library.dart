@@ -281,11 +281,18 @@ class LevelLibrary {
   }
 }
 
+/// Result of extracting a level archive: total bytes written and any `.adofai` charts found.
+typedef ExtractedArchive = ({int sizeBytes, List<({String relative, int size})> charts});
+
 abstract final class LevelArchive {
   /// Extracts the zip into [destinationDir] and returns the total size of the extracted files.
   /// If everything sits in a single folder, that level is flattened; junk like __MACOSX is skipped.
   /// Heavy work, so it runs in an isolate.
-  static int extract(String zipPath, String destinationDir) {
+  static int extract(String zipPath, String destinationDir) => extractWithCharts(zipPath, destinationDir).sizeBytes;
+
+  /// Extracts the zip into [destinationDir] and also collects every extracted `.adofai` chart path and size,
+  /// so callers don't have to walk the folder again on the UI isolate.
+  static ExtractedArchive extractWithCharts(String zipPath, String destinationDir) {
     final root = p.normalize(p.absolute(destinationDir));
     Directory(root).createSync(recursive: true);
 
@@ -293,14 +300,18 @@ abstract final class LevelArchive {
     try {
       // Without throwOnError a damaged zip extracts as empty files and counts as a success.
       final archive = ZipDecoder(filenameEncoding: ZipNames.encoding).decodeStream(input, throwOnError: true);
-      final entries = archive.files.where((f) => !_isJunk(f.name)).toList();
+      final entries = archive.files.where((f) => !_isJunk(f.name) && !f.isSymbolicLink).toList();
 
-      // Decode names (Korean, Japanese, ...) that old zip tools stored without the UTF-8 flag.
-      final fixName = ZipNames.decoder(entries.map((f) => f.name), hint: _levelText(entries));
+      // Only read the level file as a code-page hint when the zip actually has non-UTF-8 raw names.
+      final hasRawNames = entries.any((f) => ZipNames.isRaw(f.name));
+      final fixName = hasRawNames
+          ? ZipNames.decoder(entries.map((f) => f.name), hint: _levelText(entries))
+          : (String name) => name;
       final names = {for (final entry in entries) entry: _normalize(fixName(entry.name))};
       final prefix = _singleRootFolder(names.values);
 
       var total = 0;
+      final charts = <({String relative, int size})>[];
       for (final entry in entries) {
         final relative = names[entry]!.substring(prefix.length);
         if (relative.isEmpty) continue;
@@ -323,9 +334,13 @@ abstract final class LevelArchive {
         } finally {
           output.closeSync();
         }
-        total += entry.size;
+        final written = File(target).lengthSync();
+        total += written;
+        if (p.extension(relative).toLowerCase() == '.adofai') {
+          charts.add((relative: p.relative(target, from: root).replaceAll('\\', '/'), size: written));
+        }
       }
-      return total;
+      return (sizeBytes: total, charts: charts);
     } finally {
       input.closeSync();
     }
