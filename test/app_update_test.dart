@@ -381,6 +381,7 @@ void main() {
       expect(app.workProgress, 0.42);
       expect(tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).value, 0.42);
       expect(find.text('42%  ·  7 B / 17 B'), findsOneWidget);
+      expect(find.text('다운로드 페이지'), findsNothing);
 
       await tester.tap(find.text('숨기기'));
       await tester.pumpAndSettle();
@@ -404,7 +405,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('다시 시작됩니다'), findsNothing);
       expect(find.widgetWithText(FilledButton, '업데이트'), findsNothing);
-      expect(find.text('다운로드 페이지'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, '다운로드 페이지'), findsOneWidget);
     });
   });
 }

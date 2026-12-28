@@ -64,12 +64,15 @@ class UpdateDialog extends StatelessWidget {
     final release = updates.release;
     if (release == null) return const SizedBox.shrink();
     final notes = release.notesIn(appLanguage);
+    void openPage() => app.openLink(release.page);
 
     return ListenableBuilder(
       listenable: updates,
       // Stays the same while the progress changes.
       child: notes.isEmpty ? null : _Notes(notes),
       builder: (context, notes) {
+        // Only a way out when the app can update itself, so it stays away from the main buttons.
+        final pageAside = updates.canInstall && !updates.isRunning;
         return AlertDialog(
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -98,25 +101,39 @@ class UpdateDialog extends StatelessWidget {
               ],
             ),
           ),
+          actionsAlignment: pageAside ? MainAxisAlignment.spaceBetween : MainAxisAlignment.end,
           actions: [
-            TextButton(onPressed: () => app.openLink(release.page), child: Text(l10n.openDownloadPage)),
-            if (updates.phase == UpdatePhase.downloading || updates.phase == UpdatePhase.waiting)
-              TextButton(onPressed: updates.cancel, child: Text(l10n.cancel)),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(
-                updates.isRunning
-                    ? l10n.hide
-                    : updates.canInstall
-                    ? l10n.later
-                    : l10n.close,
+            if (pageAside)
+              TextButton(
+                style: TextButton.styleFrom(foregroundColor: theme.colorScheme.onSurfaceVariant),
+                onPressed: openPage,
+                child: Text(l10n.openDownloadPage),
               ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: [
+                if (updates.phase == UpdatePhase.downloading || updates.phase == UpdatePhase.waiting)
+                  TextButton(onPressed: updates.cancel, child: Text(l10n.cancel)),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(
+                    updates.isRunning
+                        ? l10n.hide
+                        : updates.canInstall
+                        ? l10n.later
+                        : l10n.close,
+                  ),
+                ),
+                if (!updates.canInstall)
+                  FilledButton(onPressed: openPage, child: Text(l10n.openDownloadPage))
+                else if (!updates.isRunning)
+                  FilledButton(
+                    onPressed: updates.install,
+                    child: Text(updates.phase == UpdatePhase.failed ? l10n.retry : l10n.update),
+                  ),
+              ],
             ),
-            if (updates.canInstall && !updates.isRunning)
-              FilledButton(
-                onPressed: updates.install,
-                child: Text(updates.phase == UpdatePhase.failed ? l10n.retry : l10n.update),
-              ),
           ],
         );
       },
