@@ -56,13 +56,29 @@ class PackDownload extends ChangeNotifier {
 
   /// Progress (0-1) of all levels, or of some [levels]. Counts how far the running ones are ([fractionOf], 0-1), so
   /// the bar doesn't jump in steps.
-  double progress(double Function(int levelId) fractionOf, {List<int>? levels}) {
-    final count = levels?.length ?? total;
+  double progress(double Function(int levelId) fractionOf, {Iterable<int>? levels}) {
+    final filter = switch (levels) {
+      null => null,
+      final Set<int> set => set,
+      final items => items.toSet(),
+    };
+    final count = filter?.length ?? total;
     if (count == 0) return 1;
-    bool counts(int id) => levels == null || levels.contains(id);
-    final finished = finishedIds.where(counts).length;
-    final running = runningIds.where(counts).fold(0.0, (sum, id) => sum + fractionOf(id));
+    final finished = filter == null ? finishedIds.length : _intersectionCount(finishedIds, filter);
+    final running = (filter == null ? runningIds : runningIds.where(filter.contains)).fold(
+      0.0,
+      (sum, id) => sum + fractionOf(id),
+    );
     return ((finished + running) / count).clamp(0.0, 1.0);
+  }
+
+  static int _intersectionCount(Set<int> a, Set<int> b) {
+    final (smaller, larger) = a.length <= b.length ? (a, b) : (b, a);
+    var count = 0;
+    for (final id in smaller) {
+      if (larger.contains(id)) count++;
+    }
+    return count;
   }
 
   /// Levels handled by the [scope] button, or null if it isn't part of this job.
@@ -413,6 +429,11 @@ class PacksController extends ChangeNotifier implements RemembersView {
   // ── Pack downloads ──
 
   PackDownload? download;
+  bool _disposed = false;
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
 
   /// Downloadable levels in a pack or folder that aren't in the library
   /// yet. The library mirrors the pack's folder layout.
@@ -515,7 +536,7 @@ class PacksController extends ChangeNotifier implements RemembersView {
       packId: openedPack?.id,
     );
     download = job;
-    notifyListeners();
+    _notify();
 
     // Mark the pack folder with the pack's icon so it is recognizable in the library.
     if (openedPack case final pack?) await _tagPackFolder(pack);
@@ -525,10 +546,14 @@ class PacksController extends ChangeNotifier implements RemembersView {
       // Expand the folders containing the levels being downloaded.
       if (!expanded.containsAll(folders)) {
         expanded.addAll(folders);
-        notifyListeners();
+        _notify();
       }
       job._start(item.level.id);
-      final ok = await installs.install(item.level, parentFolder: item.folder, quiet: true);
+      // If this level is already being downloaded individually, await that job instead of marking it failed.
+      final existing = installs.jobFor(item.level.id);
+      final ok = existing != null
+          ? await existing.done
+          : await installs.install(item.level, parentFolder: item.folder, quiet: true);
       job._advance(item.level.id, ok: ok);
       // Collapse finished folders, innermost first.
       final done = [
@@ -537,14 +562,14 @@ class PacksController extends ChangeNotifier implements RemembersView {
       ];
       if (!job.cancelled && done.isNotEmpty) {
         expanded.removeAll(done);
-        notifyListeners();
+        _notify();
       }
     }
 
     // As many as [InstallCenter] runs at once; starting more would only fill its waiting line.
     final left = items.iterator;
     Future<void> work() async {
-      while (!job.cancelled && left.moveNext()) {
+      while (!job.cancelled && !_disposed && left.moveNext()) {
         await install(left.current);
       }
     }
@@ -554,13 +579,15 @@ class PacksController extends ChangeNotifier implements RemembersView {
 
     final failed = job.failed > 0 ? l10n.failedSuffix(job.failed) : '';
     // One message for the whole pack instead of one for every level that failed.
-    (job.failed > 0 && !job.cancelled ? onError : onStatus)(
-      job.cancelled
-          ? l10n.stoppedDownloadingPack(job.label, job.done, job.total, failed)
-          : l10n.downloadedPack(job.label, job.done, failed),
-    );
+    if (!_disposed) {
+      (job.failed > 0 && !job.cancelled ? onError : onStatus)(
+        job.cancelled
+            ? l10n.stoppedDownloadingPack(job.label, job.done, job.total, failed)
+            : l10n.downloadedPack(job.label, job.done, failed),
+      );
+    }
     download = null;
-    notifyListeners();
+    _notify();
   }
 
   void cancelDownload() {
@@ -571,12 +598,14 @@ class PacksController extends ChangeNotifier implements RemembersView {
     for (final item in job.items) {
       installs.jobFor(item.level.id)?.cancel();
     }
-    notifyListeners();
+    _notify();
   }
 
   @override
   void dispose() {
+    _disposed = true;
     _searchTimer?.cancel();
+    cancelDownload();
     super.dispose();
   }
 }

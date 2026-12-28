@@ -193,6 +193,23 @@ void main() {
       manager.finish(1);
       expect(await again, isTrue);
     });
+
+    test('대기 중인 항목을 취소해도 전체 진행률이 올라가지 않고, dispose해도 안전하다', () async {
+      final all = Future.wait([for (var id = 1; id <= 5; id++) installs.install(_level(id))]);
+      await _flush();
+      expect(installs.progress, closeTo(1.5 / 5, 0.001));
+
+      installs.jobFor(4)!.cancel();
+      installs.jobFor(5)!.cancel();
+      await _flush();
+      // Only 3 jobs remain, each at 50% -> 50%, not inflated by the 2 cancelled items.
+      expect(installs.progress, closeTo(0.5, 0.001));
+      expect(installs.runningJobs, hasLength(3));
+
+      installs.dispose();
+      await all;
+      expect(installs.activeCount, 0);
+    });
   });
 
   group('업데이트 확인', () {

@@ -78,8 +78,8 @@ class _ProgressRing extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final download = app.packs.download;
-    final jobs = app.installs.jobs.toList();
-    final downloading = jobs.isNotEmpty || download != null;
+    final running = app.installs.runningJobs.toList();
+    final downloading = app.installs.activeCount > 0 || download != null;
 
     return SizedBox.square(
       dimension: 24,
@@ -90,7 +90,7 @@ class _ProgressRing extends StatelessWidget {
             child: !downloading
                 ? const CircularProgressIndicator(strokeWidth: 2.5)
                 : ListenableBuilder(
-                    listenable: Listenable.merge([...jobs, ?download]),
+                    listenable: Listenable.merge([...running, ?download]),
                     builder: (context, _) => SmoothProgress(
                       value: app.downloadProgress ?? 1,
                       builder: (context, value) => CircularProgressIndicator(

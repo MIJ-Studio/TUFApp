@@ -246,6 +246,33 @@ void main() {
     expect(app.packs.download, isNull);
   });
 
+  test('이미 개별 다운로드 중인 레벨이 팩에 들어 있어도 실패로 세지 않고 완료를 기다린다', () async {
+    final root = await Directory.systemTemp.createTemp('tufapp_review_pack_overlap_');
+    addTearDown(() => root.delete(recursive: true));
+    final app = AppController(api: TufApiClient(client: MockClient((_) async => http.Response('{}', 404))));
+    addTearDown(app.dispose);
+    final manager = _SlowManager(app.api, await LevelLibrary.open(root.path));
+    app.installs.manager = manager;
+
+    const first = Level(id: 1, song: '1', artist: '');
+    const second = Level(id: 2, song: '2', artist: '');
+    final single = app.installs.install(first);
+    await Future<void>.delayed(Duration.zero);
+
+    final packRun = app.packs.startDownload('pack', 'Pack', [
+      (level: first, folder: 'Pack'),
+      (level: second, folder: 'Pack'),
+    ]);
+    await Future<void>.delayed(Duration.zero);
+    expect(app.packs.download!.failed, 0);
+
+    manager.ends[1]!.complete();
+    manager.ends[2]!.complete();
+    expect(await single, isTrue);
+    await packRun;
+    expect(app.status, isNot(contains('실패')));
+  });
+
   group('라이브러리', () {
     late Directory root;
     setUp(() async => root = await Directory.systemTemp.createTemp('tufapp_review_race_'));

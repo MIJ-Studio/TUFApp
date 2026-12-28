@@ -427,6 +427,10 @@ class InstallJob extends ChangeNotifier {
   final _clock = Stopwatch();
   Duration _sampledAt = Duration.zero;
   int _sampledBytes = 0;
+  final Completer<bool> _done = Completer<bool>();
+
+  /// Completes with whether this job succeeded once it finishes.
+  Future<bool> get done => _done.future;
 
   void report(InstallProgress progress) {
     switch (progress.stage) {
@@ -442,6 +446,7 @@ class InstallJob extends ChangeNotifier {
       case InstallStage.extracting:
         phase = InstallPhase.extracting;
         fraction = null;
+        speed = null;
       case InstallStage.completed:
         fraction = 1;
     }
@@ -452,15 +457,18 @@ class InstallJob extends ChangeNotifier {
     _clock.start();
     final passed = _clock.elapsed - _sampledAt;
     if (passed < const Duration(seconds: 1)) return;
-    speed = (bytesReceived - _sampledBytes) * Duration.microsecondsPerSecond / passed.inMicroseconds;
+    final instant = (bytesReceived - _sampledBytes) * Duration.microsecondsPerSecond / passed.inMicroseconds;
+    speed = speed == null ? instant : speed! * 0.7 + instant * 0.3;
     _sampledAt = _clock.elapsed;
     _sampledBytes = bytesReceived;
   }
 
   void _finish(InstallPhase result, {String? error, int? installedBytes}) {
+    _clock.stop();
     phase = result;
     this.error = error;
     this.installedBytes = installedBytes;
+    if (!_done.isCompleted) _done.complete(result == InstallPhase.done);
     notifyListeners();
   }
 
@@ -493,7 +501,9 @@ class InstallCenter extends ChangeNotifier {
   bool get canStart => _canStartCheck?.call() ?? true;
 
   final Map<int, InstallJob> _jobs = {};
+  final Set<InstallJob> _runningJobs = {};
   final List<InstallJob> _recent = [];
+  bool _disposed = false;
 
   InstallJob? jobFor(int levelId) => _jobs[levelId];
 
@@ -502,6 +512,9 @@ class InstallCenter extends ChangeNotifier {
 
   /// Running and waiting downloads, in the order they were started.
   Iterable<InstallJob> get jobs => _jobs.values;
+
+  /// Downloads currently holding a slot (at most [maxParallel]).
+  Iterable<InstallJob> get runningJobs => _runningJobs;
 
   /// Downloaded and failed levels of this session, newest first. A level started again leaves this list.
   List<InstallJob> get recent => List.unmodifiable(_recent);
@@ -513,19 +526,26 @@ class InstallCenter extends ChangeNotifier {
   /// Goes up whenever a download ends, so listeners can tell finished files from other changes.
   int finishedCount = 0;
 
+  /// Goes up only when a download succeeds and writes into the library.
+  int completedCount = 0;
+
   /// Downloads started since nothing was running, for the overall [progress].
   int _batchTotal = 0;
 
   /// Overall progress (0-1) of everything started since nothing was running.
   double get progress {
-    if (_jobs.isEmpty) return 1;
+    if (_jobs.isEmpty || _batchTotal <= 0) return 1;
     final running = _jobs.values.fold(0.0, (sum, job) => sum + job.completed);
     return ((_batchTotal - _jobs.length + running) / _batchTotal).clamp(0.0, 1.0);
   }
 
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
   void clearRecent() {
     _recent.clear();
-    notifyListeners();
+    _notify();
   }
 
   void cancelAll() {
@@ -556,7 +576,7 @@ class InstallCenter extends ChangeNotifier {
   void _releaseSlot() => _waiting.isEmpty ? _running-- : _waiting.removeFirst().complete();
 
   /// Redraws download buttons after the library changes (delete, folder change).
-  void refresh() => notifyListeners();
+  void refresh() => _notify();
 
   LevelInstallState stateOf(Level level) {
     final installed = manager?.library.get(level.id);
@@ -575,22 +595,24 @@ class InstallCenter extends ChangeNotifier {
   /// With [quiet], a failure is only a status message (the caller sums up several downloads).
   Future<bool> install(Level level, {String? parentFolder, bool quiet = false}) async {
     final current = manager;
-    if (current == null || !canStart || _jobs.containsKey(level.id)) return false;
+    if (_disposed || current == null || !canStart || _jobs.containsKey(level.id)) return false;
 
     final job = InstallJob(level, parentFolder: parentFolder, isUpdate: current.library.get(level.id) != null);
     if (_jobs.isEmpty) _batchTotal = 0;
     _batchTotal++;
     _jobs[level.id] = job;
     _recent.removeWhere((old) => old.levelId == level.id);
-    notifyListeners();
+    _notify();
 
     void fail(String reason, String status) {
       job._finish(InstallPhase.failed, error: reason);
-      (quiet ? onStatus : onError)(status);
+      if (!_disposed) (quiet ? onStatus : onError)(status);
     }
 
     try {
       await _takeSlot(job.cancelToken);
+      _runningJobs.add(job);
+      _notify();
       try {
         final installed = await current.install(
           level,
@@ -600,13 +622,14 @@ class InstallCenter extends ChangeNotifier {
         );
         job._finish(InstallPhase.done, installedBytes: installed.sizeBytes);
       } finally {
+        _runningJobs.remove(job);
         _releaseSlot();
       }
-      onStatus(l10n.downloadedSong(level.song));
+      if (!_disposed) onStatus(l10n.downloadedSong(level.song));
       return true;
     } on OperationCancelledException {
       job._finish(InstallPhase.cancelled);
-      onStatus(l10n.downloadCancelled(level.song));
+      if (!_disposed) onStatus(l10n.downloadCancelled(level.song));
     } on LevelNotDownloadableException catch (e) {
       final link = e.alternativeLink;
       final text = link == null ? e.toString() : l10n.tryThisLinkInstead(e, link);
@@ -623,18 +646,31 @@ class InstallCenter extends ChangeNotifier {
     } finally {
       _jobs.remove(level.id);
       finishedCount++;
+      if (job.phase == InstallPhase.done) {
+        completedCount++;
+      } else if (job.phase == InstallPhase.cancelled && _batchTotal > 0) {
+        // Cancelled jobs must not count as 100% completed in the batch progress.
+        _batchTotal--;
+      }
       // The user knows about downloads they cancelled.
       if (job.phase != InstallPhase.cancelled) {
         _recent.insert(0, job);
         if (_recent.length > _maxRecent) _recent.removeLast();
       }
-      notifyListeners();
+      _notify();
     }
     return false;
   }
 
   /// Starts a failed download again, into the same folder.
   Future<bool> retry(InstallJob job) => install(job.level, parentFolder: job.parentFolder);
+
+  @override
+  void dispose() {
+    _disposed = true;
+    cancelAll();
+    super.dispose();
+  }
 }
 
 // ───────────────────────── Levels ─────────────────────────
@@ -1462,21 +1498,24 @@ class LibraryController extends ChangeNotifier implements RemembersView {
     await refreshContents();
   }
 
-  int _seenFinished = 0;
+  int _seenCompleted = 0;
 
   /// Called when downloads change; clears update marks of levels that now have the new version.
   void onInstallsChanged() {
-    // Only a finished download changes the folder; many waiting ones would read it over and over.
-    if (_seenFinished != installs.finishedCount) {
-      _seenFinished = installs.finishedCount;
+    if (_disposed) return;
+    // Only a successful download changes the folder; failed or cancelled ones leave disk untouched.
+    final completed = _seenCompleted != installs.completedCount;
+    if (completed) {
+      _seenCompleted = installs.completedCount;
       unawaited(refreshContents());
     }
     final current = library;
+    final before = _pendingUpdates.length;
     _pendingUpdates.removeWhere((id, remote) {
       final item = current?.get(id);
       return item == null || item.fileId.toLowerCase() == (remote.fileId ?? '').toLowerCase();
     });
-    notifyListeners();
+    if (completed || _pendingUpdates.length != before) notifyListeners();
   }
 
   /// When updates were last checked, or null if not yet.
