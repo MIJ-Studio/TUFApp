@@ -17,7 +17,7 @@ class _EmptyLibrary extends Fake implements LevelLibrary {
   InstalledLevel? get(int levelId) => null;
 
   @override
-  Future<List<InstalledLevel>> pruneMissing() async => const [];
+  Future<List<InstalledLevel>> pruneMissing({bool Function(int levelId)? isBusy}) async => const [];
 }
 
 /// Downloads and update checks go on when the test says so.

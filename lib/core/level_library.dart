@@ -125,6 +125,7 @@ class LevelLibrary {
   static Future<LevelLibrary> open(String rootPath) async {
     final root = p.normalize(p.absolute(rootPath));
     await Directory(root).create(recursive: true);
+    await _cleanTemp(root);
 
     final index = File(p.join(root, indexFileName));
     if (!await index.exists()) return LevelLibrary._(root, const []);
@@ -251,9 +252,11 @@ class LevelLibrary {
   }
 
   /// Removes entries whose folder is gone (deleted by hand, for example).
-  Future<List<InstalledLevel>> pruneMissing() async {
+  /// Levels reported as busy by [isBusy] are skipped so an in-flight folder swap is never pruned.
+  Future<List<InstalledLevel>> pruneMissing({bool Function(int levelId)? isBusy}) async {
     final missing = <InstalledLevel>[];
     for (final level in _levels.values.toList()) {
+      if (isBusy?.call(level.levelId) == true) continue;
       final path = safeFolderPathOf(level);
       if (path == null || !await Directory(path).exists()) missing.add(level);
     }
@@ -262,6 +265,16 @@ class LevelLibrary {
     }
     if (missing.isNotEmpty) await _save();
     return missing;
+  }
+
+  /// Removes leftover files from downloads interrupted by a previous crash.
+  static Future<void> _cleanTemp(String root) async {
+    try {
+      final temp = Directory(p.join(root, tempFolderName));
+      if (await temp.exists()) await temp.delete(recursive: true);
+    } on FileSystemException {
+      // Leave locked files alone; they can be cleaned up later.
+    }
   }
 
   /// Chains saves so they never overlap. A failed save doesn't stop the next one.
@@ -276,7 +289,7 @@ class LevelLibrary {
 
     // Write a temporary file and swap it in so the index survives a crash mid-save.
     final temp = File(p.join(rootPath, '$indexFileName.tmp'));
-    await temp.writeAsString(json);
+    await temp.writeAsString(json, flush: true);
     await temp.rename(p.join(rootPath, indexFileName));
   }
 }

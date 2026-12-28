@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
@@ -74,8 +75,19 @@ class LevelManager {
   final LevelLibrary library;
   final LevelDownloader _downloader;
   final AppSettings? Function() _settings;
+  int _tempCounter = 0;
+  Future<void> _commitChain = Future.value();
 
   static AppSettings? _noSettings() => null;
+
+  String _nextToken() => '${DateTime.now().microsecondsSinceEpoch}-${++_tempCounter}';
+
+  /// Serializes folder reservation + rename + index update so concurrent installs with identical names never collide.
+  Future<T> _withCommitLock<T>(Future<T> Function() action) {
+    final next = _commitChain.catchError((Object _) {}).then((_) => action());
+    _commitChain = next.then<void>((_) {}, onError: (Object _) {});
+    return next;
+  }
 
   /// Downloads a level into the library, replacing the existing version if present.
   Future<InstalledLevel> install(
@@ -86,17 +98,21 @@ class LevelManager {
   }) async {
     final dlLink = level.dlLink;
     if (dlLink == null || !LevelDownloader.isTufCdnLink(dlLink)) throw LevelNotDownloadableException(level);
+    cancelToken?.throwIfCancelled();
 
     onProgress?.call(InstallProgress(level.id, InstallStage.fetchingInfo));
     final settings = _settings();
     final template = settings?.levelFolderTemplate ?? LevelFolderTemplate.defaultTemplate;
     final fillChart = settings?.fillChartMetadata ?? false;
-    final (metadata, detailed) = await (_tryGetCdnMetadata(level.id), _withCredits(level, template, fillChart)).wait;
+    final (metadata, detailed) = await _raceCancel(
+      (_tryGetCdnMetadata(level.id), _withCredits(level, template, fillChart)).wait,
+      cancelToken,
+    );
     level = detailed;
     cancelToken?.throwIfCancelled();
 
     await Directory(library.tempPath).create(recursive: true);
-    final token = DateTime.now().microsecondsSinceEpoch;
+    final token = _nextToken();
     final zipPath = p.join(library.tempPath, '${level.id}-$token.zip');
     final stagingDir = p.join(library.tempPath, '${level.id}-$token');
 
@@ -124,35 +140,38 @@ class LevelManager {
       }
       cancelToken?.throwIfCancelled();
 
-      // A level already in the library stays where the user moved it; a new one goes under [parentFolder].
-      // A recorded location that isn't a folder inside the library (like the
-      // root) is not used, since it would be replaced wholesale.
-      final existing = library.get(level.id);
-      final folderParts = [
-        if (parentFolder != null && parentFolder.isNotEmpty) parentFolder,
-        folderNameFor(level, template),
-      ];
-      final folderName = existing != null && library.safeFolderPathOf(existing) != null
-          ? existing.folderName
-          : await library.freeFolderName(folderParts.join('/'), level.id);
-      final finalDir = p.join(library.rootPath, folderName);
-      await Directory(p.dirname(finalDir)).create(recursive: true);
-      await _replaceDirectory(stagingDir, finalDir);
+      final installed = await _withCommitLock(() async {
+        cancelToken?.throwIfCancelled();
+        // A level already in the library stays where the user moved it; a new one goes under [parentFolder].
+        // A recorded location that isn't a folder inside the library (like the
+        // root) is not used, since it would be replaced wholesale.
+        final existing = library.get(level.id);
+        final folderParts = [
+          if (parentFolder != null && parentFolder.isNotEmpty) parentFolder,
+          folderNameFor(level, template),
+        ];
+        final folderName = existing != null && library.safeFolderPathOf(existing) != null
+            ? existing.folderName
+            : await library.freeFolderName(folderParts.join('/'), level.id);
+        final finalDir = p.join(library.rootPath, folderName);
+        await Directory(p.dirname(finalDir)).create(recursive: true);
+        await _replaceDirectory(stagingDir, finalDir, '${level.id}-$token');
 
-      final installed = InstalledLevel(
-        levelId: level.id,
-        song: level.song,
-        artist: level.artist,
-        creator: level.creatorDisplay,
-        difficulty: level.difficulty?.name,
-        fileId: level.fileId ?? '',
-        folderName: folderName,
-        mainChartPath: mainChartPath,
-        sizeBytes: size,
-        installedAt: DateTime.now(),
-      );
-
-      await library.set(installed);
+        final record = InstalledLevel(
+          levelId: level.id,
+          song: level.song,
+          artist: level.artist,
+          creator: level.creatorDisplay,
+          difficulty: level.difficulty?.name,
+          fileId: level.fileId ?? '',
+          folderName: folderName,
+          mainChartPath: mainChartPath,
+          sizeBytes: size,
+          installedAt: DateTime.now(),
+        );
+        await library.set(record);
+        return record;
+      });
       onProgress?.call(InstallProgress(level.id, InstallStage.completed));
       return installed;
     } finally {
@@ -281,21 +300,45 @@ class LevelManager {
   }
 
   /// Moves [source] to [target]. The existing folder is backed up, deleted on success and restored on failure.
-  Future<void> _replaceDirectory(String source, String target) async {
+  Future<void> _replaceDirectory(String source, String target, String backupSuffix) async {
     if (!await Directory(target).exists()) {
-      await Directory(source).rename(target);
+      await _renameWithRetry(Directory(source), target);
       return;
     }
 
-    final backup = p.join(library.tempPath, 'backup-${DateTime.now().microsecondsSinceEpoch}');
-    await Directory(target).rename(backup);
+    final backup = p.join(library.tempPath, 'backup-$backupSuffix');
+    await _renameWithRetry(Directory(target), backup);
     try {
-      await Directory(source).rename(target);
+      await _renameWithRetry(Directory(source), target);
     } catch (_) {
-      await Directory(backup).rename(target);
+      try {
+        await _renameWithRetry(Directory(backup), target);
+      } on FileSystemException {
+        // Don't mask the original failure; backup stays under tempPath for recovery.
+      }
       rethrow;
     }
     await _tryDeleteDirectory(backup);
+  }
+
+  /// Retries directory renames briefly on Windows, where antivirus scanners can hold a newly extracted folder.
+  static Future<void> _renameWithRetry(Directory directory, String newPath) async {
+    const delays = [Duration(milliseconds: 50), Duration(milliseconds: 150), Duration(milliseconds: 300)];
+    for (var attempt = 0; ; attempt++) {
+      try {
+        await directory.rename(newPath);
+        return;
+      } on FileSystemException {
+        if (!Platform.isWindows || attempt >= delays.length) rethrow;
+        await Future<void>.delayed(delays[attempt]);
+      }
+    }
+  }
+
+  static Future<T> _raceCancel<T>(Future<T> future, CancelToken? cancelToken) {
+    if (cancelToken == null) return future;
+    unawaited(future.then((_) {}, onError: (Object _) {}));
+    return Future.any([future, cancelToken.whenCancelled.then<T>((_) => throw const OperationCancelledException())]);
   }
 
   /// Relative path of the main .adofai. Prefers the CDN metadata, otherwise the largest .adofai file.

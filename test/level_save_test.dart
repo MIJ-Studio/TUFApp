@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -7,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
 import 'package:tufapp/core/l10n.dart';
+import 'package:tufapp/core/level_downloader.dart';
 import 'package:tufapp/core/level_library.dart';
 import 'package:tufapp/core/level_manager.dart';
 import 'package:tufapp/core/models/level.dart';
@@ -148,5 +150,50 @@ void main() {
         ),
       ),
     );
+  });
+
+  test('같은 폴더 이름을 쓰는 두 레벨을 동시에 받아도 서로 덮어쓰지 않는다', () async {
+    settings.levelFolderTemplate = '{artist} - {song}';
+    final results = await Future.wait([manager.install(level(101)), manager.install(level(102))]);
+    expect(results.map((r) => r.folderName).toSet(), hasLength(2));
+    for (final installed in results) {
+      expect(File(p.join(root.path, installed.folderName, 'main.adofai')).existsSync(), isTrue);
+    }
+    expect(library.getAll(), hasLength(2));
+  });
+
+  test('라이브러리를 열 때 지난번에 남은 임시 파일을 정리하고, 진행 중인 레벨은 pruneMissing에서 건너뛴다', () async {
+    final leftover = File(p.join(root.path, LevelLibrary.tempFolderName, 'stale.zip'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync('stale');
+    final reopened = await LevelLibrary.open(root.path);
+    expect(leftover.existsSync(), isFalse);
+
+    await reopened.set(
+      InstalledLevel(
+        levelId: 77,
+        song: 'Busy',
+        artist: 'A',
+        fileId: 'f',
+        folderName: '#77 Busy',
+        installedAt: DateTime(2026),
+      ),
+    );
+    expect(await reopened.pruneMissing(isBusy: (id) => id == 77), isEmpty);
+    expect(reopened.get(77), isNotNull);
+  });
+
+  test('메타데이터를 조회하는 중에 취소해도 기다리지 않고 바로 끝난다', () async {
+    final stuck = Completer<http.Response>();
+    final slowApi = TufApiClient(client: MockClient((_) => stuck.future));
+    addTearDown(slowApi.close);
+    final slowManager = LevelManager(slowApi, library, settings: () => settings);
+    final cancel = CancelToken();
+
+    final installing = slowManager.install(level(88), cancelToken: cancel);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    cancel.cancel();
+
+    await expectLater(installing.timeout(const Duration(seconds: 2)), throwsA(isA<OperationCancelledException>()));
   });
 }

@@ -1496,7 +1496,7 @@ class LibraryController extends ChangeNotifier implements RemembersView {
     notifyListeners();
 
     try {
-      final missing = await manager.library.pruneMissing();
+      final missing = await manager.library.pruneMissing(isBusy: (id) => installs.jobFor(id) != null);
       final result = await manager.checkUpdates(
         onProgress: (done, total) {
           updateCheckProgress = (done: done, total: total);
