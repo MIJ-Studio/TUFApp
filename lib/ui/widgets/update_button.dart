@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/controllers.dart';
+import '../../core/app_update.dart';
 import '../../core/l10n.dart';
+import '../theme.dart';
 import 'motion.dart';
 import 'smooth_scroll.dart';
 
@@ -59,43 +61,40 @@ class UpdateDialog extends StatelessWidget {
     final updates = app.updates;
     final theme = Theme.of(context);
     final muted = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final release = updates.release;
+    if (release == null) return const SizedBox.shrink();
+    final notes = release.notesIn(appLanguage);
 
     return ListenableBuilder(
       listenable: updates,
-      builder: (context, _) {
-        final release = updates.release;
-        if (release == null) return const SizedBox.shrink();
-        final notes = release.notesIn(appLanguage);
+      // Stays the same while the progress changes.
+      child: notes.isEmpty ? null : _Notes(notes),
+      builder: (context, notes) {
         return AlertDialog(
-          title: Text(l10n.appUpdateTitle(release.version)),
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 4,
+            children: [
+              Text(l10n.appUpdateTitle(release.version)),
+              Text(
+                [
+                  l10n.appUpdateCurrent(updates.currentVersion ?? '-'),
+                  if (release.installer case final installer? when installer.bytes > 0) formatBytes(installer.bytes),
+                ].join('  ·  '),
+                style: muted,
+              ),
+            ],
+          ),
           content: SizedBox(
             width: 480,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 16,
               children: [
-                Text(
-                  [
-                    l10n.appUpdateCurrent(updates.currentVersion ?? '-'),
-                    if (release.installer case final installer? when installer.bytes > 0) formatBytes(installer.bytes),
-                  ].join('  ·  '),
-                  style: muted,
-                ),
-                if (notes.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  Flexible(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 320),
-                      child: SmoothScrollView(
-                        child: SizedBox(width: double.infinity, child: SelectableText(notes)),
-                      ),
-                    ),
-                  ),
-                ],
-                if (updates.canInstall || updates.isRunning || updates.phase == UpdatePhase.failed) ...[
-                  const SizedBox(height: 16),
+                if (notes != null) Flexible(child: notes),
+                if (updates.canInstall || updates.isRunning || updates.phase == UpdatePhase.failed)
                   _UpdateState(updates: updates),
-                ],
               ],
             ),
           ),
@@ -117,6 +116,70 @@ class UpdateDialog extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// The release notes in a box of their own, which scrolls if they are long.
+class _Notes extends StatelessWidget {
+  const _Notes(this.lines);
+
+  final List<NoteLine> lines;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final body = theme.textTheme.bodyMedium;
+
+    Widget line(NoteLine line) => switch (line.kind) {
+      NoteKind.heading => Semantics(header: true, child: Text(line.text, style: theme.textTheme.titleSmallEmphasized)),
+      NoteKind.text => Text(line.text, style: body),
+      // Further lines of an item start below its text, not below the dot.
+      NoteKind.item => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
+        children: [
+          SelectionContainer.disabled(
+            child: Text('•', style: body?.copyWith(color: theme.colorScheme.primary)),
+          ),
+          Expanded(child: Text(line.text, style: body)),
+        ],
+      ),
+    };
+
+    return Container(
+      width: double.infinity,
+      constraints: const BoxConstraints(maxHeight: 360),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(color: theme.colorScheme.surfaceContainerLow, borderRadius: Corners.medium),
+      child: ScrollbarTheme(
+        // Clear of the round corners.
+        data: ScrollbarTheme.of(context).copyWith(mainAxisMargin: 8, crossAxisMargin: 4),
+        child: SmoothScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: SelectionArea(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final (i, note) in lines.indexed)
+                    Padding(
+                      padding: EdgeInsets.only(
+                        top: switch (note.kind) {
+                          _ when i == 0 => 0,
+                          NoteKind.heading => 16,
+                          NoteKind.item => 6,
+                          NoteKind.text => 8,
+                        },
+                      ),
+                      child: line(note),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

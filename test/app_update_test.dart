@@ -86,7 +86,11 @@ void main() {
         ),
       )!;
       expect(release.version, '1.2.0');
-      expect(release.notesIn(AppLanguage.ko), "What's Changed\n•  저장 공간 페이지 (#3)\n•  빠르게");
+      expect(release.notesIn(AppLanguage.ko), [
+        (kind: NoteKind.heading, text: "What's Changed"),
+        (kind: NoteKind.item, text: '저장 공간 페이지 (#3)'),
+        (kind: NoteKind.item, text: '빠르게'),
+      ]);
       expect(release.installer!.name, 'TUFApp-Setup-1.2.0.exe');
       expect(release.installer!.sha256, '${sha256.convert(_setup)}');
     });
@@ -94,14 +98,15 @@ void main() {
     test('변경 내역은 앱 언어의 것만, 설치 방법 없이 보여준다', () {
       const korean = '고쳤습니다.\r\n\r\n- 빠르게\r\n\r\n**설치:** 아래 파일을 실행하세요.\r\n경고가 뜰 수 있습니다.\r\n';
       const english = 'Fixes.\r\n\r\n- Faster\r\n\r\n**Install:** run the file below.\r\n';
-      String notes(String markdown, AppLanguage language) =>
-          AppRelease(version: '1.0.1', page: '', notes: markdown).notesIn(language);
+      List<String> notes(String markdown, AppLanguage language) => [
+        for (final line in AppRelease(version: '1.0.1', page: '', notes: markdown).notesIn(language)) line.text,
+      ];
 
       const both = '$korean\r\n---\r\n\r\n$english\r\n---\r\n\r\nNot approved by the TUF Dev Team.';
-      expect(notes(both, AppLanguage.ko), '고쳤습니다.\n\n•  빠르게');
-      expect(notes(both, AppLanguage.en), 'Fixes.\n\n•  Faster');
-      expect(notes(english, AppLanguage.ko), 'Fixes.\n\n•  Faster', reason: '그 언어의 것이 없으면 있는 것을 보여준다');
-      expect(notes('', AppLanguage.ko), '');
+      expect(notes(both, AppLanguage.ko), ['고쳤습니다.', '빠르게']);
+      expect(notes(both, AppLanguage.en), ['Fixes.', 'Faster']);
+      expect(notes(english, AppLanguage.ko), ['Fixes.', 'Faster'], reason: '그 언어의 것이 없으면 있는 것을 보여준다');
+      expect(notes('', AppLanguage.ko), isEmpty);
     });
 
     test('버전은 숫자로 비교한다', () {
@@ -360,7 +365,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('TUFApp 1.2.0'), findsOneWidget);
       expect(find.textContaining('지금 쓰는 버전: 1.0.0'), findsOneWidget);
-      expect(find.text('•  새 기능'), findsOneWidget);
+      expect(find.text('새 기능'), findsOneWidget);
       expect(find.text('업데이트하면 앱이 다시 시작됩니다.'), findsOneWidget);
 
       await tester.tap(find.widgetWithText(FilledButton, '업데이트'));

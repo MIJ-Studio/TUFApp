@@ -13,6 +13,11 @@ import 'l10n.dart';
 import 'level_downloader.dart';
 import 'tuf_api_client.dart';
 
+enum NoteKind { heading, item, text }
+
+/// A line of release notes, without its Markdown.
+typedef NoteLine = ({NoteKind kind, String text});
+
 /// A version of the app published on GitHub.
 class AppRelease {
   const AppRelease({required this.version, required this.page, this.notes = '', this.installer});
@@ -60,33 +65,42 @@ class AppRelease {
     return [for (final part in match[1]!.split('.')) int.parse(part)];
   }
 
-  /// The notes in one language, as plain text.
+  /// The notes in one language.
   ///
   /// Releases repeat their notes in Korean and English, with a line (---) in between. Without a part in the language
   /// this is the first one.
-  String notesIn(AppLanguage language) {
+  List<NoteLine> notesIn(AppLanguage language) {
     final parts = notes.replaceAll('\r', '').split(_line).map(_plain).where((part) => part.isNotEmpty).toList();
     final isKorean = language == AppLanguage.ko;
-    return parts.where((part) => _hangul.hasMatch(part) == isKorean).firstOrNull ?? parts.firstOrNull ?? '';
+    final part = parts.where((part) => _hangul.hasMatch(part) == isKorean).firstOrNull ?? parts.firstOrNull ?? '';
+    return [
+      for (final line in part.split('\n'))
+        if (line.trim() case final text when text.isNotEmpty)
+          if (_heading.firstMatch(text) case final match?)
+            (kind: NoteKind.heading, text: match[1]!)
+          else if (_item.firstMatch(text) case final match?)
+            (kind: NoteKind.item, text: match[1]!)
+          else
+            (kind: NoteKind.text, text: text),
+    ];
   }
 
   static final _line = RegExp(r'^-{3,} *$', multiLine: true);
   static final _hangul = RegExp('[가-힣]');
+  static final _heading = RegExp(r'^#+ +(.+)$');
+  static final _item = RegExp(r'^[-*] +(.+)$');
 
   /// How to install the setup program by hand, which the app does itself.
   static final _installing = RegExp(r'^\*\*(?:설치|Install):?\*\*.*(?:\n.+)*', multiLine: true);
 
-  /// Keeps the text and lists of Markdown.
+  /// Keeps the text, headings and lists of Markdown.
   static String _plain(String markdown) => markdown
       .replaceAll(_installing, '')
       .replaceAll(RegExp(r'<!--.*?-->', dotAll: true), '')
       .replaceAll(RegExp(r'^\**Full Changelog\**:.*$', multiLine: true), '')
       .replaceAll(RegExp(r'!\[[^\]]*\]\([^)]*\)'), '')
       .replaceAllMapped(RegExp(r'\[([^\]]+)\]\([^)]*\)'), (match) => match[1]!)
-      .replaceAll(RegExp(r'^#+ +', multiLine: true), '')
-      .replaceAllMapped(RegExp(r'^( *)[-*] +', multiLine: true), (match) => '${match[1]}•  ')
       .replaceAll(RegExp(r'\*\*|`'), '')
-      .replaceAll(RegExp(r'\n{3,}'), '\n\n')
       .trim();
 }
 
