@@ -2479,4 +2479,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updatesOnly => 'Updates only';
+
+  @override
+  String get keyboardShortcuts => 'Keyboard shortcuts';
+
+  @override
+  String get keyboardShortcutsHint => 'Navigation, search, zoom and library keys';
+
+  @override
+  String get shortcutsNavigation => 'Navigation';
+
+  @override
+  String get shortcutBackForward => 'Back / forward';
+
+  @override
+  String get shortcutSwitchTabs => 'Switch tabs';
+
+  @override
+  String get shortcutFocusSearch => 'Focus search';
+
+  @override
+  String get shortcutZoom => 'Zoom in / out / reset';
+
+  @override
+  String get shortcutScroll => 'Scroll page';
+
+  @override
+  String get shortcutLeaveOrClear => 'Leave search or clear selection';
+
+  @override
+  String get shortcutSelectItems => 'Move / extend selection';
+
+  @override
+  String get shortcutOpenOrUp => 'Open item / parent folder';
+
+  @override
+  String get shortcutRenameOrDelete => 'Rename / delete selected';
 }

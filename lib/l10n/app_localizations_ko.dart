@@ -2435,4 +2435,40 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get updatesOnly => '업데이트 있음만';
+
+  @override
+  String get keyboardShortcuts => '단축키';
+
+  @override
+  String get keyboardShortcutsHint => '이동, 검색, 화면 배율, 레벨 관리 단축키 보기';
+
+  @override
+  String get shortcutsNavigation => '탐색';
+
+  @override
+  String get shortcutBackForward => '뒤로 / 앞으로 (마우스 옆 버튼 포함)';
+
+  @override
+  String get shortcutSwitchTabs => '탭 이동';
+
+  @override
+  String get shortcutFocusSearch => '검색창으로 이동';
+
+  @override
+  String get shortcutZoom => '화면 배율 조절 / 초기화';
+
+  @override
+  String get shortcutScroll => '페이지 스크롤';
+
+  @override
+  String get shortcutLeaveOrClear => '입력창 벗어나기 / 선택 해제';
+
+  @override
+  String get shortcutSelectItems => '항목 이동 / 범위 선택';
+
+  @override
+  String get shortcutOpenOrUp => '항목 열기 / 상위 폴더';
+
+  @override
+  String get shortcutRenameOrDelete => '이름 바꾸기 / 삭제';
 }

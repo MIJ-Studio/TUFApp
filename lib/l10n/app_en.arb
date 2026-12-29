@@ -1954,5 +1954,17 @@
   "notAffiliated": "Not created or approved by 7th Beat Games or the TUF Dev Team.",
   "retryAll": "Retry all",
   "searchLibrary": "Search downloaded levels, artists, creators, folders...",
-  "updatesOnly": "Updates only"
+  "updatesOnly": "Updates only",
+  "keyboardShortcuts": "Keyboard shortcuts",
+  "keyboardShortcutsHint": "Navigation, search, zoom and library keys",
+  "shortcutsNavigation": "Navigation",
+  "shortcutBackForward": "Back / forward",
+  "shortcutSwitchTabs": "Switch tabs",
+  "shortcutFocusSearch": "Focus search",
+  "shortcutZoom": "Zoom in / out / reset",
+  "shortcutScroll": "Scroll page",
+  "shortcutLeaveOrClear": "Leave search or clear selection",
+  "shortcutSelectItems": "Move / extend selection",
+  "shortcutOpenOrUp": "Open item / parent folder",
+  "shortcutRenameOrDelete": "Rename / delete selected"
 }

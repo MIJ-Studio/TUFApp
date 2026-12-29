@@ -4219,6 +4219,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Updates only'**
   String get updatesOnly;
+
+  /// No description provided for @keyboardShortcuts.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyboard shortcuts'**
+  String get keyboardShortcuts;
+
+  /// No description provided for @keyboardShortcutsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Navigation, search, zoom and library keys'**
+  String get keyboardShortcutsHint;
+
+  /// No description provided for @shortcutsNavigation.
+  ///
+  /// In en, this message translates to:
+  /// **'Navigation'**
+  String get shortcutsNavigation;
+
+  /// No description provided for @shortcutBackForward.
+  ///
+  /// In en, this message translates to:
+  /// **'Back / forward'**
+  String get shortcutBackForward;
+
+  /// No description provided for @shortcutSwitchTabs.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch tabs'**
+  String get shortcutSwitchTabs;
+
+  /// No description provided for @shortcutFocusSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus search'**
+  String get shortcutFocusSearch;
+
+  /// No description provided for @shortcutZoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in / out / reset'**
+  String get shortcutZoom;
+
+  /// No description provided for @shortcutScroll.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll page'**
+  String get shortcutScroll;
+
+  /// No description provided for @shortcutLeaveOrClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave search or clear selection'**
+  String get shortcutLeaveOrClear;
+
+  /// No description provided for @shortcutSelectItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Move / extend selection'**
+  String get shortcutSelectItems;
+
+  /// No description provided for @shortcutOpenOrUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Open item / parent folder'**
+  String get shortcutOpenOrUp;
+
+  /// No description provided for @shortcutRenameOrDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename / delete selected'**
+  String get shortcutRenameOrDelete;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

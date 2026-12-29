@@ -6,6 +6,7 @@ import '../../core/l10n.dart';
 import '../../core/models/difficulty.dart';
 import '../../core/models/level.dart';
 import '../../core/tuf_api_client.dart';
+import '../theme.dart';
 import '../widgets/hover_tip.dart';
 import '../widgets/select_menu.dart';
 import '../widgets/setting_tiles.dart';
@@ -38,6 +39,7 @@ class SettingsPage extends StatelessWidget {
             tiles: [
               _LanguageSetting(app: app),
               _ZoomSetting(app: app),
+              const _ShortcutsSetting(),
             ],
           ),
           TileGroup(
@@ -96,6 +98,98 @@ class _ZoomSetting extends StatelessWidget {
       onChanged: app.setZoom,
     ),
   );
+}
+
+class _ShortcutsSetting extends StatelessWidget {
+  const _ShortcutsSetting();
+
+  @override
+  Widget build(BuildContext context) => SettingTile(
+    icon: Icons.keyboard_outlined,
+    title: l10n.keyboardShortcuts,
+    detail: Text(l10n.keyboardShortcutsHint),
+    onTap: () => _ShortcutsDialog.show(context),
+    control: const Icon(Icons.chevron_right),
+  );
+}
+
+/// Lists the app's keyboard shortcuts grouped by general navigation and library management.
+class _ShortcutsDialog extends StatelessWidget {
+  const _ShortcutsDialog();
+
+  static Future<void> show(BuildContext context) =>
+      showDialog(context: context, builder: (context) => const _ShortcutsDialog());
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    Widget keyCap(String label) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHighest,
+        borderRadius: Corners.extraSmall,
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Text(label, style: theme.textTheme.labelMedium),
+    );
+
+    Widget row(String description, List<String> keys) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        spacing: 16,
+        children: [
+          Expanded(child: Text(description, style: theme.textTheme.bodyMedium)),
+          Wrap(spacing: 6, runSpacing: 4, alignment: WrapAlignment.end, children: [for (final key in keys) keyCap(key)]),
+        ],
+      ),
+    );
+
+    Widget section(String title, List<Widget> rows) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: theme.textTheme.titleSmallEmphasized?.copyWith(color: colors.primary)),
+        const SizedBox(height: 6),
+        ...rows,
+      ],
+    );
+
+    return AlertDialog(
+      title: Text(l10n.keyboardShortcuts),
+      content: SizedBox(
+        width: 520,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 460),
+          child: SmoothScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 16,
+              children: [
+                section(l10n.shortcutsNavigation, [
+                  row(l10n.shortcutBackForward, const ['Alt + ← / →']),
+                  row(l10n.shortcutSwitchTabs, const ['Ctrl + 1–6', 'Ctrl + Tab']),
+                  row(l10n.shortcutFocusSearch, const ['Ctrl + F', 'Ctrl + K']),
+                  row(l10n.refresh, const ['F5', 'Ctrl + R']),
+                  row(l10n.shortcutZoom, const ['Ctrl + + / - / 0', 'Ctrl + Wheel']),
+                  row(l10n.shortcutScroll, const ['Space', 'PgUp / PgDn', 'Home / End']),
+                  row(l10n.shortcutLeaveOrClear, const ['Esc']),
+                ]),
+                section(l10n.library, [
+                  row(l10n.shortcutSelectItems, const ['↑ / ↓', 'Shift + Click']),
+                  row(l10n.shortcutOpenOrUp, const ['Enter', 'Backspace']),
+                  row(l10n.selectAllItems, const ['Ctrl + A']),
+                  row(l10n.shortcutRenameOrDelete, const ['F2', 'Delete']),
+                ]),
+              ],
+            ),
+          ),
+        ),
+      ),
+      actions: [FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.close))],
+    );
+  }
 }
 
 class _LibraryFolderSetting extends StatelessWidget {
