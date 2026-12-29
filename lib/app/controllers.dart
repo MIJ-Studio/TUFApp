@@ -254,28 +254,24 @@ class AppController extends ChangeNotifier {
 
   // ── Remembering how pages were left ──
 
-  final _rememberedViews = <String, RemembersView>{};
+  final _rememberedViews = <String, ({RemembersView page, VoidCallback listener})>{};
   Timer? _viewSaveTimer;
 
   /// Restores the saved view of [page] and saves it from now on.
   void _rememberView(String key, RemembersView page) {
     if (_rememberedViews.containsKey(key)) return;
     if (library.settings?.views[key] case final saved?) page.restoreView(saved);
-    _rememberedViews[key] = page;
-    page.addListener(_onViewChanged);
+    void listener() => _onViewChanged(key, page);
+    _rememberedViews[key] = (page: page, listener: listener);
+    page.addListener(listener);
   }
 
-  void _onViewChanged() {
+  void _onViewChanged(String key, RemembersView page) {
     final views = library.settings?.views;
     if (views == null) return;
-    var changed = false;
-    for (final MapEntry(:key, value: page) in _rememberedViews.entries) {
-      final view = page.saveView();
-      if (jsonEncode(view) == jsonEncode(views[key] ?? const {})) continue;
-      view.isEmpty ? views.remove(key) : views[key] = view;
-      changed = true;
-    }
-    if (!changed) return;
+    final view = page.saveView();
+    if (jsonEncode(view) == jsonEncode(views[key] ?? const {})) return;
+    view.isEmpty ? views.remove(key) : views[key] = view;
     // Dragging a slider changes it many times.
     _viewSaveTimer?.cancel();
     _viewSaveTimer = Timer(const Duration(milliseconds: 400), () => _saveSettings((_) {}));
@@ -362,6 +358,10 @@ class AppController extends ChangeNotifier {
 
   @override
   void dispose() {
+    for (final entry in _rememberedViews.values) {
+      entry.page.removeListener(entry.listener);
+    }
+    _rememberedViews.clear();
     installs.removeListener(library.onInstallsChanged);
     updates.dispose();
     _viewSaveTimer?.cancel();
@@ -1172,6 +1172,9 @@ class LibraryController extends ChangeNotifier implements RemembersView {
   String? _selectionCursor;
 
   LibrarySort sort = LibrarySort.name;
+  List<LibraryEntry>? _cachedEntries;
+  FolderContents? _cachedForContents;
+  LibrarySort? _cachedForSort;
 
   @override
   ViewState saveView() => {if (sort != LibrarySort.name) 'sort': sort.name};
@@ -1179,14 +1182,20 @@ class LibraryController extends ChangeNotifier implements RemembersView {
   @override
   void restoreView(ViewState saved) {
     sort = saved.choice('sort', LibrarySort.values) ?? sort;
+    _cachedEntries = null;
     notifyListeners();
   }
 
-  /// Entries in the chosen sort order, folders first.
+  /// Entries in the chosen sort order, folders first. Cached until [contents] or [sort] changes.
   List<LibraryEntry> get entries {
     final current = contents;
     if (current == null) return const [];
-    return [..._sorted(current.folders), ..._sorted(current.levels)];
+    if (_cachedEntries != null && identical(_cachedForContents, current) && _cachedForSort == sort) {
+      return _cachedEntries!;
+    }
+    _cachedForContents = current;
+    _cachedForSort = sort;
+    return _cachedEntries = List.unmodifiable([..._sorted(current.folders), ..._sorted(current.levels)]);
   }
 
   List<LibraryEntry> get selectedEntries => [
@@ -1215,6 +1224,7 @@ class LibraryController extends ChangeNotifier implements RemembersView {
   void setSort(LibrarySort value) {
     if (sort == value) return;
     sort = value;
+    _cachedEntries = null;
     notifyListeners();
   }
 
