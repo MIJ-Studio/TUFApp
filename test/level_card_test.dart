@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tufapp/app/controllers.dart';
 import 'package:tufapp/core/l10n.dart';
+import 'package:tufapp/core/level_library.dart';
 import 'package:tufapp/core/models/difficulty.dart';
 import 'package:tufapp/core/models/level.dart';
 import 'package:tufapp/ui/theme.dart';
@@ -143,5 +146,50 @@ void main() {
     expect(find.text('Download'), findsOneWidget);
     await pumpCard(tester, compact: true, textScale: 1.4);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('이미 받은 레벨의 버튼은 누르면 레벨 관리로 이동해 해당 레벨을 선택한다', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('tufapp_card_reveal_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    Directory('${dir.path}/Song').createSync();
+
+    final app = AppController();
+    addTearDown(app.dispose);
+    await tester.runAsync(() async {
+      await app.library.open(dir.path);
+      await app.library.library!.set(
+        InstalledLevel(
+          levelId: level.id,
+          song: level.song,
+          artist: level.artist,
+          fileId: 'abc',
+          folderName: 'Song',
+          sizeBytes: 10,
+          installedAt: DateTime(2026),
+        ),
+      );
+      await app.library.refreshContents();
+    });
+
+    await tester.binding.setSurfaceSize(const Size(1280, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      AppScope(
+        controller: app,
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          home: Scaffold(body: SizedBox(width: 1100, child: LevelCard(level: level, compact: false))),
+        ),
+      ),
+    );
+
+    final downloadedBtn = find.text(l10n.downloaded);
+    expect(downloadedBtn, findsOneWidget);
+    await tester.tap(downloadedBtn);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump();
+
+    expect(app.page, AppPage.library);
+    expect(app.library.selection, contains('Song'));
   });
 }

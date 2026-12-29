@@ -915,7 +915,8 @@ class LevelInstallButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final installs = AppScope.of(context).installs;
+    final app = AppScope.of(context);
+    final installs = app.installs;
 
     return ListenableBuilder(
       listenable: installs,
@@ -928,14 +929,16 @@ class LevelInstallButton extends StatelessWidget {
           scale: true,
           child: KeyedSubtree(
             key: ValueKey(job != null ? 'job' : state),
-            child: job != null ? JobProgressIndicator(job: job) : _buttonFor(installs, state),
+            child: job != null ? JobProgressIndicator(job: job) : _buttonFor(context, app, state),
           ),
         );
       },
     );
   }
 
-  Widget _buttonFor(InstallCenter installs, LevelInstallState state) {
+  Widget _buttonFor(BuildContext context, AppController app, LevelInstallState state) {
+    final installs = app.installs;
+    final colors = Theme.of(context).colorScheme;
     return switch (state) {
       LevelInstallState.notInstalled => FilledButton.icon(
         onPressed: () => installs.install(level),
@@ -947,10 +950,21 @@ class LevelInstallButton extends StatelessWidget {
         icon: const Icon(Icons.update),
         label: Text(l10n.update),
       ),
-      LevelInstallState.installed => OutlinedButton.icon(
-        onPressed: null,
-        icon: const Icon(Icons.check),
-        label: Text(l10n.downloaded),
+      LevelInstallState.installed => HoverTip(
+        message: l10n.showInLibrary,
+        child: OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: colors.onSurfaceVariant,
+            side: BorderSide(color: colors.outlineVariant),
+          ),
+          onPressed: () {
+            Navigator.of(context).popUntil((route) => route.isFirst);
+            app.setPage(AppPage.library);
+            app.library.reveal(level.id);
+          },
+          icon: const Icon(Icons.check),
+          label: Text(l10n.downloaded),
+        ),
       ),
       LevelInstallState.notDownloadable => TextButton(onPressed: null, child: Text(l10n.noLink)),
     };
