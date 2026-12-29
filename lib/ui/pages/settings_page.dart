@@ -57,6 +57,9 @@ class SettingsPage extends StatelessWidget {
   }
 }
 
+/// Shared width for dropdown menus on the settings page so "시스템 언어 (한국어)" never clips.
+const _settingsMenuWidth = 248.0;
+
 class _LanguageSetting extends StatelessWidget {
   const _LanguageSetting({required this.app});
 
@@ -70,7 +73,7 @@ class _LanguageSetting extends StatelessWidget {
     icon: Icons.translate,
     title: l10n.language,
     control: SelectMenu<String>(
-      width: 200,
+      width: _settingsMenuWidth,
       selected: app.languageChoice?.code ?? _system,
       choices: [
         (_system, l10n.systemLanguage(AppLanguage.system.nativeName)),
@@ -92,7 +95,7 @@ class _ZoomSetting extends StatelessWidget {
     title: l10n.uiScale,
     detail: Text(l10n.uiScaleHint),
     control: SelectMenu<double>(
-      width: 200,
+      width: _settingsMenuWidth,
       selected: app.zoom,
       choices: [for (final zoom in AppController.zoomLevels) (zoom, '${(zoom * 100).round()}%')],
       onChanged: app.setZoom,
