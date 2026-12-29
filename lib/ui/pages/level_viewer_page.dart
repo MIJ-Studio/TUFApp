@@ -45,6 +45,7 @@ class LevelViewerPage extends StatefulWidget {
 
 class _LevelViewerPageState extends State<LevelViewerPage> {
   final _scroll = SmoothScrollController();
+  final _showSongInBar = ValueNotifier<bool>(false);
 
   late Level _level = widget.level;
   LevelDetail? _detail;
@@ -59,6 +60,18 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
   bool _passesShown = false;
 
   @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    if (!_scroll.hasClients) return;
+    final show = _scroll.offset > 140;
+    if (_showSongInBar.value != show) _showSongInBar.value = show;
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     // AppScope can't be read in initState. Load only once.
@@ -69,7 +82,9 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
 
   @override
   void dispose() {
+    _scroll.removeListener(_onScroll);
     _scroll.dispose();
+    _showSongInBar.dispose();
     super.dispose();
   }
 
@@ -132,7 +147,26 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
             onPressed: () => Navigator.of(context).maybePop(),
             icon: const Icon(Icons.arrow_back),
           ),
-          title: Text('#${_level.id}'),
+          title: ValueListenableBuilder<bool>(
+            valueListenable: _showSongInBar,
+            builder: (context, showSong, _) => Row(
+              children: [
+                Text('#${_level.id}'),
+                Expanded(
+                  child: AnimatedOpacity(
+                    opacity: showSong ? 1 : 0,
+                    duration: Motion.fast,
+                    curve: Motion.standard,
+                    child: Text(
+                      '  ·  ${_level.song}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
         body: SmoothScrollbar(
           controller: _scroll,
