@@ -72,6 +72,10 @@ class _EmbeddedPageState extends State<EmbeddedPage> {
   bool _loaded = false;
 
   double? _zoom;
+  File? _frameFile;
+
+  static int _frameSeq = 0;
+  static bool _cleanedOldFrames = false;
 
   @override
   void initState() {
@@ -86,7 +90,11 @@ class _EmbeddedPageState extends State<EmbeddedPage> {
       subscription.cancel();
     }
     _fullScreenFocus.dispose();
-    _OpenWebViews.close(_controller);
+    final frameFile = _frameFile;
+    _frameFile = null;
+    _OpenWebViews.close(_controller).whenComplete(() {
+      if (frameFile != null) unawaited(frameFile.delete().catchError((_) => frameFile));
+    });
     super.dispose();
   }
 
@@ -204,10 +212,14 @@ class _EmbeddedPageState extends State<EmbeddedPage> {
   static const _host = 'player.tufapp.local';
 
   /// Writes the page holding the frame to a temp folder and returns its path.
-  /// The level and pass pages can be open on top of each other, so each address gets its own file.
+  /// Each widget instance gets its own file so concurrent embeds never collide, and deletes it on dispose.
   Future<String> _writeFramePage() async {
     final folder = await Directory(p.join(Directory.systemTemp.path, 'tufapp-player')).create(recursive: true);
-    final page = File(p.join(folder.path, 'player-${widget.url.hashCode.toUnsigned(32)}.html'));
+    if (!_cleanedOldFrames) {
+      _cleanedOldFrames = true;
+      unawaited(_cleanOldFramePages(folder));
+    }
+    final page = File(p.join(folder.path, 'player-$pid-${++_frameSeq}.html'));
     const escape = HtmlEscape(HtmlEscapeMode.attribute);
     await page.writeAsString('''
 <!DOCTYPE html>
@@ -222,7 +234,27 @@ class _EmbeddedPageState extends State<EmbeddedPage> {
   </body>
 </html>
 ''');
+    _frameFile = page;
     return page.path;
+  }
+
+  static Future<void> _cleanOldFramePages(Directory folder) async {
+    final cutoff = DateTime.now().subtract(const Duration(hours: 24));
+    try {
+      await for (final entity in folder.list()) {
+        if (entity is! File || !p.basename(entity.path).startsWith('player-')) continue;
+        final stat = await entity.stat();
+        if (stat.modified.isBefore(cutoff)) {
+          try {
+            await entity.delete();
+          } on FileSystemException {
+            // Still in use by another instance.
+          }
+        }
+      }
+    } on FileSystemException {
+      // Best-effort cleanup.
+    }
   }
 
   // ───────────────────────── Drawing ─────────────────────────
