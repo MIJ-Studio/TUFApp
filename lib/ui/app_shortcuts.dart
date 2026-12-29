@@ -396,9 +396,9 @@ class AppShortcuts extends StatelessWidget {
               enabled: (_) => _editingText && !observer.popupOpen,
             ),
           },
-          child: ListenableBuilder(
-            listenable: app,
-            builder: (context, child) => _Zoom(zoom: app.zoom, child: child!),
+          child: ValueListenableBuilder<double>(
+            valueListenable: app.zoomNotifier,
+            builder: (context, zoom, child) => _Zoom(zoom: zoom, child: child!),
             child: child,
           ),
         ),

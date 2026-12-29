@@ -116,13 +116,19 @@ class AppController extends ChangeNotifier {
   /// Overall progress (0-1) of the work going on in the background, or null when there is none.
   double? get workProgress => downloadProgress ?? library.workProgress ?? updates.progress;
 
-  AppPage page = AppPage.levels;
-  String status = l10n.loading;
+  final ValueNotifier<AppPage> pageNotifier = ValueNotifier(AppPage.levels);
+  final ValueNotifier<String> statusNotifier = ValueNotifier(l10n.loading);
+  final ValueNotifier<double> zoomNotifier = ValueNotifier(1);
+
+  AppPage get page => pageNotifier.value;
+  set page(AppPage value) => pageNotifier.value = value;
+  String get status => statusNotifier.value;
+  set status(String value) => statusNotifier.value = value;
   String? startupError;
 
   void setPage(AppPage value) {
     if (page == value) return;
-    page = value;
+    pageNotifier.value = value;
     history.clearForward();
     // Lists other than levels are loaded the first time their page is shown.
     switch (value) {
@@ -143,8 +149,7 @@ class AppController extends ChangeNotifier {
   }
 
   void setStatus(String message) {
-    status = message;
-    notifyListeners();
+    statusNotifier.value = message;
   }
 
   final _errors = StreamController<String>.broadcast();
@@ -171,7 +176,8 @@ class AppController extends ChangeNotifier {
   }
 
   /// UI zoom factor (1 = 100%). The whole UI is scaled, like zooming a web page.
-  double zoom = 1;
+  double get zoom => zoomNotifier.value;
+  set zoom(double value) => zoomNotifier.value = value;
 
   /// Zoom steps, the same as browsers use.
   static const zoomLevels = [0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0];
@@ -185,8 +191,9 @@ class AppController extends ChangeNotifier {
   Future<void> setZoom(double value) async {
     final clamped = value.clamp(zoomLevels.first, zoomLevels.last);
     if (clamped == zoom) return;
-    zoom = clamped;
+    zoomNotifier.value = clamped;
     setStatus(l10n.zoomPercent((zoom * 100).round()));
+    notifyListeners();
     await _saveSettings((settings) => settings.zoom = zoom == 1 ? null : zoom);
   }
 
@@ -276,7 +283,10 @@ class AppController extends ChangeNotifier {
 
   /// [settings] are the settings main() already read to pick the language early (read here if null).
   Future<void> initialize({AppSettings? settings}) async {
-    startupError = null;
+    if (startupError != null) {
+      startupError = null;
+      notifyListeners();
+    }
     setStatus(l10n.loading);
 
     try {
@@ -330,6 +340,7 @@ class AppController extends ChangeNotifier {
   void _failStartup(String message) {
     startupError = message;
     setStatus(l10n.couldNotStart(message));
+    notifyListeners();
   }
 
   Difficulty? difficultyNamed(String? name) => levels.catalog?.named(name);
@@ -355,6 +366,9 @@ class AppController extends ChangeNotifier {
     updates.dispose();
     _viewSaveTimer?.cancel();
     _errors.close();
+    pageNotifier.dispose();
+    statusNotifier.dispose();
+    zoomNotifier.dispose();
     levels.dispose();
     library.dispose();
     packs.dispose();

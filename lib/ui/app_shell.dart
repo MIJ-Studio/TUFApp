@@ -39,15 +39,16 @@ class _AppShellState extends State<AppShell> with SingleTickerProviderStateMixin
     super.didChangeDependencies();
     final app = AppScope.of(context);
     if (!identical(app, _app)) {
-      _app?.removeListener(_syncTabWithPage);
-      _app = app..addListener(_syncTabWithPage);
+      _app?.pageNotifier.removeListener(_syncTabWithPage);
+      _app = app;
+      app.pageNotifier.addListener(_syncTabWithPage);
       _tabs.index = app.page.index;
     }
   }
 
   @override
   void dispose() {
-    _app?.removeListener(_syncTabWithPage);
+    _app?.pageNotifier.removeListener(_syncTabWithPage);
     _tabs.dispose();
     super.dispose();
   }
@@ -161,15 +162,15 @@ class _AppShellState extends State<AppShell> with SingleTickerProviderStateMixin
               ),
               LayoutId(
                 id: _BarSlot.status,
-                child: ListenableBuilder(
-                  listenable: app,
-                  builder: (context, _) => FadeSwitcher(
+                child: ValueListenableBuilder<String>(
+                  valueListenable: app.statusNotifier,
+                  builder: (context, status, _) => FadeSwitcher(
                     alignment: Alignment.centerRight,
                     child: HoverTip.whenCut(
-                      key: ValueKey(app.status),
-                      message: app.status,
+                      key: ValueKey(status),
+                      message: status,
                       child: Text(
-                        app.status,
+                        status,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
@@ -193,17 +194,17 @@ class _AppShellState extends State<AppShell> with SingleTickerProviderStateMixin
           const SizedBox(width: 8),
         ],
       ),
-      body: ListenableBuilder(
-        listenable: app,
-        builder: (context, _) => Stack(
+      body: ValueListenableBuilder<AppPage>(
+        valueListenable: app.pageNotifier,
+        builder: (context, page, _) => Stack(
           fit: StackFit.expand,
           children: [
-            _PageLayer(page: AppPage.levels, active: app.page, child: const LevelsPage()),
-            _PageLayer(page: AppPage.packs, active: app.page, child: const PacksPage()),
-            _PageLayer(page: AppPage.clears, active: app.page, child: const ClearsPage()),
-            _PageLayer(page: AppPage.leaderboard, active: app.page, child: const LeaderboardPage()),
-            _PageLayer(page: AppPage.creators, active: app.page, child: const CreatorsPage()),
-            _PageLayer(page: AppPage.library, active: app.page, child: const LibraryPage()),
+            _PageLayer(page: AppPage.levels, active: page, child: const LevelsPage()),
+            _PageLayer(page: AppPage.packs, active: page, child: const PacksPage()),
+            _PageLayer(page: AppPage.clears, active: page, child: const ClearsPage()),
+            _PageLayer(page: AppPage.leaderboard, active: page, child: const LeaderboardPage()),
+            _PageLayer(page: AppPage.creators, active: page, child: const CreatorsPage()),
+            _PageLayer(page: AppPage.library, active: page, child: const LibraryPage()),
           ],
         ),
       ),
