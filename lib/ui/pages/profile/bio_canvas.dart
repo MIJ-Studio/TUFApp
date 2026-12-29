@@ -463,6 +463,12 @@ class _EmbedBlockState extends State<_EmbedBlock> {
   late bool _playable = EmbeddedVideo.canPlay(widget.block.url);
 
   @override
+  void didUpdateWidget(_EmbedBlock oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.block.url != widget.block.url) _playable = EmbeddedVideo.canPlay(widget.block.url);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final block = widget.block;
     final title = block.title;
@@ -482,7 +488,12 @@ class _EmbedBlockState extends State<_EmbedBlock> {
             child: ColoredBox(
               color: _BioColors.surface,
               child: _playable
-                  ? EmbeddedVideo(videoLink: block.url, onUnavailable: () => setState(() => _playable = false))
+                  ? EmbeddedVideo(
+                      videoLink: block.url,
+                      onUnavailable: () {
+                        if (mounted) setState(() => _playable = false);
+                      },
+                    )
                   : Material(
                       type: MaterialType.transparency,
                       child: InkWell(

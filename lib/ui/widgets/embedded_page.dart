@@ -84,6 +84,8 @@ class _EmbeddedPageState extends State<EmbeddedPage> with RouteAware {
 
   double? _zoom;
   File? _frameFile;
+  bool _hostMapped = false;
+  bool _mediaScriptRegistered = false;
 
   static int _frameSeq = 0;
   static bool _cleanedOldFrames = false;
@@ -94,6 +96,16 @@ class _EmbeddedPageState extends State<EmbeddedPage> with RouteAware {
   void initState() {
     super.initState();
     _start();
+  }
+
+  @override
+  void didUpdateWidget(EmbeddedPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.url != oldWidget.url ||
+        widget.framed != oldWidget.framed ||
+        widget.referrerPolicy != oldWidget.referrerPolicy) {
+      if (_ready) unawaited(_loadCurrent());
+    }
   }
 
   @override
@@ -264,18 +276,31 @@ class _EmbeddedPageState extends State<EmbeddedPage> with RouteAware {
         return;
       }
       final frame = widget.framed ? await _writeFramePage() : null;
-      if (!mounted) return;
+      if (!mounted) {
+        if (frame != null) unawaited(frame.delete().catchError((_) => frame));
+        return;
+      }
 
       await _OpenWebViews.create(_controller);
+      if (!mounted) {
+        if (frame != null) unawaited(frame.delete().catchError((_) => frame));
+        return;
+      }
       // Keep the page from opening new windows (ads or "Watch on ...").
       await _controller.setPopupWindowPolicy(WebviewPopupWindowPolicy.deny);
       await _controller.setBackgroundColor(Colors.transparent);
       if (frame != null) {
-        await _controller.addVirtualHostNameMapping(_host, p.dirname(frame), WebviewHostResourceAccessKind.allow);
+        await _controller.addVirtualHostNameMapping(_host, p.dirname(frame.path), WebviewHostResourceAccessKind.allow);
+        _hostMapped = true;
       } else {
         await _controller.addScriptToExecuteOnDocumentCreated(_mediaControlScript);
+        _mediaScriptRegistered = true;
       }
-      if (!mounted) return;
+      if (!mounted) {
+        if (frame != null) unawaited(frame.delete().catchError((_) => frame));
+        return;
+      }
+      _frameFile = frame;
       _subscriptions
         ..add(
           _controller.loadingState.where((state) => state == LoadingState.navigationCompleted).listen((_) {
@@ -284,16 +309,59 @@ class _EmbeddedPageState extends State<EmbeddedPage> with RouteAware {
             if (_isHidden) unawaited(_runScript('window.__tufPause?.()'));
           }),
         )
-        ..add(_controller.containsFullScreenElementChanged.listen(_setFullScreen))
-        ..add(_controller.url.listen((url) => widget.onUrlChanged?.call(url)))
+        ..add(
+          _controller.containsFullScreenElementChanged.listen((on) {
+            if (mounted) _setFullScreen(on);
+          }),
+        )
+        ..add(
+          _controller.url.listen((url) {
+            if (mounted) widget.onUrlChanged?.call(url);
+          }),
+        )
         ..add(
           _controller.onLoadError
               // Not an error: the page went elsewhere before it finished loading.
               .where((error) => error != WebErrorStatus.WebErrorStatusOperationCanceled)
-              .listen((_) => widget.onUnavailable()),
+              .listen((_) {
+                if (mounted) widget.onUnavailable();
+              }),
         );
       setState(() => _ready = true);
-      await _controller.loadUrl(frame == null ? widget.url : 'https://$_host/${p.basename(frame)}');
+      await _controller.loadUrl(frame == null ? widget.url : 'https://$_host/${p.basename(frame.path)}');
+      if (mounted && _isHidden) _syncVisibility();
+    } on Exception {
+      if (mounted) widget.onUnavailable();
+    }
+  }
+
+  Future<void> _loadCurrent() async {
+    final targetUrl = widget.url;
+    final targetFramed = widget.framed;
+    final targetReferrer = widget.referrerPolicy;
+    try {
+      final frame = targetFramed ? await _writeFramePage(url: targetUrl, referrerPolicy: targetReferrer) : null;
+      if (!mounted || widget.url != targetUrl || widget.framed != targetFramed) {
+        if (frame != null) unawaited(frame.delete().catchError((_) => frame));
+        return;
+      }
+      if (frame != null && !_hostMapped) {
+        await _controller.addVirtualHostNameMapping(_host, p.dirname(frame.path), WebviewHostResourceAccessKind.allow);
+        _hostMapped = true;
+      } else if (frame == null && !_mediaScriptRegistered) {
+        await _controller.addScriptToExecuteOnDocumentCreated(_mediaControlScript);
+        _mediaScriptRegistered = true;
+      }
+      if (!mounted) {
+        if (frame != null) unawaited(frame.delete().catchError((_) => frame));
+        return;
+      }
+      final previous = _frameFile;
+      _frameFile = frame;
+      _mediaPaused = false;
+      setState(() => _loaded = false);
+      await _controller.loadUrl(frame == null ? targetUrl : 'https://$_host/${p.basename(frame.path)}');
+      if (previous != null) unawaited(previous.delete().catchError((_) => previous));
       if (mounted && _isHidden) _syncVisibility();
     } on Exception {
       if (mounted) widget.onUnavailable();
@@ -323,11 +391,11 @@ class _EmbeddedPageState extends State<EmbeddedPage> with RouteAware {
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (_isFullScreen && event.logicalKey == LogicalKeyboardKey.escape) {
-      if (event is KeyDownEvent) _controller.executeScript('document.exitFullscreen()');
+      if (event is KeyDownEvent) unawaited(_runScript('document.exitFullscreen?.()'));
       return KeyEventResult.handled;
     }
     // A frame's page belongs to another site, which scripts can't reach.
-    if (widget.framed || !_loaded) return KeyEventResult.ignored;
+    if (widget.framed || !_loaded || _isHidden) return KeyEventResult.ignored;
 
     final code = _domCodes[event.physicalKey];
     final keyboard = HardwareKeyboard.instance;
@@ -359,13 +427,15 @@ class _EmbeddedPageState extends State<EmbeddedPage> with RouteAware {
     });
     final type = event is KeyUpEvent ? 'keyup' : 'keydown';
     // Made-up key events don't press the focused button, so that is done here.
-    _controller.executeScript('''
+    unawaited(
+      _runScript('''
 (() => {
   const target = document.activeElement || document.body;
   const event = new KeyboardEvent('$type', $options);
   if (target.dispatchEvent(event) && event.type === 'keydown' && !event.repeat &&
       (event.code === 'Space' || event.code === 'Enter') && target.matches('button, a, [role="button"]')) target.click();
-})()''');
+})()'''),
+    );
     return KeyEventResult.handled;
   }
 
@@ -374,9 +444,9 @@ class _EmbeddedPageState extends State<EmbeddedPage> with RouteAware {
   /// Fake host used only inside the app; the page on it holds the frame.
   static const _host = 'player.tufapp.local';
 
-  /// Writes the page holding the frame to a temp folder and returns its path.
+  /// Writes the page holding the frame to a temp folder and returns the created file.
   /// Each widget instance gets its own file so concurrent embeds never collide, and deletes it on dispose.
-  Future<String> _writeFramePage() async {
+  Future<File> _writeFramePage({String? url, String? referrerPolicy}) async {
     final folder = await Directory(p.join(Directory.systemTemp.path, 'tufapp-player')).create(recursive: true);
     if (!_cleanedOldFrames) {
       _cleanedOldFrames = true;
@@ -392,7 +462,7 @@ class _EmbeddedPageState extends State<EmbeddedPage> with RouteAware {
     iframe { border: 0; width: 100%; height: 100%; display: block; }
   </style></head>
   <body>
-    <iframe src="${escape.convert(widget.url)}" referrerpolicy="${widget.referrerPolicy}" scrolling="no"
+    <iframe src="${escape.convert(url ?? widget.url)}" referrerpolicy="${referrerPolicy ?? widget.referrerPolicy}" scrolling="no"
       allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>
     <script>
       const frame = document.querySelector('iframe');
@@ -426,8 +496,7 @@ class _EmbeddedPageState extends State<EmbeddedPage> with RouteAware {
   </body>
 </html>
 ''');
-    _frameFile = page;
-    return page.path;
+    return page;
   }
 
   static Future<void> _cleanOldFramePages(Directory folder) async {
@@ -458,11 +527,12 @@ class _EmbeddedPageState extends State<EmbeddedPage> with RouteAware {
   /// laid out in screen pixels at scale 1, and the page itself is zoomed to keep its controls the same size.
   Widget _page(double pixelRatio) => LayoutBuilder(
     builder: (context, constraints) {
+      if (constraints.maxWidth <= 0 || constraints.maxHeight <= 0) return const SizedBox.shrink();
       final width = (constraints.maxWidth * pixelRatio).ceilToDouble();
       final height = (constraints.maxHeight * pixelRatio).ceilToDouble();
       if (pixelRatio != _zoom) {
         _zoom = pixelRatio;
-        _controller.setZoomFactor(pixelRatio);
+        unawaited(_controller.setZoomFactor(pixelRatio).catchError((Object _) {}));
       }
       return ClipRect(
         // Rounded up to whole pixels, so it can stick out by less than one.
@@ -503,6 +573,9 @@ class _EmbeddedPageState extends State<EmbeddedPage> with RouteAware {
       autofocus: widget.takesKeys,
       canRequestFocus: widget.takesKeys,
       skipTraversal: !widget.takesKeys,
+      onFocusChange: (focused) {
+        if (!focused) _keysDown.clear();
+      },
       onKeyEvent: widget.takesKeys ? _onKey : null,
       child: Stack(
         fit: StackFit.expand,

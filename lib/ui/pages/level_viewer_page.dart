@@ -457,6 +457,12 @@ class _VideoPreviewState extends State<_VideoPreview> {
   bool _failed = false;
 
   @override
+  void didUpdateWidget(_VideoPreview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.videoLink != widget.videoLink) _failed = false;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final embed = !_failed && EmbeddedVideo.canPlay(widget.videoLink);
 

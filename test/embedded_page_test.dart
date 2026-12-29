@@ -18,6 +18,7 @@ class _Plugin {
           await created?.future;
           _answer('io.jns.webview.win/7', (call) async {
             viewCalls.add(call.method);
+            if (call.method == 'loadUrl') loadedUrls.add(call.arguments as String);
             return null;
           });
           _answer('io.jns.webview.win/7/events', (_) async => null);
@@ -33,6 +34,7 @@ class _Plugin {
   final WidgetTester tester;
   final calls = <String>[];
   final viewCalls = <String>[];
+  final loadedUrls = <String>[];
   final closed = <int>[];
 
   /// Creating or closing a web view waits for these.
@@ -167,5 +169,24 @@ void main() {
     await tester.pump();
     await pumpMessages(tester);
     expect(plugin.viewCalls, contains('resume'));
+  });
+
+  testWidgets('주소가 바뀌면 같은 웹뷰에서 새 주소를 다시 불러온다', (tester) async {
+    final plugin = _Plugin(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: EmbeddedPage(url: 'https://example.com/one', onUnavailable: () => fail('web view unavailable')),
+      ),
+    );
+    await pumpMessages(tester);
+    expect(plugin.loadedUrls, ['https://example.com/one']);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: EmbeddedPage(url: 'https://example.com/two', onUnavailable: () => fail('web view unavailable')),
+      ),
+    );
+    await pumpMessages(tester);
+    expect(plugin.loadedUrls, ['https://example.com/one', 'https://example.com/two']);
   });
 }

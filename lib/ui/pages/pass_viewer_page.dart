@@ -584,6 +584,12 @@ class _PassVideoState extends State<_PassVideo> {
   bool _failed = false;
 
   @override
+  void didUpdateWidget(_PassVideo oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.videoLink != widget.videoLink) _failed = false;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final theme = Theme.of(context);
@@ -637,6 +643,12 @@ class _PassReplay extends StatefulWidget {
 class _PassReplayState extends State<_PassReplay> {
   bool _open = false;
   bool _failed = false;
+
+  @override
+  void didUpdateWidget(_PassReplay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.url != widget.url) _failed = false;
+  }
 
   @override
   Widget build(BuildContext context) {
