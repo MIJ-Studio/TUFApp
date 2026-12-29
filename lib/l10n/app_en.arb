@@ -1951,5 +1951,6 @@
   "reportProblem": "Report a problem",
   "licenses": "Licenses",
   "openSourceLicenses": "Open source licenses",
-  "notAffiliated": "Not created or approved by 7th Beat Games or the TUF Dev Team."
+  "notAffiliated": "Not created or approved by 7th Beat Games or the TUF Dev Team.",
+  "retryAll": "Retry all"
 }

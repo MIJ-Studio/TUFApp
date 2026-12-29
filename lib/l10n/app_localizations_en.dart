@@ -2470,4 +2470,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notAffiliated => 'Not created or approved by 7th Beat Games or the TUF Dev Team.';
+
+  @override
+  String get retryAll => 'Retry all';
 }

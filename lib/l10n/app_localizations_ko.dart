@@ -2426,4 +2426,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get notAffiliated => '7th Beat Games와 TUF 개발팀이 만들거나 승인한 앱이 아닙니다.';
+
+  @override
+  String get retryAll => '모두 다시 시도';
 }

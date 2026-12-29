@@ -4201,6 +4201,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not created or approved by 7th Beat Games or the TUF Dev Team.'**
   String get notAffiliated;
+
+  /// No description provided for @retryAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry all'**
+  String get retryAll;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

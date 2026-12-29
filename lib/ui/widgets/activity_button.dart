@@ -89,7 +89,17 @@ class _ProgressRing extends StatelessWidget {
         children: [
           Positioned.fill(
             child: !downloading
-                ? const CircularProgressIndicator(strokeWidth: 2.5)
+                ? switch (app.library.workProgress) {
+                    final progress? when progress > 0 => SmoothProgress(
+                      value: progress,
+                      builder: (context, value) => CircularProgressIndicator(
+                        value: value,
+                        strokeWidth: 2.5,
+                        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                      ),
+                    ),
+                    _ => const CircularProgressIndicator(strokeWidth: 2.5),
+                  }
                 : ListenableBuilder(
                     listenable: Listenable.merge([...running, ?download]),
                     builder: (context, _) => SmoothProgress(
@@ -148,7 +158,7 @@ class _ActivityPanelState extends State<_ActivityPanel> {
           final maintenance = app.library.maintenanceProgress;
           final recent = installs.recent;
           final rows = [
-            if (maintenance != null) _MaintenanceRow(text: maintenance),
+            if (maintenance != null) _MaintenanceRow(text: maintenance, progress: app.library.workProgress),
             if (download != null) _PackRow(download: download),
             // Started in this order, so the waiting ones are at the end.
             for (final job in installs.jobs.take(_maxJobs)) _JobRow(key: ObjectKey(job), job: job),
@@ -230,6 +240,7 @@ class _RecentHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final installs = AppScope.of(context).installs;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 8, 0),
       child: Row(
@@ -240,7 +251,9 @@ class _RecentHeader extends StatelessWidget {
               style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
           ),
-          TextButton(onPressed: AppScope.of(context).installs.clearRecent, child: Text(l10n.clearHistory)),
+          if (installs.failedCount > 0)
+            TextButton(onPressed: installs.retryFailed, child: Text(l10n.retryAll)),
+          TextButton(onPressed: installs.clearRecent, child: Text(l10n.clearHistory)),
         ],
       ),
     );
@@ -314,13 +327,14 @@ class _ActivityRow extends StatelessWidget {
 }
 
 class _MaintenanceRow extends StatelessWidget {
-  const _MaintenanceRow({required this.text});
+  const _MaintenanceRow({required this.text, this.progress});
 
   final String text;
+  final double? progress;
 
   @override
   Widget build(BuildContext context) =>
-      _ActivityRow(leading: const Icon(Icons.sync), title: l10n.library, detail: text);
+      _ActivityRow(leading: const Icon(Icons.sync), title: l10n.library, detail: text, progress: progress);
 }
 
 class _PackRow extends StatelessWidget {

@@ -679,6 +679,14 @@ class InstallCenter extends ChangeNotifier {
   /// Starts a failed download again, into the same folder.
   Future<bool> retry(InstallJob job) => install(job.level, parentFolder: job.parentFolder);
 
+  /// Retries every failed download in [recent].
+  Future<void> retryFailed() async {
+    final failed = _recent.where((job) => job.phase == InstallPhase.failed).toList();
+    if (failed.isEmpty) return;
+    final several = failed.length > 1;
+    await Future.wait([for (final job in failed) install(job.level, parentFolder: job.parentFolder, quiet: several)]);
+  }
+
   @override
   void dispose() {
     _disposed = true;
