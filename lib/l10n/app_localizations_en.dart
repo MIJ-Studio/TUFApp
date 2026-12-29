@@ -2475,7 +2475,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get retryAll => 'Retry all';
 
   @override
-  String get searchLibrary => 'Search downloaded levels, artists, creators, folders...';
+  String get searchLibrary => 'Search levels, artists, folders';
 
   @override
   String get updatesOnly => 'Updates only';

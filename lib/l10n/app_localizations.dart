@@ -4211,7 +4211,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchLibrary.
   ///
   /// In en, this message translates to:
-  /// **'Search downloaded levels, artists, creators, folders...'**
+  /// **'Search levels, artists, folders'**
   String get searchLibrary;
 
   /// No description provided for @updatesOnly.
