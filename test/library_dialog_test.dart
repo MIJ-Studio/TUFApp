@@ -32,7 +32,7 @@ void main() {
     // Close with confirm.
     await tester.tap(find.text('새 폴더').first);
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'Packs');
+    await tester.enterText(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)), 'Packs');
     await tester.tap(find.text('만들기'));
     // Step through the closing animation frame by frame and check for errors.
     for (var i = 0; i < 20; i++) {
