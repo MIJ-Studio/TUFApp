@@ -122,7 +122,7 @@ class _TufAppState extends State<TufApp> {
 
   void _onAppChanged() {
     if (_shown == appLanguage) return;
-    _shown = appLanguage;
+    setState(() => _shown = appLanguage);
     // Text is read from l10n during build, so rebuilding every element switches the language.
     void rebuild(Element element) {
       element.markNeedsBuild();
@@ -138,6 +138,12 @@ class _TufAppState extends State<TufApp> {
     child: MaterialApp(
       title: 'TUFApp',
       debugShowCheckedModeBanner: false,
+      locale: Locale(_shown.code),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
       theme: buildAppTheme(),
       navigatorKey: _navigatorKey,
       scaffoldMessengerKey: _messengerKey,

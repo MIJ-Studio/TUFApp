@@ -94,5 +94,6 @@ void main() {
     await tester.tap(find.byTooltip('뒤로'));
     await tester.pumpAndSettle();
     expect(find.text('레벨 관리'), findsWidgets);
+    expect(Localizations.localeOf(tester.element(find.byType(Scaffold).first)).languageCode, 'ko');
   });
 }
