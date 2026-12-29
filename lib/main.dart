@@ -13,6 +13,7 @@ import 'ui/app_shell.dart';
 import 'ui/app_shortcuts.dart';
 import 'ui/taskbar_progress.dart';
 import 'ui/theme.dart';
+import 'ui/widgets/embedded_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -147,7 +148,7 @@ class _TufAppState extends State<TufApp> {
       theme: buildAppTheme(),
       navigatorKey: _navigatorKey,
       scaffoldMessengerKey: _messengerKey,
-      navigatorObservers: [_observer],
+      navigatorObservers: [_observer, EmbeddedPage.routeObserver],
       builder: (context, child) =>
           AppShortcuts(app: widget.controller, navigatorKey: _navigatorKey, observer: _observer, child: child!),
       home: const AppShell(),

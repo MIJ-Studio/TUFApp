@@ -16,7 +16,10 @@ class _Plugin {
           return '1.0';
         case 'initialize':
           await created?.future;
-          _answer('io.jns.webview.win/7', (_) async => null);
+          _answer('io.jns.webview.win/7', (call) async {
+            viewCalls.add(call.method);
+            return null;
+          });
           _answer('io.jns.webview.win/7/events', (_) async => null);
           return {'textureId': 7};
         case 'dispose':
@@ -29,6 +32,7 @@ class _Plugin {
 
   final WidgetTester tester;
   final calls = <String>[];
+  final viewCalls = <String>[];
   final closed = <int>[];
 
   /// Creating or closing a web view waits for these.
@@ -127,5 +131,41 @@ void main() {
     await pumpMessages(tester);
     expect(plugin.closed, [7]);
     expect(answers, [AppExitResponse.exit]);
+  });
+
+  testWidgets('다른 페이지가 위에 열리면 재생을 멈추고 일시 정지했다가, 돌아오면 재개한다', (tester) async {
+    final plugin = _Plugin(tester);
+    final navigatorKey = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigatorKey,
+        navigatorObservers: [EmbeddedPage.routeObserver],
+        home: EmbeddedPage(url: 'https://example.com', onUnavailable: () => fail('web view unavailable')),
+      ),
+    );
+    await pumpMessages(tester);
+    plugin.viewCalls.clear();
+
+    // Opening a dialog (PopupRoute) does not suspend the video.
+    showDialog<void>(context: navigatorKey.currentContext!, builder: (_) => const AlertDialog(title: Text('info')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(plugin.viewCalls, isNot(contains('suspend')));
+    navigatorKey.currentState!.pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // Pushing another PageRoute pauses media and suspends the web view.
+    navigatorKey.currentState!.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('pass'))));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(plugin.viewCalls, contains('executeScript'));
+    expect(plugin.viewCalls, contains('suspend'));
+
+    plugin.viewCalls.clear();
+    navigatorKey.currentState!.pop();
+    await tester.pump();
+    await pumpMessages(tester);
+    expect(plugin.viewCalls, contains('resume'));
   });
 }

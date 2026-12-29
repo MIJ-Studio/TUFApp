@@ -12,7 +12,7 @@ void main() {
     expect(VideoLinks.primary(raw), 'https://www.youtube.com/watch?v=xpYUP2sOpQk');
     expect(VideoLinks.providerOf(raw), VideoProvider.youtube);
     expect(VideoThumbnails.youtubeVideoId(raw), 'xpYUP2sOpQk', reason: '썸네일도 대표 영상 것');
-    expect(VideoLinks.embedUrl(raw), 'https://www.youtube.com/embed/xpYUP2sOpQk?autoplay=0&rel=0');
+    expect(VideoLinks.embedUrl(raw), 'https://www.youtube.com/embed/xpYUP2sOpQk?autoplay=0&rel=0&enablejsapi=1');
   });
 
   test('YouTube 주소 모양들', () {
@@ -25,14 +25,21 @@ void main() {
     ]) {
       expect(VideoLinks.youtubeId(link), 'xpYUP2sOpQk', reason: link);
     }
-    // The start time is passed on to the player.
+    // The start time is passed on to the player, including m/s and h/m/s forms.
     expect(VideoLinks.embedUrl('https://youtu.be/xpYUP2sOpQk?t=42'), endsWith('&start=42'));
+    expect(VideoLinks.embedUrl('https://youtu.be/xpYUP2sOpQk?t=1m30s'), endsWith('&start=90'));
+    expect(VideoLinks.embedUrl('https://youtu.be/xpYUP2sOpQk?t=1h2m3s'), endsWith('&start=3723'));
+    expect(VideoLinks.embedUrl('https://www.youtube.com/watch?v=xpYUP2sOpQk&start=15'), endsWith('&start=15'));
   });
 
   test('Bilibili와 Douyin', () {
     expect(
       VideoLinks.embedUrl('https://www.bilibili.com/video/BV1EaHy61EpY?p=1'),
       'https://player.bilibili.com/player.html?isOutside=true&bvid=BV1EaHy61EpY&p=1&autoplay=0',
+    );
+    expect(
+      VideoLinks.embedUrl('https://www.bilibili.com/video/BV1EaHy61EpY?p=3'),
+      'https://player.bilibili.com/player.html?isOutside=true&bvid=BV1EaHy61EpY&p=3&autoplay=0',
     );
     expect(VideoLinks.bilibiliId('https://b23.tv/BV1EaHy61EpY'), 'BV1EaHy61EpY');
 

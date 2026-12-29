@@ -15,6 +15,7 @@ import 'motion.dart';
 ///
 /// Calls [onUnavailable] if it can't be shown; the caller then offers the browser instead.
 /// The page's own full screen button covers the whole monitor, and Esc leaves it.
+/// When another page is pushed over this one (or its tab is hidden), media is paused and the web view is suspended.
 class EmbeddedPage extends StatefulWidget {
   const EmbeddedPage({
     super.key,
@@ -25,6 +26,9 @@ class EmbeddedPage extends StatefulWidget {
     this.onUrlChanged,
     this.takesKeys = false,
   });
+
+  /// Registered on [MaterialApp.navigatorObservers] so embedded pages pause when another [PageRoute] covers them.
+  static final routeObserver = RouteObserver<PageRoute<void>>();
 
   final String url;
   final VoidCallback onUnavailable;
@@ -47,7 +51,7 @@ class EmbeddedPage extends StatefulWidget {
   State<EmbeddedPage> createState() => _EmbeddedPageState();
 }
 
-class _EmbeddedPageState extends State<EmbeddedPage> {
+class _EmbeddedPageState extends State<EmbeddedPage> with RouteAware {
   final _controller = WebviewController();
 
   /// Keeps the page as it is when it moves between its place and full screen.
@@ -71,11 +75,20 @@ class _EmbeddedPageState extends State<EmbeddedPage> {
   /// The page has loaded.
   bool _loaded = false;
 
+  PageRoute<void>? _subscribedRoute;
+  bool _routeCovered = false;
+  bool _tickerEnabled = true;
+  bool _mediaPaused = false;
+  bool _suspended = false;
+  Timer? _suspendTimer;
+
   double? _zoom;
   File? _frameFile;
 
   static int _frameSeq = 0;
   static bool _cleanedOldFrames = false;
+
+  bool get _isHidden => _routeCovered || !_tickerEnabled;
 
   @override
   void initState() {
@@ -84,7 +97,39 @@ class _EmbeddedPageState extends State<EmbeddedPage> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    final pageRoute = route is PageRoute<void> ? route : null;
+    if (!identical(pageRoute, _subscribedRoute)) {
+      if (_subscribedRoute != null) EmbeddedPage.routeObserver.unsubscribe(this);
+      _subscribedRoute = pageRoute;
+      if (pageRoute != null) EmbeddedPage.routeObserver.subscribe(this, pageRoute);
+    }
+    _tickerEnabled = TickerMode.valuesOf(context).enabled;
+    _syncVisibility();
+  }
+
+  @override
+  void didPushNext() {
+    _routeCovered = true;
+    _syncVisibility();
+  }
+
+  @override
+  void didPopNext() {
+    _routeCovered = false;
+    _syncVisibility();
+  }
+
+  @override
   void dispose() {
+    _suspendTimer?.cancel();
+    _suspendTimer = null;
+    if (_subscribedRoute != null) {
+      EmbeddedPage.routeObserver.unsubscribe(this);
+      _subscribedRoute = null;
+    }
     if (_isFullScreen) AppWindow.setFullScreen(false);
     for (final subscription in _subscriptions) {
       subscription.cancel();
@@ -97,6 +142,119 @@ class _EmbeddedPageState extends State<EmbeddedPage> {
     });
     super.dispose();
   }
+
+  void _syncVisibility() {
+    if (!_ready) return;
+    if (_isHidden) {
+      if (_isFullScreen) {
+        unawaited(_runScript('document.exitFullscreen?.()'));
+        _setFullScreen(false);
+      }
+      _keysDown.clear();
+      if (!_mediaPaused) {
+        _mediaPaused = true;
+        unawaited(_runScript('window.__tufPause?.()'));
+      }
+      if (!_suspended && _suspendTimer == null) {
+        // Give the pause message a moment to stop audio before WebView2's TrySuspend runs.
+        _suspendTimer = Timer(const Duration(milliseconds: 120), () {
+          _suspendTimer = null;
+          if (!mounted || !_ready || !_isHidden || _suspended) return;
+          _suspended = true;
+          unawaited(_controller.suspend().catchError((Object _) {}));
+        });
+      }
+    } else {
+      _suspendTimer?.cancel();
+      _suspendTimer = null;
+      if (_suspended) {
+        _suspended = false;
+        unawaited(
+          _controller.resume().catchError((Object _) {}).whenComplete(() {
+            if (!mounted || !_ready || _isHidden) return;
+            if (_mediaPaused) {
+              _mediaPaused = false;
+              unawaited(_runScript('window.__tufResume?.()'));
+            }
+          }),
+        );
+      } else if (_mediaPaused) {
+        _mediaPaused = false;
+        unawaited(_runScript('window.__tufResume?.()'));
+      }
+    }
+  }
+
+  Future<void> _runScript(String script) async {
+    if (!_ready) return;
+    try {
+      await _controller.executeScript(script);
+    } on Exception {
+      // Ignore script errors while closing or navigating.
+    }
+  }
+
+  static const _mediaControlScript = '''
+(() => {
+  if (window.__tufMediaHooked) return;
+  window.__tufMediaHooked = true;
+  const contexts = [];
+  const pausedContexts = new Set();
+  const track = (Ctor) => {
+    if (typeof Ctor !== 'function') return Ctor;
+    return new Proxy(Ctor, {
+      construct(target, args, newTarget) {
+        const ctx = Reflect.construct(target, args, newTarget);
+        contexts.push(typeof WeakRef === 'function' ? new WeakRef(ctx) : ctx);
+        return ctx;
+      },
+    });
+  };
+  if (window.AudioContext) window.AudioContext = track(window.AudioContext);
+  if (window.webkitAudioContext) window.webkitAudioContext = track(window.webkitAudioContext);
+  const liveContexts = () => {
+    const out = [];
+    for (let i = contexts.length - 1; i >= 0; i--) {
+      const item = contexts[i];
+      const ctx = typeof WeakRef === 'function' && item instanceof WeakRef ? item.deref() : item;
+      if (!ctx || ctx.state === 'closed') {
+        contexts.splice(i, 1);
+      } else {
+        out.push(ctx);
+      }
+    }
+    return out;
+  };
+  window.__tufPause = () => {
+    document.querySelectorAll('video, audio').forEach((m) => { try { m.pause(); } catch (_) {} });
+    for (const ctx of liveContexts()) {
+      if (ctx.state === 'running') {
+        pausedContexts.add(ctx);
+        try { ctx.suspend(); } catch (_) {}
+      }
+    }
+  };
+  const resumeSuspended = () => {
+    for (const ctx of pausedContexts) {
+      if (ctx.state === 'suspended') {
+        try { ctx.resume(); } catch (_) {}
+      }
+    }
+    pausedContexts.clear();
+  };
+  window.__tufResume = () => {
+    if (pausedContexts.size === 0) return;
+    // Resume AudioContexts on the next user interaction so returning never blasts audio unasked.
+    const wake = () => {
+      window.removeEventListener('pointerdown', wake, true);
+      window.removeEventListener('keydown', wake, true);
+      resumeSuspended();
+    };
+    window.addEventListener('pointerdown', wake, true);
+    window.addEventListener('keydown', wake, true);
+  };
+})();
+''';
 
   Future<void> _start() async {
     try {
@@ -114,12 +272,16 @@ class _EmbeddedPageState extends State<EmbeddedPage> {
       await _controller.setBackgroundColor(Colors.transparent);
       if (frame != null) {
         await _controller.addVirtualHostNameMapping(_host, p.dirname(frame), WebviewHostResourceAccessKind.allow);
+      } else {
+        await _controller.addScriptToExecuteOnDocumentCreated(_mediaControlScript);
       }
       if (!mounted) return;
       _subscriptions
         ..add(
           _controller.loadingState.where((state) => state == LoadingState.navigationCompleted).listen((_) {
+            if (!mounted) return;
             setState(() => _loaded = true);
+            if (_isHidden) unawaited(_runScript('window.__tufPause?.()'));
           }),
         )
         ..add(_controller.containsFullScreenElementChanged.listen(_setFullScreen))
@@ -132,6 +294,7 @@ class _EmbeddedPageState extends State<EmbeddedPage> {
         );
       setState(() => _ready = true);
       await _controller.loadUrl(frame == null ? widget.url : 'https://$_host/${p.basename(frame)}');
+      if (mounted && _isHidden) _syncVisibility();
     } on Exception {
       if (mounted) widget.onUnavailable();
     }
@@ -231,6 +394,35 @@ class _EmbeddedPageState extends State<EmbeddedPage> {
   <body>
     <iframe src="${escape.convert(widget.url)}" referrerpolicy="${widget.referrerPolicy}" scrolling="no"
       allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>
+    <script>
+      const frame = document.querySelector('iframe');
+      const originalSrc = frame.src;
+      const isYouTube = /^https:\\/\\/www\\.youtube(?:-nocookie)?\\.com\\/embed\\//.test(originalSrc);
+      if (isYouTube) {
+        frame.addEventListener('load', () => {
+          try {
+            frame.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1 }), '*');
+          } catch (_) {}
+        });
+      }
+      window.__tufPause = () => {
+        try {
+          if (isYouTube && frame.contentWindow) {
+            frame.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1 }), '*');
+            frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'pauseVideo', args: [] }), '*');
+          } else if (frame.src !== 'about:blank') {
+            frame.src = 'about:blank';
+          }
+        } catch (_) {}
+      };
+      window.__tufResume = () => {
+        try {
+          if (!isYouTube && frame.src !== originalSrc) {
+            frame.src = originalSrc;
+          }
+        } catch (_) {}
+      };
+    </script>
   </body>
 </html>
 ''');

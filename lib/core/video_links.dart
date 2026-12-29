@@ -73,16 +73,33 @@ abstract final class VideoLinks {
   static String? embedUrl(String? raw, {bool autoplay = false}) {
     final play = autoplay ? 1 : 0;
     if (youtubeId(raw) case final id?) {
-      // Keep the link's start time (t=), like the website.
-      final start = RegExp(r'[?&]t=(\d+)s?').firstMatch(primary(raw)!)?.group(1);
-      return 'https://www.youtube.com/embed/$id?autoplay=$play&rel=0${start == null ? '' : '&start=$start'}';
+      // Keep the link's start time (t= or start=), like the website, and enable JS API so the app can pause on hide.
+      final start = _youtubeStartSeconds(primary(raw)!);
+      return 'https://www.youtube.com/embed/$id?autoplay=$play&rel=0&enablejsapi=1${start == null ? '' : '&start=$start'}';
     }
     if (bilibiliId(raw) case final id?) {
-      return 'https://player.bilibili.com/player.html?isOutside=true&bvid=$id&p=1&autoplay=$play';
+      final page = int.tryParse(Uri.tryParse(primary(raw)!)?.queryParameters['p'] ?? '') ?? 1;
+      final p = page < 1 ? 1 : page;
+      return 'https://player.bilibili.com/player.html?isOutside=true&bvid=$id&p=$p&autoplay=$play';
     }
     // Without mode=pc the official player shows the vertical mobile layout in a narrow box.
     if (douyinId(raw) case final id?) return 'https://open.douyin.com/player/video?vid=$id&autoplay=$play&mode=pc';
     return null;
+  }
+
+  /// Parses YouTube start time query parameters such as `t=90`, `t=90s`, `t=1m30s`, `t=1h2m3s`, or `start=42`.
+  static int? _youtubeStartSeconds(String url) {
+    final uri = Uri.tryParse(url);
+    final raw = uri?.queryParameters['t'] ?? uri?.queryParameters['start'];
+    if (raw == null || raw.isEmpty) return null;
+    if (int.tryParse(raw) case final plain? when plain >= 0) return plain;
+    final match = RegExp(r'^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$').firstMatch(raw.toLowerCase());
+    if (match == null) return null;
+    final hours = int.tryParse(match.group(1) ?? '') ?? 0;
+    final minutes = int.tryParse(match.group(2) ?? '') ?? 0;
+    final seconds = int.tryParse(match.group(3) ?? '') ?? 0;
+    final total = hours * 3600 + minutes * 60 + seconds;
+    return total > 0 ? total : null;
   }
 
   /// The official Douyin player only opens with a referrer. Everything else stays strict, like the website.
