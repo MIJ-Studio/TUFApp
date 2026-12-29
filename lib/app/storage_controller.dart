@@ -40,18 +40,29 @@ class StorageController extends ChangeNotifier {
   bool _disposed = false;
 
   StorageSort sort = StorageSort.size;
+  String _searchQuery = '';
+
+  String get searchQuery => _searchQuery;
 
   /// Paths of the chosen levels.
   final Set<String> selection = {};
   String? _anchor;
 
+  List<StoredLevel> _allLevels = const [];
   List<StoredLevel> _levels = const [];
 
-  /// Every level in the chosen order.
+  /// Every level in the chosen order (filtered by [searchQuery]).
   List<StoredLevel> get levels => _levels;
 
   /// Size of the largest level, which the bars of the others are compared with.
-  int get largest => _levels.fold(0, (max, level) => level.bytes > max ? level.bytes : max);
+  int get largest => _allLevels.fold(0, (max, level) => level.bytes > max ? level.bytes : max);
+
+  void setSearchQuery(String value) {
+    if (_searchQuery == value) return;
+    _searchQuery = value;
+    _rebuildFiltered();
+    _changed();
+  }
 
   List<StoredLevel> get selected => [
     for (final level in _levels)
@@ -100,7 +111,7 @@ class StorageController extends ChangeNotifier {
 
   void _sort() {
     int byName(StoredLevel a, StoredLevel b) => titleOf(a).toLowerCase().compareTo(titleOf(b).toLowerCase());
-    _levels = [...?storage?.levels]
+    _allLevels = [...?storage?.levels]
       ..sort((a, b) {
         final order = switch (sort) {
           StorageSort.size => b.bytes.compareTo(a.bytes),
@@ -109,6 +120,33 @@ class StorageController extends ChangeNotifier {
         };
         return order != 0 ? order : byName(a, b);
       });
+    _rebuildFiltered();
+  }
+
+  void _rebuildFiltered() {
+    final tokens = _searchQuery
+        .trim()
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .where((token) => token.isNotEmpty)
+        .toList();
+    if (tokens.isEmpty) {
+      _levels = _allLevels;
+      return;
+    }
+    _levels = [
+      for (final item in _allLevels)
+        if (_matches(item, tokens)) item,
+    ];
+  }
+
+  static bool _matches(StoredLevel item, List<String> tokens) {
+    final haystack = switch (item.entry) {
+      LevelEntry(:final level, :final relativePath) =>
+        '${level.song} ${level.artist} ${level.creator ?? ''} #${level.levelId} $relativePath',
+      final entry => '${entry.name} ${entry.relativePath}',
+    }.toLowerCase();
+    return tokens.every(haystack.contains);
   }
 
   static String titleOf(StoredLevel level) => switch (level.entry) {

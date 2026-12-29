@@ -176,4 +176,29 @@ void main() {
     ];
     expect(levels.first, 'level2', reason: '크기를 아는 레벨이 먼저');
   });
+
+  test('검색하면 하위 폴더 안의 레벨까지 찾고, 비우면 현재 폴더로 돌아온다', () async {
+    Directory(p.join(root.path, 'Pack', 'Nested')).createSync(recursive: true);
+    final index = await LevelLibrary.open(root.path);
+    await index.set(
+      InstalledLevel(
+        levelId: 42,
+        song: 'Freedom Dive',
+        artist: 'xi',
+        creator: 'Charter',
+        fileId: 'f42',
+        folderName: 'Pack/Nested',
+        sizeBytes: 100,
+        installedAt: DateTime(2026),
+      ),
+    );
+    await library.open(root.path);
+    expect(library.entries.whereType<LevelEntry>(), isEmpty, reason: '루트에는 폴더만 보인다');
+
+    library.setSearchQuery('freedom #42');
+    expect(library.entries.whereType<LevelEntry>().map((e) => e.level.levelId), [42]);
+
+    library.setSearchQuery('');
+    expect(library.entries.whereType<LevelEntry>(), isEmpty);
+  });
 }

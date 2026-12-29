@@ -1180,9 +1180,40 @@ class LibraryController extends ChangeNotifier implements RemembersView {
   String? _selectionCursor;
 
   LibrarySort sort = LibrarySort.name;
+  String _searchQuery = '';
+  bool _updatesOnly = false;
   List<LibraryEntry>? _cachedEntries;
   FolderContents? _cachedForContents;
   LibrarySort? _cachedForSort;
+
+  String get searchQuery => _searchQuery;
+  bool get updatesOnly => _updatesOnly;
+  bool get isFiltering => _searchQuery.trim().isNotEmpty || _updatesOnly;
+
+  void setSearchQuery(String value) {
+    if (_searchQuery == value) return;
+    _searchQuery = value;
+    _cachedEntries = null;
+    clearSelection();
+    notifyListeners();
+  }
+
+  void setUpdatesOnly(bool value) {
+    if (_updatesOnly == value) return;
+    _updatesOnly = value;
+    _cachedEntries = null;
+    clearSelection();
+    notifyListeners();
+  }
+
+  void clearFilters() {
+    if (!isFiltering) return;
+    _searchQuery = '';
+    _updatesOnly = false;
+    _cachedEntries = null;
+    clearSelection();
+    notifyListeners();
+  }
 
   @override
   ViewState saveView() => {if (sort != LibrarySort.name) 'sort': sort.name};
@@ -1194,7 +1225,8 @@ class LibraryController extends ChangeNotifier implements RemembersView {
     notifyListeners();
   }
 
-  /// Entries in the chosen sort order, folders first. Cached until [contents] or [sort] changes.
+  /// Entries in the chosen sort order, folders first.
+  /// While searching or filtering by updates, searches across the whole library (including subfolders).
   List<LibraryEntry> get entries {
     final current = contents;
     if (current == null) return const [];
@@ -1203,7 +1235,44 @@ class LibraryController extends ChangeNotifier implements RemembersView {
     }
     _cachedForContents = current;
     _cachedForSort = sort;
-    return _cachedEntries = List.unmodifiable([..._sorted(current.folders), ..._sorted(current.levels)]);
+    if (!isFiltering) {
+      return _cachedEntries = List.unmodifiable([..._sorted(current.folders), ..._sorted(current.levels)]);
+    }
+    final tokens = _searchQuery
+        .trim()
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .where((token) => token.isNotEmpty)
+        .toList();
+    bool matchesText(String haystack) => tokens.every(haystack.contains);
+
+    final matchedLevels = <LibraryEntry>[];
+    for (final level in installed) {
+      if (_updatesOnly && !_pendingUpdates.containsKey(level.levelId)) continue;
+      final path = _pathOf(level);
+      if (tokens.isNotEmpty) {
+        final haystack = '${level.song} ${level.artist} ${level.creator ?? ''} ${level.difficulty ?? ''} #${level.levelId} $path'
+            .toLowerCase();
+        if (!matchesText(haystack)) continue;
+      }
+      final slash = path.lastIndexOf('/');
+      final name = slash < 0 ? path : path.substring(slash + 1);
+      matchedLevels.add(LevelEntry(name: name, relativePath: path, level: level));
+    }
+    final matchedFolders = <LibraryEntry>[];
+    if (!_updatesOnly && tokens.isNotEmpty) {
+      for (final folder in current.folders) {
+        if (matchesText('${folder.name} ${folder.relativePath}'.toLowerCase())) {
+          matchedFolders.add(folder);
+        }
+      }
+      for (final external in current.levels.whereType<ExternalLevelEntry>()) {
+        if (matchesText('${external.name} ${external.relativePath}'.toLowerCase())) {
+          matchedLevels.add(external);
+        }
+      }
+    }
+    return _cachedEntries = List.unmodifiable([..._sorted(matchedFolders), ..._sorted(matchedLevels)]);
   }
 
   List<LibraryEntry> get selectedEntries => [
@@ -1348,6 +1417,7 @@ class LibraryController extends ChangeNotifier implements RemembersView {
   Future<void> reveal(int levelId) async {
     final level = library?.get(levelId);
     if (level == null) return;
+    if (isFiltering) clearFilters();
     final folder = folderOf(level);
     if (folder != currentPath) await openPath(folder);
     final entry = entries.where((entry) => entry is LevelEntry && entry.level.levelId == levelId).firstOrNull;
@@ -1365,6 +1435,9 @@ class LibraryController extends ChangeNotifier implements RemembersView {
     organizer = LibraryOrganizer(opened);
     installs.manager = LevelManager(api, opened, settings: () => settings, metadataCache: metadataCache);
     _pendingUpdates.clear();
+    _searchQuery = '';
+    _updatesOnly = false;
+    _cachedEntries = null;
     lastUpdateCheck = null;
     currentPath = '';
 
@@ -1419,6 +1492,9 @@ class LibraryController extends ChangeNotifier implements RemembersView {
       }
     }
     currentPath = relativePath;
+    _searchQuery = '';
+    _updatesOnly = false;
+    _cachedEntries = null;
     clearSelection();
     await refreshContents();
   }
@@ -1547,7 +1623,11 @@ class LibraryController extends ChangeNotifier implements RemembersView {
       final item = current?.get(id);
       return item == null || item.fileId.toLowerCase() == (remote.fileId ?? '').toLowerCase();
     });
-    if (completed || _pendingUpdates.length != before) notifyListeners();
+    if (completed || _pendingUpdates.length != before) {
+      if (_pendingUpdates.isEmpty) _updatesOnly = false;
+      _cachedEntries = null;
+      notifyListeners();
+    }
   }
 
   /// When updates were last checked, or null if not yet.
@@ -1607,6 +1687,8 @@ class LibraryController extends ChangeNotifier implements RemembersView {
       _pendingUpdates
         ..clear()
         ..addEntries(result.updates.map((u) => MapEntry(u.installed.levelId, u.remote)));
+      if (_pendingUpdates.isEmpty) _updatesOnly = false;
+      _cachedEntries = null;
       lastUpdateCheck = DateTime.now();
 
       if (quiet && result.updates.isEmpty && missing.isEmpty) return;

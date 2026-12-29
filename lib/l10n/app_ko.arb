@@ -685,5 +685,7 @@
   "licenses": "라이선스",
   "openSourceLicenses": "오픈소스 라이선스",
   "notAffiliated": "7th Beat Games와 TUF 개발팀이 만들거나 승인한 앱이 아닙니다.",
-  "retryAll": "모두 다시 시도"
+  "retryAll": "모두 다시 시도",
+  "searchLibrary": "받은 레벨, 아티스트, 제작자, 폴더 검색...",
+  "updatesOnly": "업데이트 있음만"
 }

@@ -2429,4 +2429,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get retryAll => '모두 다시 시도';
+
+  @override
+  String get searchLibrary => '받은 레벨, 아티스트, 제작자, 폴더 검색...';
+
+  @override
+  String get updatesOnly => '업데이트 있음만';
 }

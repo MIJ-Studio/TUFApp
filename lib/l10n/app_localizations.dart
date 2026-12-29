@@ -4207,6 +4207,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retry all'**
   String get retryAll;
+
+  /// No description provided for @searchLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Search downloaded levels, artists, creators, folders...'**
+  String get searchLibrary;
+
+  /// No description provided for @updatesOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates only'**
+  String get updatesOnly;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

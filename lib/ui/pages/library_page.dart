@@ -21,6 +21,7 @@ import '../widgets/slide_overflow.dart';
 import '../widgets/smooth_scroll.dart';
 import '../widgets/sort_button.dart';
 import '../app_shortcuts.dart';
+import 'browse_page.dart';
 import 'profile/profile_navigation.dart';
 import 'storage_page.dart';
 import '../theme.dart';
@@ -40,6 +41,7 @@ class LibraryPage extends StatefulWidget {
 
 class _LibraryPageState extends State<LibraryPage> {
   final _scroll = SmoothScrollController();
+  final _search = TextEditingController();
   final _focus = FocusNode(debugLabel: 'library');
   final _menu = GlobalKey<ContextMenuHostState>();
   LibraryController? _library;
@@ -73,6 +75,7 @@ class _LibraryPageState extends State<LibraryPage> {
     _library?.removeListener(_scheduleShownSync);
     _library?.selectionRevision.removeListener(_scrollToRevealed);
     _scroll.dispose();
+    _search.dispose();
     _focus.dispose();
     super.dispose();
   }
@@ -84,6 +87,7 @@ class _LibraryPageState extends State<LibraryPage> {
       _shownUpdateScheduled = false;
       final library = _library;
       if (!mounted || library == null) return;
+      if (_search.text != library.searchQuery) _search.text = library.searchQuery;
       _shownPaths
         ..clear()
         ..addAll(library.entries.map((entry) => entry.relativePath));
@@ -119,6 +123,10 @@ class _LibraryPageState extends State<LibraryPage> {
 
   KeyEventResult _onKey(LibraryController library, KeyEvent event) {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
+    // Let the search field handle text-editing keys while it has focus.
+    if (FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<EditableText>() != null) {
+      return KeyEventResult.ignored;
+    }
     // Holding an arrow key keeps moving; the rest act once per press.
     final arrow = event.logicalKey == LogicalKeyboardKey.arrowUp || event.logicalKey == LogicalKeyboardKey.arrowDown;
     if (event is KeyRepeatEvent && !arrow) return KeyEventResult.ignored;
@@ -199,7 +207,7 @@ class _LibraryPageState extends State<LibraryPage> {
     final library = app.library;
 
     return PageCommandScope(
-      commands: () => PageCommands(scroll: _scroll, refresh: library.refreshContents, searchable: false),
+      commands: () => PageCommands(scroll: _scroll, refresh: library.refreshContents, searchable: true),
       child: ContextMenuHost(
         key: _menu,
         child: ListenableBuilder(
@@ -251,18 +259,37 @@ class _LibraryPageState extends State<LibraryPage> {
                           PageSection(
                             child: Padding(
                               padding: const EdgeInsets.only(top: 16),
-                              child: _Toolbar(library: library),
+                              child: _Toolbar(library: library, searchController: _search),
                             ),
                           ),
                           PageSection(child: const SizedBox(height: 12)),
                           PageSection(
                             child: Reveal(
-                              visible: library.contents?.isEmpty ?? false,
-                              child: _EmptyFolder(
-                                atRoot: library.currentPath.isEmpty,
-                                onBrowse: () => app.setPage(AppPage.levels),
-                                onCreateFolder: () => _createFolder(context, library),
-                              ),
+                              visible: library.isFiltering
+                                  ? entries.isEmpty
+                                  : (library.contents?.isEmpty ?? false),
+                              child: library.isFiltering
+                                  ? Card(
+                                      margin: EdgeInsets.zero,
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(40),
+                                        child: Center(
+                                          child: EmptyState(
+                                            icon: const Icon(Icons.search_off),
+                                            title: l10n.noLevelsMatch,
+                                            action: OutlinedButton(
+                                              onPressed: library.clearFilters,
+                                              child: Text(l10n.resetFilters),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                  : _EmptyFolder(
+                                      atRoot: library.currentPath.isEmpty,
+                                      onBrowse: () => app.setPage(AppPage.levels),
+                                      onCreateFolder: () => _createFolder(context, library),
+                                    ),
                             ),
                           ),
                           PageRows(
@@ -693,6 +720,8 @@ class _LevelContent extends StatelessWidget {
     final difficulty = app.difficultyNamed(item.difficulty);
     final mutedStyle = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
 
+    final folder = app.library.isFiltering ? LibraryController.folderOf(item) : '';
+    final dateAndSize = l10n.sizeAndDownloadDate(formatBytes(item.sizeBytes), _formatDate(item.installedAt));
     return Row(
       children: [
         HoverTip(
@@ -731,7 +760,9 @@ class _LevelContent extends StatelessWidget {
               FixedLine(
                 style: theme.textTheme.bodySmall!,
                 child: Text(
-                  l10n.sizeAndDownloadDate(formatBytes(item.sizeBytes), _formatDate(item.installedAt)),
+                  folder.isEmpty ? dateAndSize : '$dateAndSize  ·  $folder',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
               ),
@@ -910,6 +941,12 @@ class _UpdatePanelState extends State<_UpdatePanel> {
                   ),
                 ),
                 const SizedBox(width: 16),
+                FilterChip(
+                  label: Text(l10n.updatesOnly),
+                  selected: library.updatesOnly,
+                  onSelected: library.setUpdatesOnly,
+                ),
+                const SizedBox(width: 8),
                 TextButton.icon(
                   onPressed: () => setState(() => _expanded = !_expanded),
                   iconAlignment: IconAlignment.end,
@@ -1009,11 +1046,12 @@ class _UpdateRow extends StatelessWidget {
   }
 }
 
-/// Up, current path, sort and new folder. The path segments also accept drops.
+/// Up, current path, inline search, sort and new folder. The path segments also accept drops.
 class _Toolbar extends StatelessWidget {
-  const _Toolbar({required this.library});
+  const _Toolbar({required this.library, required this.searchController});
 
   final LibraryController library;
+  final TextEditingController searchController;
 
   @override
   Widget build(BuildContext context) {
@@ -1055,6 +1093,16 @@ class _Toolbar extends StatelessWidget {
                     ],
                   ),
                 ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            SizedBox(
+              width: 220,
+              child: BrowseSearchBar(
+                controller: searchController,
+                hint: l10n.searchLibrary,
+                compact: true,
+                onChanged: library.setSearchQuery,
               ),
             ),
             const SizedBox(width: 8),

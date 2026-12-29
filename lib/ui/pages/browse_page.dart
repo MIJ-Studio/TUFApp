@@ -249,6 +249,7 @@ class BrowseSearchBar extends StatefulWidget {
     this.controller,
     required this.hint,
     this.note,
+    this.compact = false,
     required this.onChanged,
     this.onSubmitted,
   });
@@ -261,6 +262,9 @@ class BrowseSearchBar extends StatefulWidget {
 
   /// Small text at the end of the box, such as how many items are shown.
   final String? note;
+
+  /// Shorter height (40 px) for inline toolbars.
+  final bool compact;
   final ValueChanged<String> onChanged;
 
   /// Enter, or clearing the text: search now instead of waiting for the typing to pause.
@@ -287,9 +291,10 @@ class _BrowseSearchBarState extends State<BrowseSearchBar> {
     controller: _controller,
     focusNode: PageCommandScope.searchFocusOf(context),
     hintText: widget.hint,
-    leading: const Icon(Icons.search),
+    constraints: widget.compact ? const BoxConstraints(minHeight: 40, maxHeight: 40) : null,
+    leading: Icon(Icons.search, size: widget.compact ? 18 : 24),
     elevation: const WidgetStatePropertyAll(0),
-    padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 16)),
+    padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: widget.compact ? 12 : 16)),
     onChanged: widget.onChanged,
     onSubmitted: (_) => widget.onSubmitted?.call(),
     trailing: [
@@ -311,7 +316,8 @@ class _BrowseSearchBarState extends State<BrowseSearchBar> {
                 ? IconButton(
                     key: const ValueKey('clear'),
                     tooltip: l10n.clearSearch,
-                    icon: const Icon(Icons.close),
+                    style: widget.compact ? IconButton.styleFrom(sizeVariant: ButtonSizeVariant.xSmall) : null,
+                    icon: Icon(Icons.close, size: widget.compact ? 18 : 24),
                     onPressed: () {
                       _controller.clear();
                       widget.onChanged('');

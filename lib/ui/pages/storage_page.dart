@@ -20,6 +20,7 @@ import '../widgets/setting_tiles.dart';
 import '../widgets/slide_overflow.dart';
 import '../widgets/smooth_scroll.dart';
 import '../widgets/sort_button.dart';
+import 'browse_page.dart';
 import 'profile/profile_navigation.dart';
 
 /// What the library takes on disk: kinds of files, caches that can be cleared, and every level by size to delete
@@ -41,6 +42,7 @@ class StoragePage extends StatefulWidget {
 
 class _StoragePageState extends State<StoragePage> {
   final _scroll = SmoothScrollController();
+  final _search = TextEditingController();
   final _focus = FocusNode(debugLabel: 'storage');
   final _menu = GlobalKey<ContextMenuHostState>();
   StorageController? _controller;
@@ -62,6 +64,7 @@ class _StoragePageState extends State<StoragePage> {
   void dispose() {
     _controller?.dispose();
     _scroll.dispose();
+    _search.dispose();
     _focus.dispose();
     super.dispose();
   }
@@ -81,6 +84,9 @@ class _StoragePageState extends State<StoragePage> {
 
   KeyEventResult _onKey(StorageController storage, KeyEvent event) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    if (FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<EditableText>() != null) {
+      return KeyEventResult.ignored;
+    }
     switch (event.logicalKey) {
       case LogicalKeyboardKey.keyA when HardwareKeyboard.instance.isControlPressed:
         storage.selectAll();
@@ -137,7 +143,7 @@ class _StoragePageState extends State<StoragePage> {
   Widget build(BuildContext context) {
     final storage = _controller!;
     return PageCommandScope(
-      commands: () => PageCommands(scroll: _scroll, refresh: storage.refresh, searchable: false),
+      commands: () => PageCommands(scroll: _scroll, refresh: storage.refresh, searchable: true),
       child: Scaffold(
         appBar: AppBar(
           leading: IconButton(
@@ -223,7 +229,7 @@ class _StoragePageState extends State<StoragePage> {
                           style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.primary),
                         ),
                       ),
-                      if (levels.isNotEmpty)
+                      if (measured.levels.isNotEmpty)
                         SortButton(
                           labels: {
                             StorageSort.size: l10n.sortBySize,
@@ -237,11 +243,24 @@ class _StoragePageState extends State<StoragePage> {
                   ),
                 ),
               ),
+              if (measured.levels.isNotEmpty)
+                PageSection(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: BrowseSearchBar(
+                      controller: _search,
+                      hint: l10n.searchLibrary,
+                      onChanged: storage.setSearchQuery,
+                    ),
+                  ),
+                ),
               if (levels.isEmpty)
                 PageSection(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 32),
-                    child: Center(child: Text(l10n.noLevels)),
+                    child: Center(
+                      child: Text(storage.searchQuery.trim().isEmpty ? l10n.noLevels : l10n.noLevelsMatch),
+                    ),
                   ),
                 ),
               PageRows(
