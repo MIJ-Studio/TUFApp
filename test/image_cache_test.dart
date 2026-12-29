@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:tufapp/core/image_cache_store.dart';
+import 'package:tufapp/core/tuf_api_client.dart';
+import 'package:tufapp/core/video_thumbnails.dart';
 
 void main() {
   late Directory dir;
@@ -64,5 +66,21 @@ void main() {
     expect(a, b);
     expect(a.hashCode, b.hashCode);
     expect(a, isNot(c));
+  });
+
+  test('VideoThumbnails는 최대 개수를 넘기면 가장 오래 쓰지 않은 항목을 비운다', () async {
+    final api = TufApiClient(client: MockClient((_) async => http.Response('{}', 200)));
+    addTearDown(api.close);
+    final thumbs = VideoThumbnails(api, maxEntries: 2);
+
+    await thumbs.resolve('https://youtu.be/aaaaaaaaaaa');
+    await thumbs.resolve('https://youtu.be/bbbbbbbbbbb');
+    // Touch the first link so the second becomes the oldest.
+    await thumbs.resolve('https://youtu.be/aaaaaaaaaaa');
+    await thumbs.resolve('https://youtu.be/ccccccccccc');
+
+    expect(thumbs.isResolved('https://youtu.be/aaaaaaaaaaa'), isTrue);
+    expect(thumbs.isResolved('https://youtu.be/bbbbbbbbbbb'), isFalse);
+    expect(thumbs.isResolved('https://youtu.be/ccccccccccc'), isTrue);
   });
 }

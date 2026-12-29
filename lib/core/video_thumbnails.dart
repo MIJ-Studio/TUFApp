@@ -9,9 +9,13 @@ import 'video_links.dart';
 /// (Bilibili, Douyin) are looked up through the TUF API.
 /// With several links, the thumbnail of the first (main) video is used.
 class VideoThumbnails {
-  VideoThumbnails(this._api);
+  VideoThumbnails(this._api, {this.maxEntries = 2000});
 
   final TufApiClient _api;
+
+  /// Maximum cached entries per map; oldest unused entries are evicted first.
+  final int maxEntries;
+
   final _pending = <String, Future<String?>>{};
   final _resolved = <String, String?>{};
 
@@ -20,6 +24,14 @@ class VideoThumbnails {
   final _pendingLevels = <int, Completer<String?>>{};
   final _queuedLevels = <int>[];
 
+  static void _putLru<K, V>(Map<K, V> cache, K key, V value, int maxEntries) {
+    cache.remove(key);
+    cache[key] = value;
+    while (cache.length > maxEntries) {
+      cache.remove(cache.keys.first);
+    }
+  }
+
   /// The resolved URL, or null if not resolved yet (also null when there is no thumbnail).
   String? peek(String videoLink) => _resolved[videoLink];
 
@@ -27,7 +39,11 @@ class VideoThumbnails {
   bool isResolved(String videoLink) => _resolved.containsKey(videoLink);
 
   Future<String?> resolve(String videoLink) {
-    if (_resolved.containsKey(videoLink)) return Future.value(_resolved[videoLink]);
+    if (_resolved.containsKey(videoLink)) {
+      final value = _resolved.remove(videoLink);
+      _resolved[videoLink] = value;
+      return Future.value(value);
+    }
     return _pending.putIfAbsent(videoLink, () => _resolve(videoLink));
   }
 
@@ -56,7 +72,7 @@ class VideoThumbnails {
       try {
         final found = {for (final level in await _api.getLevelsByIds(ids)) level.id: level.videoLink};
         for (final id in ids) {
-          _levelLinks[id] = found[id];
+          _putLru(_levelLinks, id, found[id], maxEntries);
         }
       } on TufApiException {
         // Not remembered, like in [_resolve].
@@ -77,7 +93,7 @@ class VideoThumbnails {
           : youtubeId != null
           ? 'https://i.ytimg.com/vi/$youtubeId/hqdefault.jpg'
           : await _api.getVideoThumbnailUrl(primary);
-      _resolved[videoLink] = url;
+      _putLru(_resolved, videoLink, url, maxEntries);
       return url;
     } on TufApiException {
       // Not cached; tried again the next time the card appears.

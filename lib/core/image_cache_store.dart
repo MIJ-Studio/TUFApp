@@ -32,10 +32,18 @@ class ImageCacheStore {
   static const _maxBytes = 128 * 1024 * 1024;
   static const _targetBytes = 96 * 1024 * 1024;
 
+  /// Re-check cache size after this many bytes are written in one session.
+  static const _pruneIntervalBytes = 16 * 1024 * 1024;
+
+  /// Refresh file mtime at most once a day so scrolling doesn't write metadata on every hit.
+  static const _touchInterval = Duration(hours: 24);
+
   final http.Client _client;
   final Map<String, Future<Uint8List>> _inFlight = {};
   Future<Directory>? _directory;
-  bool _pruned = false;
+  bool _checkedPrune = false;
+  bool _isPruning = false;
+  int _bytesSincePrune = 0;
 
   Future<Directory> _dir() => _directory ??= _openDirectory();
 
@@ -79,8 +87,9 @@ class ImageCacheStore {
       if (await file.exists()) {
         final cached = await file.readAsBytes();
         if (cached.isNotEmpty) {
-          // Record the last use so pruning removes the least recently used files first.
-          unawaited(file.setLastModified(DateTime.now()).catchError((_) {}));
+          // Record the last use at most once a day so pruning removes the least recently used files first
+          // without triggering metadata writes on every scroll read.
+          unawaited(_touchIfStale(file));
           return cached;
         }
       }
@@ -89,23 +98,40 @@ class ImageCacheStore {
     }
 
     // A stalled connection must not leave an image loading forever (it is retried next time).
-    final response = await _client.get(Uri.parse(url)).timeout(const Duration(seconds: 20));
+    final response = await _client
+        .get(Uri.parse(url), headers: const {'User-Agent': 'TUFApp/1.0'})
+        .timeout(const Duration(seconds: 20));
     if (response.statusCode >= 400) {
       throw NetworkImageLoadException(statusCode: response.statusCode, uri: Uri.parse(url));
     }
     final bytes = response.bodyBytes;
 
     // Write to a temporary file and rename it so no partial file is left behind.
+    final temp = File('${file.path}.part');
     try {
-      final temp = File('${file.path}.part');
       await temp.writeAsBytes(bytes, flush: true);
       await temp.rename(file.path);
     } on FileSystemException {
       // Ignore write failures; the memory cache is enough for this run.
+      unawaited(temp.delete().catchError((_) => temp));
     }
 
-    unawaited(_pruneOnce());
+    _bytesSincePrune += bytes.length;
+    if (!_checkedPrune || _bytesSincePrune >= _pruneIntervalBytes) {
+      unawaited(_prune());
+    }
     return bytes;
+  }
+
+  Future<void> _touchIfStale(File file) async {
+    try {
+      final stat = await file.stat();
+      if (DateTime.now().difference(stat.modified) > _touchInterval) {
+        await file.setLastModified(DateTime.now());
+      }
+    } on FileSystemException {
+      // Ignore mtime failures.
+    }
   }
 
   /// Bytes the cache takes on disk.
@@ -123,10 +149,13 @@ class ImageCacheStore {
     }
   }
 
-  /// Deletes the least recently used files when the cache grows too large. Checked once per run.
-  Future<void> _pruneOnce() async {
-    if (_pruned) return;
-    _pruned = true;
+  /// Deletes the least recently used files when the cache grows too large.
+  /// Checked once on first write and again periodically after enough bytes are stored.
+  Future<void> _prune() async {
+    if (_isPruning) return;
+    _isPruning = true;
+    _checkedPrune = true;
+    _bytesSincePrune = 0;
 
     try {
       final dir = await _dir();
@@ -152,6 +181,8 @@ class ImageCacheStore {
       }
     } on FileSystemException {
       // Pruning failures don't affect showing images.
+    } finally {
+      _isPruning = false;
     }
   }
 }
