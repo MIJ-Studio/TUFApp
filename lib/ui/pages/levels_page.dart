@@ -178,6 +178,15 @@ class _LevelsPageState extends State<LevelsPage> {
           ),
         ),
         PageSection(
+          child: Reveal(
+            visible: !levels.filterOpen && levels.activeFilterCount > 0,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: _ActiveFilterSummary(levels: levels, catalog: catalog),
+            ),
+          ),
+        ),
+        PageSection(
           child: Padding(
             padding: const EdgeInsets.only(top: 16, bottom: 8),
             child: _ResultsHeader(levels: levels),
@@ -319,6 +328,78 @@ class _Toolbar extends StatelessWidget {
         OrderButton(descending: !levels.ascending, onPressed: levels.toggleOrder),
         const SizedBox(width: 8),
         FilterButton(open: levels.filterOpen, count: levels.activeFilterCount, onPressed: levels.toggleFilterOpen),
+        const SizedBox(width: 8),
+        IconButton(tooltip: l10n.refresh, onPressed: levels.search, icon: const Icon(Icons.refresh)),
+      ],
+    );
+  }
+}
+
+/// Summary chips of active filters shown while the filter card is collapsed, each removable with one click.
+class _ActiveFilterSummary extends StatelessWidget {
+  const _ActiveFilterSummary({required this.levels, required this.catalog});
+
+  final LevelsController levels;
+  final DifficultyCatalog catalog;
+
+  @override
+  Widget build(BuildContext context) {
+    final pgu = catalog.pgu;
+    final q = catalog.q;
+    final chips = <Widget>[];
+
+    if (pgu.isNotEmpty && (levels.pguLower != 0 || levels.pguUpper != pgu.length - 1)) {
+      chips.add(
+        InputChip(
+          label: Text('${pgu[levels.pguLower].name} – ${pgu[levels.pguUpper].name}'),
+          onDeleted: () => levels.setPguRange(0, pgu.length - 1),
+        ),
+      );
+    }
+    if (levels.includeQ) {
+      final qLabel = q.isNotEmpty ? 'Q: ${q[levels.qLower].name} – ${q[levels.qUpper].name}' : l10n.includeQDifficulties;
+      chips.add(InputChip(label: Text(qLabel), onDeleted: () => levels.setIncludeQ(false)));
+    }
+    for (final name in levels.selectedSpecials) {
+      chips.add(InputChip(label: Text(name), onDeleted: () => levels.toggleSpecial(name)));
+    }
+    if (levels.curationCatalog case final curations?) {
+      for (final item in curations.resolve(levels.selectedCurationIds)) {
+        chips.add(InputChip(label: Text(item.name), onDeleted: () => levels.toggleCuration(item.id)));
+      }
+    }
+    if (levels.tagCatalog case final tags?) {
+      for (final item in tags.resolve(levels.selectedTagIds)) {
+        chips.add(InputChip(label: Text(item.name), onDeleted: () => levels.toggleTag(item.id)));
+      }
+    }
+    if (levels.clearedFilter != FilterState.show) {
+      final state = levels.clearedFilter == FilterState.only ? l10n.clearedFilterYes : l10n.clearedFilterNo;
+      chips.add(
+        InputChip(
+          label: Text('${l10n.clearedFilter}: $state'),
+          onDeleted: () => levels.setClearedFilter(FilterState.show),
+        ),
+      );
+    }
+    if (levels.availableDlFilter != FilterState.show) {
+      final state = levels.availableDlFilter == FilterState.only ? l10n.downloadFilterYes : l10n.downloadFilterNo;
+      chips.add(
+        InputChip(
+          label: Text('${l10n.downloadFilter}: $state'),
+          onDeleted: () => levels.setAvailableDlFilter(FilterState.show),
+        ),
+      );
+    }
+
+    if (chips.isEmpty) return const SizedBox.shrink();
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        ...chips,
+        TextButton(onPressed: levels.resetFilters, child: Text(l10n.resetFilters)),
       ],
     );
   }
