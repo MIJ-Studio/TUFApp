@@ -12,6 +12,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'cdn_image_sizes.dart';
 import 'disk.dart';
+import 'tuf_api_client.dart';
 
 /// Disk cache for difficulty/tag icons and video thumbnails.
 /// Survives restarts and avoids network requests when scrolling back and forth.
@@ -99,7 +100,7 @@ class ImageCacheStore {
 
     // A stalled connection must not leave an image loading forever (it is retried next time).
     final response = await _client
-        .get(Uri.parse(url), headers: const {'User-Agent': 'TUFApp/1.0'})
+        .get(Uri.parse(url), headers: {'User-Agent': TufApiClient.userAgent})
         .timeout(const Duration(seconds: 20));
     if (response.statusCode >= 400) {
       throw NetworkImageLoadException(statusCode: response.statusCode, uri: Uri.parse(url));

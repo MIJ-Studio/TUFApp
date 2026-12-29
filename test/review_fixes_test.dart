@@ -318,6 +318,36 @@ void main() {
     expect(ImageCacheStore.fileNameFor('${long}b'), isNot(name));
     expect(ImageCacheStore.fileNameFor(long), name, reason: '같은 주소는 같은 파일');
   });
+
+  test('TufApiClient는 일시적 5xx 오류를 재시도하고 404는 바로 실패한다', () async {
+    final previousAgent = TufApiClient.userAgent;
+    addTearDown(() => TufApiClient.userAgent = previousAgent);
+    TufApiClient.setAppVersion('1.0.2');
+
+    var attempts = 0;
+    String? seenAgent;
+    final api = TufApiClient(
+      retryDelay: Duration.zero,
+      client: MockClient((request) async {
+        attempts++;
+        seenAgent = request.headers['User-Agent'];
+        if (request.url.path.endsWith('/tags') && attempts < 2) {
+          return http.Response('busy', 503);
+        }
+        if (request.url.path.endsWith('/tags')) return http.Response('[]', 200);
+        return http.Response('missing', 404);
+      }),
+    );
+    addTearDown(api.close);
+
+    expect(await api.getTags(), isEmpty);
+    expect(attempts, 2);
+    expect(seenAgent, 'TUFApp/1.0.2');
+
+    attempts = 0;
+    await expectLater(api.getCurationTypes(), throwsA(isA<TufApiException>()));
+    expect(attempts, 1, reason: '404는 재시도하지 않는다');
+  });
 }
 
 /// Returns two items per batch, failing once if [failNext].

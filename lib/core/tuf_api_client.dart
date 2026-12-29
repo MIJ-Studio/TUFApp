@@ -36,10 +36,23 @@ class TufApiException implements Exception {
 
 /// Client for the TUF API (https://api.tuforums.com).
 class TufApiClient {
-  TufApiClient({http.Client? client}) : _client = client ?? http.Client();
+  TufApiClient({
+    http.Client? client,
+    this.retryDelay = const Duration(milliseconds: 250),
+    this.maxAttempts = 3,
+  }) : _client = client ?? http.Client();
 
   static final Uri baseUri = Uri.parse('https://api.tuforums.com/');
-  static const _headers = {'User-Agent': 'TUFApp/1.0'};
+
+  /// Shared User-Agent header; updated once the running app version is read.
+  static String userAgent = 'TUFApp/1.0';
+
+  static void setAppVersion(String version) {
+    final trimmed = version.trim();
+    if (trimmed.isNotEmpty) userAgent = 'TUFApp/$trimmed';
+  }
+
+  static Map<String, String> get _headers => {'User-Agent': userAgent};
 
   /// Requests fail after this long without a response, so a stalled connection never leaves a page waiting forever.
   static const requestTimeout = Duration(seconds: 20);
@@ -49,6 +62,8 @@ class TufApiClient {
   static const _backgroundDecodeBytes = 64 * 1024;
 
   final http.Client _client;
+  final Duration retryDelay;
+  final int maxAttempts;
 
   Future<PagedResult<Level>> searchLevels(LevelSearchQuery query) async {
     final json = await _getJson('v2/database/levels', query.toQueryParameters());
@@ -429,6 +444,9 @@ class TufApiClient {
 
   static Object? _identity(Object? json) => json;
 
+  static bool _isTransientStatus(int statusCode) =>
+      statusCode == 429 || statusCode == 502 || statusCode == 503 || statusCode == 504;
+
   /// Fetches JSON and turns it into a result with [parse], off the UI thread for big responses.
   /// [parse] runs on another isolate then, so it must be a static or top-level function that doesn't
   /// depend on the UI language.
@@ -436,20 +454,34 @@ class TufApiClient {
     var uri = baseUri.resolve(path);
     if (query != null) uri = uri.replace(queryParameters: query);
 
-    final http.Response response;
-    try {
-      response = await _client.get(uri, headers: _headers).timeout(requestTimeout);
-    } on TimeoutException {
-      throw TufApiException(l10n.serverNotResponding(path));
-    } on http.ClientException catch (e) {
-      throw TufApiException(l10n.requestFailed(path, e.message));
-    } on IOException catch (e) {
-      throw TufApiException(l10n.requestFailed(path, e));
-    }
+    late http.Response response;
+    for (var attempt = 0; attempt < maxAttempts; attempt++) {
+      final hasMoreAttempts = attempt + 1 < maxAttempts;
+      try {
+        response = await _client.get(uri, headers: _headers).timeout(requestTimeout);
+      } on TimeoutException {
+        if (!hasMoreAttempts) throw TufApiException(l10n.serverNotResponding(path));
+        if (retryDelay > Duration.zero) await Future<void>.delayed(retryDelay * (attempt + 1));
+        continue;
+      } on http.ClientException catch (e) {
+        if (!hasMoreAttempts) throw TufApiException(l10n.requestFailed(path, e.message));
+        if (retryDelay > Duration.zero) await Future<void>.delayed(retryDelay * (attempt + 1));
+        continue;
+      } on IOException catch (e) {
+        if (!hasMoreAttempts) throw TufApiException(l10n.requestFailed(path, e));
+        if (retryDelay > Duration.zero) await Future<void>.delayed(retryDelay * (attempt + 1));
+        continue;
+      }
 
-    if (response.statusCode >= 400) {
-      final reason = _reasonOf(response) ?? '';
-      throw TufApiException('${response.statusCode}: $path $reason'.trim(), response.statusCode);
+      if (response.statusCode >= 400) {
+        if (hasMoreAttempts && _isTransientStatus(response.statusCode)) {
+          if (retryDelay > Duration.zero) await Future<void>.delayed(retryDelay * (attempt + 1));
+          continue;
+        }
+        final reason = _reasonOf(response) ?? '';
+        throw TufApiException('${response.statusCode}: $path $reason'.trim(), response.statusCode);
+      }
+      break;
     }
 
     final bytes = response.bodyBytes;

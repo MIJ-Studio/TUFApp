@@ -7,6 +7,8 @@ import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import 'tuf_api_client.dart';
+
 /// One frame image and how it sits around a difficulty icon.
 class FrameArt {
   const FrameArt({required this.url, this.scale = 1, this.x = 0, this.y = 0});
@@ -49,7 +51,7 @@ class DifficultyFrameArt {
 
   /// A saved lookup older than this is checked again (in the background, the saved one is used meanwhile).
   static const _maxAge = Duration(days: 7);
-  static const _headers = {'User-Agent': 'TUFApp/1.0'};
+  static Map<String, String> get _headers => {'User-Agent': TufApiClient.userAgent};
 
   final http.Client _client;
   final Directory? _directory;

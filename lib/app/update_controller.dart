@@ -59,6 +59,7 @@ class UpdateController extends ChangeNotifier {
 
   Future<void> loadVersion() async {
     currentVersion = await _updater.currentVersion();
+    if (currentVersion case final version?) TufApiClient.setAppVersion(version);
     _notify();
   }
 
