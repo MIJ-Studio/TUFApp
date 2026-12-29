@@ -46,6 +46,7 @@ class _LibraryPageState extends State<LibraryPage> {
 
   /// Entries already shown; only new ones get the entrance animation.
   final _shownPaths = <String>{};
+  bool _shownUpdateScheduled = false;
 
   @override
   void initState() {
@@ -59,16 +60,34 @@ class _LibraryPageState extends State<LibraryPage> {
     super.didChangeDependencies();
     final library = AppScope.of(context).library;
     if (identical(library, _library)) return;
+    _library?.removeListener(_scheduleShownSync);
     _library?.selectionRevision.removeListener(_scrollToRevealed);
-    _library = library..selectionRevision.addListener(_scrollToRevealed);
+    _library = library
+      ..addListener(_scheduleShownSync)
+      ..selectionRevision.addListener(_scrollToRevealed);
+    _scheduleShownSync();
   }
 
   @override
   void dispose() {
+    _library?.removeListener(_scheduleShownSync);
     _library?.selectionRevision.removeListener(_scrollToRevealed);
     _scroll.dispose();
     _focus.dispose();
     super.dispose();
+  }
+
+  void _scheduleShownSync() {
+    if (_shownUpdateScheduled) return;
+    _shownUpdateScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _shownUpdateScheduled = false;
+      final library = _library;
+      if (!mounted || library == null) return;
+      _shownPaths
+        ..clear()
+        ..addAll(library.entries.map((entry) => entry.relativePath));
+    });
   }
 
   final _list = GlobalKey();
@@ -189,11 +208,6 @@ class _LibraryPageState extends State<LibraryPage> {
           builder: (context, _) {
             final entries = library.entries;
             final firstShow = _shownPaths.isEmpty;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              _shownPaths
-                ..clear()
-                ..addAll(entries.map((entry) => entry.relativePath));
-            });
 
             return Focus(
               focusNode: _focus,

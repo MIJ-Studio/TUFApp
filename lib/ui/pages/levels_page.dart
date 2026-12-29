@@ -30,6 +30,7 @@ class _LevelsPageState extends State<LevelsPage> {
 
   final _scroll = SmoothScrollController();
   final _search = TextEditingController();
+  LevelsController? _levels;
   int _lastGeneration = -1;
 
   /// Incremented when new results arrive; part of the card keys so new results replay the entrance animation.
@@ -38,6 +39,8 @@ class _LevelsPageState extends State<LevelsPage> {
 
   /// Cards before this index were already shown, so they are built without the animation.
   int _shownCount = 0;
+  bool _postFrameScheduled = false;
+  bool _pendingScrollToTop = false;
 
   @override
   void initState() {
@@ -46,10 +49,70 @@ class _LevelsPageState extends State<LevelsPage> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final levels = AppScope.of(context).levels;
+    if (!identical(levels, _levels)) {
+      _levels?.removeListener(_onLevelsChanged);
+      _levels = levels..addListener(_onLevelsChanged);
+      _lastGeneration = levels.searchGeneration;
+      _wasSearching = levels.isSearching;
+      _shownCount = levels.levels.length;
+      if (_search.text != levels.searchText) _search.text = levels.searchText;
+      _schedulePostFrame();
+    }
+  }
+
+  @override
   void dispose() {
+    _levels?.removeListener(_onLevelsChanged);
     _scroll.dispose();
     _search.dispose();
     super.dispose();
+  }
+
+  void _onLevelsChanged() {
+    final levels = _levels;
+    if (levels == null) return;
+    if (levels.searchGeneration != _lastGeneration) {
+      _lastGeneration = levels.searchGeneration;
+      _pendingScrollToTop = true;
+    }
+    if (_wasSearching && !levels.isSearching) {
+      _resultsVersion++;
+      _shownCount = 0;
+    }
+    _wasSearching = levels.isSearching;
+    _schedulePostFrame();
+  }
+
+  void _schedulePostFrame() {
+    if (_postFrameScheduled) return;
+    _postFrameScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _postFrameScheduled = false;
+      final levels = _levels;
+      if (!mounted || levels == null) return;
+      _shownCount = levels.levels.length;
+
+      if (_search.text != levels.searchText) {
+        _search.value = TextEditingValue(
+          text: levels.searchText,
+          selection: TextSelection.collapsed(offset: levels.searchText.length),
+        );
+      }
+      if (_pendingScrollToTop) {
+        _pendingScrollToTop = false;
+        if (_scroll.hasClients && _scroll.offset > 0) {
+          if (_scroll.offset < _animateToTopLimit) {
+            _scroll.animateTo(0, duration: Motion.slow, curve: Motion.curve);
+          } else {
+            _scroll.jumpTo(0);
+          }
+        }
+      }
+      if (levels.hasMore && !levels.isLoadingMore) _maybeLoadMore();
+    });
   }
 
   void _maybeLoadMore() {
@@ -67,8 +130,6 @@ class _LevelsPageState extends State<LevelsPage> {
     final content = ListenableBuilder(
       listenable: levels,
       builder: (context, _) {
-        _afterBuild(levels);
-
         final catalog = levels.catalog;
         return FadeSwitcher(
           duration: Motion.slow,
@@ -148,39 +209,6 @@ class _LevelsPageState extends State<LevelsPage> {
       ],
     ),
   );
-
-  /// Post-build work: prepare animations for new results, sync the search box, scroll
-  /// to the top on a new search, and load more if the screen isn't full.
-  void _afterBuild(LevelsController levels) {
-    final generationChanged = levels.searchGeneration != _lastGeneration;
-    _lastGeneration = levels.searchGeneration;
-
-    if (_wasSearching && !levels.isSearching) {
-      _resultsVersion++;
-      _shownCount = 0;
-    }
-    _wasSearching = levels.isSearching;
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _shownCount = levels.levels.length;
-
-      if (_search.text != levels.searchText) {
-        _search.value = TextEditingValue(
-          text: levels.searchText,
-          selection: TextSelection.collapsed(offset: levels.searchText.length),
-        );
-      }
-      if (generationChanged && _scroll.hasClients && _scroll.offset > 0) {
-        if (_scroll.offset < _animateToTopLimit) {
-          _scroll.animateTo(0, duration: Motion.slow, curve: Motion.curve);
-        } else {
-          _scroll.jumpTo(0);
-        }
-      }
-      if (levels.hasMore && !levels.isLoadingMore) _maybeLoadMore();
-    });
-  }
 }
 
 /// The level cards. Switching to compact view or back animates their height and keeps the card at the top in place.

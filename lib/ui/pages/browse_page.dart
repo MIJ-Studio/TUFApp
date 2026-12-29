@@ -55,15 +55,34 @@ class _BrowsePageState<T> extends State<BrowsePage<T>> {
 
   /// Rows before this index were already shown, so they are built without the entrance animation.
   int _shownCount = 0;
+  bool _postFrameScheduled = false;
+  bool _pendingScrollToTop = false;
 
   @override
   void initState() {
     super.initState();
+    _generation = widget.list.generation;
+    _shownCount = widget.list.loading ? 0 : widget.list.items.length;
+    widget.list.addListener(_onListChanged);
     _scroll.addListener(_maybeLoadMore);
+    _schedulePostFrame();
+  }
+
+  @override
+  void didUpdateWidget(BrowsePage<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.list != widget.list) {
+      oldWidget.list.removeListener(_onListChanged);
+      widget.list.addListener(_onListChanged);
+      _generation = widget.list.generation;
+      _shownCount = widget.list.loading ? 0 : widget.list.items.length;
+      _schedulePostFrame();
+    }
   }
 
   @override
   void dispose() {
+    widget.list.removeListener(_onListChanged);
     _scroll.dispose();
     super.dispose();
   }
@@ -72,20 +91,33 @@ class _BrowsePageState<T> extends State<BrowsePage<T>> {
     if (_scroll.hasClients && _scroll.position.extentAfter < _loadMoreThreshold) widget.list.loadMore();
   }
 
-  /// Scrolls to the top on a new search and loads more if the list doesn't fill the screen.
-  void _afterBuild(PagedList<T> list) {
-    final generationChanged = list.generation != _generation;
-    _generation = list.generation;
-    if (generationChanged) _shownCount = 0;
+  void _onListChanged() {
+    final list = widget.list;
+    if (list.generation != _generation) {
+      _generation = list.generation;
+      _shownCount = 0;
+      _pendingScrollToTop = true;
+    }
+    _schedulePostFrame();
+  }
 
+  /// Scrolls to the top on a new search and loads more if the list doesn't fill the screen.
+  void _schedulePostFrame() {
+    if (_postFrameScheduled) return;
+    _postFrameScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _postFrameScheduled = false;
       if (!mounted) return;
+      final list = widget.list;
       if (!list.loading) _shownCount = list.items.length;
-      if (generationChanged && _scroll.hasClients && _scroll.offset > 0) {
-        if (_scroll.offset < _animateToTopLimit) {
-          _scroll.animateTo(0, duration: Motion.slow, curve: Motion.curve);
-        } else {
-          _scroll.jumpTo(0);
+      if (_pendingScrollToTop) {
+        _pendingScrollToTop = false;
+        if (_scroll.hasClients && _scroll.offset > 0) {
+          if (_scroll.offset < _animateToTopLimit) {
+            _scroll.animateTo(0, duration: Motion.slow, curve: Motion.curve);
+          } else {
+            _scroll.jumpTo(0);
+          }
         }
       }
       if (list.hasMore && !list.loadingMore && !list.loading) _maybeLoadMore();
@@ -101,7 +133,6 @@ class _BrowsePageState<T> extends State<BrowsePage<T>> {
       child: ListenableBuilder(
         listenable: list,
         builder: (context, _) {
-          _afterBuild(list);
           final searching = list.loading && list.items.isNotEmpty;
           final countText = list.error != null || list.awaitsFirstItems ? '' : widget.countText(list.total);
 

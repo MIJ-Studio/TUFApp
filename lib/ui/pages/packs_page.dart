@@ -97,20 +97,61 @@ class _PackListState extends State<_PackList> {
 
   /// Cards before this index were already shown, so they are built without the animation.
   int _shownCount = 0;
+  bool _postFrameScheduled = false;
 
   @override
   void initState() {
     super.initState();
     _shownCount = widget.packs.packs.length;
+    _wasSearching = widget.packs.isSearching;
     _search.text = widget.packs.query;
+    widget.packs.addListener(_onPacksChanged);
     _scroll.addListener(_maybeLoadMore);
+    _schedulePostFrame();
+  }
+
+  @override
+  void didUpdateWidget(_PackList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.packs != widget.packs) {
+      oldWidget.packs.removeListener(_onPacksChanged);
+      widget.packs.addListener(_onPacksChanged);
+      _shownCount = widget.packs.packs.length;
+      _wasSearching = widget.packs.isSearching;
+      _schedulePostFrame();
+    }
   }
 
   @override
   void dispose() {
+    widget.packs.removeListener(_onPacksChanged);
     _scroll.dispose();
     _search.dispose();
     super.dispose();
+  }
+
+  void _onPacksChanged() {
+    final packs = widget.packs;
+    if (_wasSearching && !packs.isSearching) {
+      _resultsVersion++;
+      _shownCount = 0;
+    }
+    _wasSearching = packs.isSearching;
+    _schedulePostFrame();
+  }
+
+  void _schedulePostFrame() {
+    if (_postFrameScheduled) return;
+    _postFrameScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _postFrameScheduled = false;
+      if (!mounted) return;
+      final packs = widget.packs;
+      _shownCount = packs.packs.length;
+      if (packs.hasMore && !packs.isLoadingMore && !packs.isSearching) _maybeLoadMore();
+      // Sync the search box when the query was set elsewhere (a profile's "View user's packs").
+      if (_search.text != packs.query) _search.text = packs.query;
+    });
   }
 
   void _maybeLoadMore() {
@@ -120,17 +161,6 @@ class _PackListState extends State<_PackList> {
   @override
   Widget build(BuildContext context) {
     final packs = widget.packs;
-    if (_wasSearching && !packs.isSearching) {
-      _resultsVersion++;
-      _shownCount = 0;
-    }
-    _wasSearching = packs.isSearching;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _shownCount = packs.packs.length;
-      if (mounted && packs.hasMore && !packs.isLoadingMore && !packs.isSearching) _maybeLoadMore();
-      // Sync the search box when the query was set elsewhere (a profile's "View user's packs").
-      if (mounted && _search.text != packs.query) _search.text = packs.query;
-    });
 
     return PageCommandScope(
       commands: () => PageCommands(scroll: _scroll, refresh: packs.search),
