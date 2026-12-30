@@ -231,7 +231,10 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
                             (summary.totalClears != summary.uniquePlayers
                                 ? l10n.totalClearsSuffix(summary.totalClears)
                                 : ''),
-                  trailing: [IconButton(tooltip: l10n.refresh, onPressed: _load, icon: const Icon(Icons.refresh))],
+                  trailing: [
+                    if (!hasPasses && !_loading && _error == null && summary != null)
+                      IconButton(tooltip: l10n.refresh, onPressed: _load, icon: const Icon(Icons.refresh)),
+                  ],
                 ),
               ),
               if (hasPasses)
@@ -239,33 +242,36 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Row(
-                      spacing: 8,
                       children: [
                         Expanded(
                           child: BrowseSearchBar(
                             controller: _passSearch,
                             hint: l10n.searchByPlayerName,
-                            compact: true,
                             onChanged: (value) => setState(() => _passQuery = value),
                           ),
                         ),
+                        const SizedBox(width: 12),
                         SortMenu<LevelPassSort>(
                           values: LevelPassSort.values,
                           labelOf: (sort) => sort.label,
                           selected: _passSort,
                           onChanged: (value) => setState(() => _passSort = value),
-                          width: 150,
                         ),
+                        const SizedBox(width: 8),
                         OrderButton(
                           descending: _passDescending,
                           onPressed: () => setState(() => _passDescending = !_passDescending),
                         ),
-                        if (summary.totalClears != summary.uniquePlayers)
+                        if (summary.totalClears != summary.uniquePlayers) ...[
+                          const SizedBox(width: 8),
                           FilterChip(
                             label: Text(l10n.hideReclears),
                             selected: _hideReclears,
                             onSelected: (value) => setState(() => _hideReclears = value),
                           ),
+                        ],
+                        const SizedBox(width: 8),
+                        IconButton(tooltip: l10n.refresh, onPressed: _load, icon: const Icon(Icons.refresh)),
                       ],
                     ),
                   ),
