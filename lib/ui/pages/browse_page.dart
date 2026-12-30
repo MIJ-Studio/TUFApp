@@ -156,7 +156,12 @@ class _BrowsePageState<T> extends State<BrowsePage<T>> {
                 PageSection(
                   child: Padding(
                     padding: const EdgeInsets.only(top: 24),
-                    child: PageTitle(title: widget.title),
+                    child: PageTitle(
+                      title: widget.title,
+                      trailing: [
+                        IconButton(tooltip: l10n.refresh, onPressed: list.reload, icon: const Icon(Icons.refresh)),
+                      ],
+                    ),
                   ),
                 ),
                 PageSection(

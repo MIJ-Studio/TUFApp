@@ -42,7 +42,12 @@ class _ListToolbar extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      SectionHeader(title: title, subtitle: subtitle, loading: loading),
+      SectionHeader(
+        title: title,
+        subtitle: subtitle,
+        loading: loading,
+        trailing: [IconButton(tooltip: l10n.refresh, onPressed: onRefresh, icon: const Icon(Icons.refresh))],
+      ),
       Row(
         children: [
           Expanded(
@@ -53,8 +58,6 @@ class _ListToolbar extends StatelessWidget {
           const SizedBox(width: 8),
           OrderButton(descending: !ascending, onPressed: onToggleOrder),
           for (final widget in extra) ...[const SizedBox(width: 8), widget],
-          const SizedBox(width: 8),
-          IconButton(tooltip: l10n.refresh, onPressed: onRefresh, icon: const Icon(Icons.refresh)),
         ],
       ),
       const SizedBox(height: 12),

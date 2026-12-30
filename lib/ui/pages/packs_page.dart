@@ -177,7 +177,12 @@ class _PackListState extends State<_PackList> {
             PageSection(
               child: Padding(
                 padding: const EdgeInsets.only(top: 24),
-                child: PageTitle(title: l10n.levelPacks),
+                child: PageTitle(
+                  title: l10n.levelPacks,
+                  trailing: [
+                    IconButton(tooltip: l10n.refresh, onPressed: packs.search, icon: const Icon(Icons.refresh)),
+                  ],
+                ),
               ),
             ),
             PageSection(
@@ -257,8 +262,6 @@ class _ListToolbar extends StatelessWidget {
       ),
       const SizedBox(width: 8),
       OrderButton(descending: packs.descending, onPressed: packs.toggleOrder),
-      const SizedBox(width: 8),
-      IconButton(tooltip: l10n.refresh, onPressed: packs.search, icon: const Icon(Icons.refresh)),
     ],
   );
 }

@@ -63,8 +63,6 @@ class _Toolbar extends StatelessWidget {
       ),
       const SizedBox(width: 8),
       OrderButton(descending: leaderboard.descending, onPressed: leaderboard.toggleOrder),
-      const SizedBox(width: 8),
-      IconButton(tooltip: l10n.refresh, onPressed: leaderboard.reload, icon: const Icon(Icons.refresh)),
     ],
   );
 }

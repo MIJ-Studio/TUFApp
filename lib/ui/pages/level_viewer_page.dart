@@ -255,10 +255,7 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
                                 ? l10n.totalClearsSuffix(summary.totalClears)
                                 : ''),
                   loading: refreshing,
-                  trailing: [
-                    if (!hasPasses && !_loading && _error == null && summary != null)
-                      IconButton(tooltip: l10n.refresh, onPressed: _load, icon: const Icon(Icons.refresh)),
-                  ],
+                  trailing: [IconButton(tooltip: l10n.refresh, onPressed: _load, icon: const Icon(Icons.refresh))],
                 ),
               ),
               if (hasPasses)
@@ -294,8 +291,6 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
                             onSelected: (value) => _updatePassOrder(() => _hideReclears = value),
                           ),
                         ],
-                        const SizedBox(width: 8),
-                        IconButton(tooltip: l10n.refresh, onPressed: _load, icon: const Icon(Icons.refresh)),
                       ],
                     ),
                   ),

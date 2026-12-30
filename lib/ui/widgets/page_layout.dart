@@ -42,35 +42,50 @@ class PageSection extends StatelessWidget {
 
 /// Top of a tab: its name. Equally tall on every tab, so nothing jumps when switching between them.
 class PageTitle extends StatelessWidget {
-  const PageTitle({super.key, required this.title, this.note = ''});
+  const PageTitle({super.key, required this.title, this.note = '', this.trailing = const []});
 
   final String title;
 
   /// Dim text next to the title (a count, etc.).
   final String note;
+  final List<Widget> trailing;
+
+  /// Height of the row, that of a button, so tabs with and without trailing actions match.
+  static const _height = 40.0;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      spacing: 16,
-      children: [
-        EvenText(title, style: theme.textTheme.headlineMediumEmphasized),
-        Expanded(
-          child: FadeSwitcher(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              note,
-              key: ValueKey(note),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: _height),
+      child: Row(
+        spacing: 8,
+        children: [
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              spacing: 16,
+              children: [
+                EvenText(title, style: theme.textTheme.headlineMediumEmphasized),
+                Expanded(
+                  child: FadeSwitcher(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      note,
+                      key: ValueKey(note),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-        ),
-      ],
+          ...trailing,
+        ],
+      ),
     );
   }
 }

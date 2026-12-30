@@ -82,8 +82,6 @@ class _Toolbar extends StatelessWidget {
           count: creators.activeFilterCount,
           onPressed: creators.toggleFilterOpen,
         ),
-        const SizedBox(width: 8),
-        IconButton(tooltip: l10n.refresh, onPressed: creators.reload, icon: const Icon(Icons.refresh)),
       ],
     );
   }

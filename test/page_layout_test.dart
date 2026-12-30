@@ -45,6 +45,15 @@ void main() {
     final plain = await measure('클리어');
     expect(await measure('레벨 찾기'), plain);
     expect(await measure('레벨 관리', '레벨 3개  ·  12 MB'), plain);
+    await pump(
+      tester,
+      PageTitle(
+        title: '클리어',
+        trailing: [IconButton(onPressed: () {}, icon: const Icon(Icons.refresh))],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(PageTitle)).height, plain.$1);
   });
 
   testWidgets('진행 막대 끝에 점이 붙지 않는다', (tester) async {

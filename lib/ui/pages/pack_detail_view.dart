@@ -346,12 +346,11 @@ class _PackDetailViewState extends State<_PackDetailView> with TickerProviderSta
                             selected: app.levels.compact,
                             onChanged: app.levels.setCompact,
                           ),
-                          if (detail.items.isEmpty)
-                            IconButton(
-                              tooltip: l10n.refresh,
-                              onPressed: packs.reloadDetail,
-                              icon: const Icon(Icons.refresh),
-                            ),
+                          IconButton(
+                            tooltip: l10n.refresh,
+                            onPressed: packs.reloadDetail,
+                            icon: const Icon(Icons.refresh),
+                          ),
                         ],
                       ),
                     ),
@@ -359,22 +358,10 @@ class _PackDetailViewState extends State<_PackDetailView> with TickerProviderSta
                     PageSection(
                       child: Padding(
                         padding: const EdgeInsets.only(bottom: 12),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: BrowseSearchBar(
-                                controller: _search,
-                                hint: l10n.searchLibrary,
-                                onChanged: (value) => setState(() => _query = value),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            IconButton(
-                              tooltip: l10n.refresh,
-                              onPressed: packs.reloadDetail,
-                              icon: const Icon(Icons.refresh),
-                            ),
-                          ],
+                        child: BrowseSearchBar(
+                          controller: _search,
+                          hint: l10n.searchLibrary,
+                          onChanged: (value) => setState(() => _query = value),
                         ),
                       ),
                     ),

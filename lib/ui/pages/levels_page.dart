@@ -159,7 +159,10 @@ class _LevelsPageState extends State<LevelsPage> {
         PageSection(
           child: Padding(
             padding: const EdgeInsets.only(top: 24),
-            child: PageTitle(title: l10n.levels),
+            child: PageTitle(
+              title: l10n.levels,
+              trailing: [IconButton(tooltip: l10n.refresh, onPressed: levels.search, icon: const Icon(Icons.refresh))],
+            ),
           ),
         ),
         PageSection(
@@ -328,8 +331,6 @@ class _Toolbar extends StatelessWidget {
         OrderButton(descending: !levels.ascending, onPressed: levels.toggleOrder),
         const SizedBox(width: 8),
         FilterButton(open: levels.filterOpen, count: levels.activeFilterCount, onPressed: levels.toggleFilterOpen),
-        const SizedBox(width: 8),
-        IconButton(tooltip: l10n.refresh, onPressed: levels.search, icon: const Icon(Icons.refresh)),
       ],
     );
   }
