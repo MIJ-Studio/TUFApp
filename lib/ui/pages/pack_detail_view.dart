@@ -459,6 +459,7 @@ class _DetailHeader extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 16),
+            CopyLinkButton(text: pack.webUrl),
             IconButton(
               tooltip: l10n.openInBrowser,
               onPressed: () => AppScope.of(context).openLink(pack.webUrl),

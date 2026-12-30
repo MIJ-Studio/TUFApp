@@ -699,5 +699,7 @@
   "shortcutLeaveOrClear": "입력창 벗어나기 / 선택 해제",
   "shortcutSelectItems": "항목 이동 / 범위 선택",
   "shortcutOpenOrUp": "항목 열기 / 상위 폴더",
-  "shortcutRenameOrDelete": "이름 바꾸기 / 삭제"
+  "shortcutRenameOrDelete": "이름 바꾸기 / 삭제",
+  "copyLink": "링크 복사",
+  "copied": "복사됨"
 }

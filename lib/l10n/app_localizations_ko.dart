@@ -2471,4 +2471,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get shortcutRenameOrDelete => '이름 바꾸기 / 삭제';
+
+  @override
+  String get copyLink => '링크 복사';
+
+  @override
+  String get copied => '복사됨';
 }

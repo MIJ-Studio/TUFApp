@@ -4291,6 +4291,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Rename / delete selected'**
   String get shortcutRenameOrDelete;
+
+  /// No description provided for @copyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get copyLink;
+
+  /// No description provided for @copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get copied;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

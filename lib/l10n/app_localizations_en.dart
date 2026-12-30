@@ -2515,4 +2515,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shortcutRenameOrDelete => 'Rename / delete selected';
+
+  @override
+  String get copyLink => 'Copy link';
+
+  @override
+  String get copied => 'Copied';
 }

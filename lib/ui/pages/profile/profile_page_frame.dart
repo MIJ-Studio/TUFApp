@@ -21,6 +21,7 @@ class ProfilePageFrame<T> extends StatefulWidget {
     required this.load,
     required this.titleOf,
     required this.builder,
+    this.webUrl,
     this.createList,
     this.listHeader,
     this.itemBuilder,
@@ -31,6 +32,9 @@ class ProfilePageFrame<T> extends StatefulWidget {
   /// Loads the page content.
   final Future<T> Function(BuildContext context) load;
   final String Function(T data) titleOf;
+
+  /// Optional TUF website URL for this profile, shown as copy / open-in-browser actions in the app bar.
+  final String? webUrl;
 
   /// Header and modules.
   final List<Widget> Function(BuildContext context, T data) builder;
@@ -180,6 +184,17 @@ class _ProfilePageFrameState<T> extends State<ProfilePageFrame<T>> {
             icon: const Icon(Icons.arrow_back),
           ),
           title: Text(data == null ? '' : widget.titleOf(data)),
+          actions: [
+            if (widget.webUrl case final url?) ...[
+              CopyLinkButton(text: url),
+              IconButton(
+                tooltip: l10n.openInBrowser,
+                onPressed: () => AppScope.of(context).openLink(url),
+                icon: const Icon(Icons.open_in_new),
+              ),
+              const SizedBox(width: 8),
+            ],
+          ],
         ),
         body: FadeSwitcher(child: body),
       ),

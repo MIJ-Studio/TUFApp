@@ -128,6 +128,15 @@ class _PassViewerPageState extends State<PassViewerPage> {
             icon: const Icon(Icons.arrow_back),
           ),
           title: Text(l10n.playersPass(pass.playerName)),
+          actions: [
+            CopyLinkButton(text: 'https://tuforums.com/passes/${pass.id}'),
+            IconButton(
+              tooltip: l10n.openInBrowser,
+              onPressed: () => AppScope.of(context).openLink('https://tuforums.com/passes/${pass.id}'),
+              icon: const Icon(Icons.open_in_new),
+            ),
+            const SizedBox(width: 8),
+          ],
         ),
         body: SmoothScrollbar(
           controller: _scroll,

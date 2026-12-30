@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/controllers.dart';
@@ -286,6 +289,50 @@ String formatDate(DateTime? date) {
   if (date == null) return '';
   final local = date.toLocal();
   return formatLongDate(local);
+}
+
+/// Copies [text] to the clipboard and briefly confirms with a check icon.
+class CopyLinkButton extends StatefulWidget {
+  const CopyLinkButton({super.key, required this.text, this.tooltip});
+
+  final String text;
+  final String? tooltip;
+
+  @override
+  State<CopyLinkButton> createState() => _CopyLinkButtonState();
+}
+
+class _CopyLinkButtonState extends State<CopyLinkButton> {
+  bool _copied = false;
+  Timer? _reset;
+
+  @override
+  void dispose() {
+    _reset?.cancel();
+    super.dispose();
+  }
+
+  void _copy() {
+    unawaited(Clipboard.setData(ClipboardData(text: widget.text)));
+    _reset?.cancel();
+    setState(() => _copied = true);
+    _reset = Timer(const Duration(milliseconds: 1500), () {
+      if (mounted) setState(() => _copied = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: _copied ? l10n.copied : (widget.tooltip ?? l10n.copyLink),
+    onPressed: _copy,
+    icon: FadeSwitcher(
+      duration: Motion.fast,
+      scale: true,
+      child: _copied
+          ? Icon(Icons.check, key: const ValueKey('done'), color: Theme.of(context).colorScheme.primary)
+          : const Icon(Icons.link, key: ValueKey('copy')),
+    ),
+  );
 }
 
 /// Pack icon, or a box placeholder.

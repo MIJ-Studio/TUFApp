@@ -32,6 +32,7 @@ class CreatorProfilePage extends StatelessWidget {
   Widget build(BuildContext context) => ProfilePageFrame<CreatorProfileDetail>(
     load: (context) => AppScope.of(context).api.getCreatorProfile(creatorId),
     titleOf: (creator) => creator.name,
+    webUrl: 'https://tuforums.com/creator/$creatorId',
     emptyTitle: l10n.noLevels,
     createList: (api, creator) => CreatorLevelList(api, creator.id),
     listHeader: (context, creator, list) => CreatorLevelListHeader(list: list as CreatorLevelList),

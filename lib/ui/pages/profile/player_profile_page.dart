@@ -25,6 +25,7 @@ class PlayerProfilePage extends StatelessWidget {
   Widget build(BuildContext context) => ProfilePageFrame<PlayerProfileDetail>(
     load: (context) => AppScope.of(context).api.getPlayerProfile(playerId),
     titleOf: (player) => player.name,
+    webUrl: 'https://tuforums.com/profile/$playerId',
     emptyTitle: l10n.noPasses,
     createList: (api, player) => PlayerPassList(api, player.id),
     listHeader: (context, player, list) => PlayerPassListHeader(list: list as PlayerPassList),

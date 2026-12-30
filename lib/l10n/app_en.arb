@@ -1966,5 +1966,7 @@
   "shortcutLeaveOrClear": "Leave search or clear selection",
   "shortcutSelectItems": "Move / extend selection",
   "shortcutOpenOrUp": "Open item / parent folder",
-  "shortcutRenameOrDelete": "Rename / delete selected"
+  "shortcutRenameOrDelete": "Rename / delete selected",
+  "copyLink": "Copy link",
+  "copied": "Copied"
 }

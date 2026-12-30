@@ -185,6 +185,15 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
               ],
             ),
           ),
+          actions: [
+            CopyLinkButton(text: 'https://tuforums.com/levels/${_level.id}'),
+            IconButton(
+              tooltip: l10n.openInBrowser,
+              onPressed: () => AppScope.of(context).openLink('https://tuforums.com/levels/${_level.id}'),
+              icon: const Icon(Icons.open_in_new),
+            ),
+            const SizedBox(width: 8),
+          ],
         ),
         body: SmoothScrollbar(
           controller: _scroll,
