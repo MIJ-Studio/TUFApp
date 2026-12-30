@@ -226,18 +226,9 @@ class _LevelsPageState extends State<LevelsPage> {
             ),
           ),
           PageSection(
-            child: Reveal(
-              visible: !levels.filterOpen && levels.activeFilterCount > 0,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: _ActiveFilterSummary(levels: levels, catalog: catalog),
-              ),
-            ),
-          ),
-          PageSection(
             child: Padding(
               padding: const EdgeInsets.only(top: 16, bottom: 8),
-              child: _ResultsHeader(levels: levels, visibleCount: visible.length),
+              child: _ResultsHeader(levels: levels, catalog: catalog, visibleCount: visible.length),
             ),
           ),
           // Dim the previous results while a new search runs.
@@ -382,84 +373,33 @@ class _Toolbar extends StatelessWidget {
   }
 }
 
-/// Summary chips of active filters shown while the filter card is collapsed, each removable with one click.
-class _ActiveFilterSummary extends StatelessWidget {
-  const _ActiveFilterSummary({required this.levels, required this.catalog});
-
-  final LevelsController levels;
-  final DifficultyCatalog catalog;
-
-  @override
-  Widget build(BuildContext context) {
-    final pgu = catalog.pgu;
-    final q = catalog.q;
-    final chips = <Widget>[];
-
-    if (pgu.isNotEmpty && (levels.pguLower != 0 || levels.pguUpper != pgu.length - 1)) {
-      chips.add(
-        InputChip(
-          label: Text('${pgu[levels.pguLower].name} – ${pgu[levels.pguUpper].name}'),
-          onDeleted: () => levels.setPguRange(0, pgu.length - 1),
-        ),
-      );
-    }
-    if (levels.includeQ) {
-      final qLabel = q.isNotEmpty ? 'Q: ${q[levels.qLower].name} – ${q[levels.qUpper].name}' : l10n.includeQDifficulties;
-      chips.add(InputChip(label: Text(qLabel), onDeleted: () => levels.setIncludeQ(false)));
-    }
-    for (final name in levels.selectedSpecials) {
-      chips.add(InputChip(label: Text(name), onDeleted: () => levels.toggleSpecial(name)));
-    }
-    if (levels.curationCatalog case final curations?) {
-      for (final item in curations.resolve(levels.selectedCurationIds)) {
-        chips.add(InputChip(label: Text(item.name), onDeleted: () => levels.toggleCuration(item.id)));
-      }
-    }
-    if (levels.tagCatalog case final tags?) {
-      for (final item in tags.resolve(levels.selectedTagIds)) {
-        chips.add(InputChip(label: Text(item.name), onDeleted: () => levels.toggleTag(item.id)));
-      }
-    }
-    if (levels.clearedFilter != FilterState.show) {
-      final state = levels.clearedFilter == FilterState.only ? l10n.clearedFilterYes : l10n.clearedFilterNo;
-      chips.add(
-        InputChip(
-          label: Text('${l10n.clearedFilter}: $state'),
-          onDeleted: () => levels.setClearedFilter(FilterState.show),
-        ),
-      );
-    }
-    if (levels.availableDlFilter != FilterState.show) {
-      final state = levels.availableDlFilter == FilterState.only ? l10n.downloadFilterYes : l10n.downloadFilterNo;
-      chips.add(
-        InputChip(
-          label: Text('${l10n.downloadFilter}: $state'),
-          onDeleted: () => levels.setAvailableDlFilter(FilterState.show),
-        ),
-      );
-    }
-    if (levels.installedFilter != FilterState.show) {
-      final state = levels.installedFilter == FilterState.only ? l10n.installedFilterYes : l10n.installedFilterNo;
-      chips.add(
-        InputChip(
-          label: Text('${l10n.installedFilter}: $state'),
-          onDeleted: () => levels.setInstalledFilter(FilterState.show),
-        ),
-      );
-    }
-
-    if (chips.isEmpty) return const SizedBox.shrink();
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        ...chips,
-        TextButton(onPressed: levels.resetFilters, child: Text(l10n.resetFilters)),
-      ],
-    );
-  }
-}
+List<ActiveFilterChip> _levelFilterChips(LevelsController levels, DifficultyCatalog catalog) => [
+  ...difficultyFilterChips(levels, catalog),
+  if (levels.curationCatalog case final curations?)
+    for (final item in curations.resolve(levels.selectedCurationIds))
+      (label: item.name, onRemove: () => levels.toggleCuration(item.id)),
+  if (levels.tagCatalog case final tags?)
+    for (final item in tags.resolve(levels.selectedTagIds))
+      (label: item.name, onRemove: () => levels.toggleTag(item.id)),
+  if (levels.clearedFilter != FilterState.show)
+    (
+      label:
+          '${l10n.clearedFilter}: ${levels.clearedFilter == FilterState.only ? l10n.clearedFilterYes : l10n.clearedFilterNo}',
+      onRemove: () => levels.setClearedFilter(FilterState.show),
+    ),
+  if (levels.availableDlFilter != FilterState.show)
+    (
+      label:
+          '${l10n.downloadFilter}: ${levels.availableDlFilter == FilterState.only ? l10n.downloadFilterYes : l10n.downloadFilterNo}',
+      onRemove: () => levels.setAvailableDlFilter(FilterState.show),
+    ),
+  if (levels.installedFilter != FilterState.show)
+    (
+      label:
+          '${l10n.installedFilter}: ${levels.installedFilter == FilterState.only ? l10n.installedFilterYes : l10n.installedFilterNo}',
+      onRemove: () => levels.setInstalledFilter(FilterState.show),
+    ),
+];
 
 // ───────────────────────── Filters ─────────────────────────
 
@@ -567,9 +507,10 @@ class _LevelFilters extends StatelessWidget {
 }
 
 class _ResultsHeader extends StatelessWidget {
-  const _ResultsHeader({required this.levels, required this.visibleCount});
+  const _ResultsHeader({required this.levels, required this.catalog, required this.visibleCount});
 
   final LevelsController levels;
+  final DifficultyCatalog catalog;
   final int visibleCount;
 
   @override
@@ -579,9 +520,16 @@ class _ResultsHeader extends StatelessWidget {
         : '';
 
     return Row(
+      spacing: 4,
       children: [
         ResultCount(text: text, replacing: levels.isSearching && visibleCount > 0),
-        const Spacer(),
+        Expanded(
+          child: ActiveFilterStrip(
+            chips: levels.filterOpen ? const [] : _levelFilterChips(levels, catalog),
+            onReset: levels.resetFilters,
+          ),
+        ),
+        const SizedBox(width: 8),
         ConnectedButtons<bool>(
           choices: [
             ConnectedChoice(false, icon: Icons.view_agenda_outlined, tooltip: l10n.detailedView),

@@ -42,6 +42,12 @@ class ClearsPage extends StatelessWidget {
                     child: _ClearFilters(clears: clears, catalog: catalog, tags: app.levels.tagCatalog),
                   ),
                 ),
+          filterSummary: catalog == null
+              ? null
+              : ActiveFilterStrip(
+                  chips: clears.filterOpen ? const [] : _clearFilterChips(clears, catalog, app.levels.tagCatalog),
+                  onReset: clears.resetFilters,
+                ),
           countText: (total) => l10n.passCount(total),
           itemKey: (entry) => entry.pass.id,
           itemHeight: PassRow.height,
@@ -84,6 +90,29 @@ class _Toolbar extends StatelessWidget {
     );
   }
 }
+
+List<ActiveFilterChip> _clearFilterChips(
+  ClearsController clears,
+  DifficultyCatalog catalog,
+  FacetCatalog? tags,
+) => [
+  ...difficultyFilterChips(clears, catalog),
+  if (tags != null)
+    for (final item in tags.resolve(clears.selectedTagIds))
+      (label: item.name, onRemove: () => clears.toggleTag(item.id)),
+  if (clears.keyCount != KeyCountFilter.all)
+    (label: '${l10n.keyCountFilter}: ${clears.keyCount.label}', onRemove: () => clears.setKeyCount(KeyCountFilter.all)),
+  if (clears.worldsFirst != WorldsFirstFilter.none)
+    (
+      label: '${l10n.worldsFirst}: ${clears.worldsFirst.label}',
+      onRemove: () => clears.setWorldsFirst(WorldsFirstFilter.none),
+    ),
+  if (clears.version != GameVersionFilter.all)
+    (
+      label: '${l10n.gameVersion}: ${clears.version.label}',
+      onRemove: () => clears.setVersion(GameVersionFilter.all),
+    ),
+];
 
 class _ClearFilters extends StatelessWidget {
   const _ClearFilters({required this.clears, required this.catalog, required this.tags});

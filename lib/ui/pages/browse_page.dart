@@ -24,6 +24,7 @@ class BrowsePage<T> extends StatefulWidget {
     required this.itemHeight,
     required this.emptyTitle,
     this.filter,
+    this.filterSummary,
   });
 
   final PagedList<T> list;
@@ -32,6 +33,9 @@ class BrowsePage<T> extends StatefulWidget {
 
   /// Filter card that expands below the toolbar.
   final Widget? filter;
+
+  /// Compact active-filter chips shown inline beside the result count while [filter] is collapsed.
+  final Widget? filterSummary;
 
   /// Result count text, like "63,029 passes".
   final String Function(int total) countText;
@@ -171,7 +175,13 @@ class _BrowsePageState<T> extends State<BrowsePage<T>> {
                 PageSection(
                   child: Padding(
                     padding: const EdgeInsets.only(top: 16, bottom: 8),
-                    child: ResultCount(text: countText, replacing: searching),
+                    child: Row(
+                      spacing: 4,
+                      children: [
+                        ResultCount(text: countText, replacing: searching),
+                        if (widget.filterSummary case final summary?) Expanded(child: summary),
+                      ],
+                    ),
                   ),
                 ),
                 // Dim the previous results while a new search runs.

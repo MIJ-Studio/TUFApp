@@ -11,7 +11,9 @@ import 'difficulty_slider.dart';
 import 'labels.dart';
 import 'menu.dart';
 import 'motion.dart';
+import 'slide_overflow.dart';
 import 'smooth_scroll.dart';
+import '../theme.dart';
 
 /// The card a list page's filter button opens, with the reset button at the bottom.
 class FilterCard extends StatelessWidget {
@@ -360,4 +362,114 @@ class FilterHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(title, style: Theme.of(context).textTheme.titleMedium);
+}
+
+/// One active filter pill shown inline on the result-count row when the filter card is collapsed.
+typedef ActiveFilterChip = ({String label, VoidCallback onRemove});
+
+/// Difficulty chips shared by the levels and clears pages.
+List<ActiveFilterChip> difficultyFilterChips(DifficultyChoice choice, DifficultyCatalog catalog) {
+  final pgu = catalog.pgu;
+  final q = catalog.q;
+  final pguLower = choice.pguLower;
+  final pguUpper = choice.pguUpper;
+  final qLower = choice.qLower;
+  final qUpper = choice.qUpper;
+  return [
+    if (pgu.isNotEmpty && pguLower != null && pguUpper != null && (pguLower != 0 || pguUpper != pgu.length - 1))
+      (
+        label: '${pgu[pguLower].name} – ${pgu[pguUpper].name}',
+        onRemove: () => choice.setPguRange(0, pgu.length - 1),
+      ),
+    if (choice.includeQ)
+      (
+        label: q.isNotEmpty && qLower != null && qUpper != null
+            ? 'Q: ${q[qLower].name} – ${q[qUpper].name}'
+            : l10n.includeQDifficulties,
+        onRemove: () => choice.setIncludeQ(false),
+      ),
+    for (final name in choice.selectedSpecials) (label: name, onRemove: () => choice.toggleSpecial(name)),
+  ];
+}
+
+/// Compact single-line strip of active filter chips shown beside [ResultCount] while the filter card is collapsed.
+class ActiveFilterStrip extends StatelessWidget {
+  const ActiveFilterStrip({super.key, required this.chips, required this.onReset});
+
+  final List<ActiveFilterChip> chips;
+  final VoidCallback onReset;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return FadeSwitcher(
+      alignment: Alignment.centerLeft,
+      duration: Motion.fast,
+      child: chips.isEmpty
+          ? const SizedBox.shrink(key: ValueKey('empty'))
+          : SlideOverflow(
+              key: const ValueKey('chips'),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 6,
+                children: [
+                  for (final chip in chips)
+                    _CompactFilterPill(label: chip.label, onTap: chip.onRemove),
+                  Material(
+                    color: Colors.transparent,
+                    borderRadius: Corners.small,
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: onReset,
+                      child: Container(
+                        height: 26,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        alignment: Alignment.center,
+                        child: Text(
+                          l10n.resetFilters,
+                          style: theme.textTheme.labelMedium?.copyWith(color: colors.primary),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
+}
+
+class _CompactFilterPill extends StatelessWidget {
+  const _CompactFilterPill({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Material(
+      color: colors.surfaceContainerHigh,
+      borderRadius: Corners.small,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          height: 26,
+          padding: const EdgeInsets.fromLTRB(10, 0, 6, 0),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
+            children: [
+              Text(label, style: theme.textTheme.labelMedium?.copyWith(color: colors.onSurfaceVariant)),
+              Icon(Icons.close, size: 14, color: colors.onSurfaceVariant),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

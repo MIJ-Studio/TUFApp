@@ -40,6 +40,10 @@ class CreatorsPage extends StatelessWidget {
             child: _CreatorFilters(creators: creators, curations: app.levels.curationCatalog),
           ),
         ),
+        filterSummary: ActiveFilterStrip(
+          chips: creators.filterOpen ? const [] : _creatorFilterChips(creators, app.levels.curationCatalog),
+          onReset: creators.resetFilters,
+        ),
         countText: (total) => l10n.creatorCount(total),
         itemKey: (creator) => creator.id,
         itemHeight: CreatorRow.heightOf(context),
@@ -86,6 +90,14 @@ class _Toolbar extends StatelessWidget {
     );
   }
 }
+
+List<ActiveFilterChip> _creatorFilterChips(CreatorsController creators, FacetCatalog? curations) => [
+  if (creators.verification case final status?)
+    (label: status.label, onRemove: () => creators.setVerification(null)),
+  if (curations != null)
+    for (final item in curations.resolve(creators.curationTypeIds))
+      (label: item.name, onRemove: () => creators.toggleCuration(item.id)),
+];
 
 class _CreatorFilters extends StatelessWidget {
   const _CreatorFilters({required this.creators, required this.curations});
