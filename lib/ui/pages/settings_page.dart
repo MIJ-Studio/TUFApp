@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/controllers.dart';
 import '../../core/folder_template.dart';
 import '../../core/l10n.dart';
-import '../../core/level_manager.dart';
 import '../../core/models/difficulty.dart';
 import '../../core/models/level.dart';
 import '../../core/tuf_api_client.dart';
@@ -39,7 +38,6 @@ class SettingsPage extends StatelessWidget {
             title: l10n.settingsGeneral,
             tiles: [
               _LanguageSetting(app: app),
-              _ThemeSetting(app: app),
               _ZoomSetting(app: app),
               const _ShortcutsSetting(),
             ],
@@ -82,28 +80,6 @@ class _LanguageSetting extends StatelessWidget {
         for (final language in AppLanguage.values) (language.code, language.nativeName),
       ],
       onChanged: (code) => app.setLanguage(AppLanguage.fromCode(code)),
-    ),
-  );
-}
-
-class _ThemeSetting extends StatelessWidget {
-  const _ThemeSetting({required this.app});
-
-  final AppController app;
-
-  @override
-  Widget build(BuildContext context) => SettingTile(
-    icon: Icons.brightness_6_outlined,
-    title: l10n.theme,
-    control: SelectMenu<AppThemeMode>(
-      width: _settingsMenuWidth,
-      selected: app.themeMode,
-      choices: [
-        (AppThemeMode.system, l10n.themeSystem),
-        (AppThemeMode.dark, l10n.themeDark),
-        (AppThemeMode.light, l10n.themeLight),
-      ],
-      onChanged: app.setThemeMode,
     ),
   );
 }

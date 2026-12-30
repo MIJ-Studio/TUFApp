@@ -3,30 +3,29 @@ import 'package:material_ui/material_ui.dart';
 import 'widgets/button_ink.dart';
 import 'widgets/hover_tip.dart';
 
-/// Material 3 Expressive theme seeded with the TUF purple.
+/// Material 3 Expressive dark theme seeded with the TUF purple.
 ///
 /// Expressive looks are chosen per component; components without a variant here have none in material_ui yet.
-ThemeData buildAppTheme([Brightness brightness = Brightness.dark]) {
-  final colors = ColorScheme.fromSeed(seedColor: const Color(0xFF8D70FF), brightness: brightness);
-  final theme = _componentTheme(colors);
+ThemeData buildAppTheme() {
+  final theme = _componentTheme();
   return theme.copyWith(
     // Buttons use Flutter's tooltip and everything else HoverTip; both look and wait the same.
     tooltipTheme: TooltipThemeData(
-      decoration: BoxDecoration(color: colors.inverseSurface, borderRadius: Corners.extraSmall),
+      decoration: BoxDecoration(color: _colors.inverseSurface, borderRadius: Corners.extraSmall),
       // The text theme only gets its sizes once it is read through Theme.of.
       textStyle: theme.typography.englishLike.bodySmall
           ?.merge(theme.textTheme.bodySmall)
-          .copyWith(color: colors.onInverseSurface),
+          .copyWith(color: _colors.onInverseSurface),
       waitDuration: HoverTip.delay,
     ),
   );
 }
 
-ThemeData _componentTheme(ColorScheme colors) => ThemeData(
-  colorScheme: colors,
+ThemeData _componentTheme() => ThemeData(
+  colorScheme: _colors,
   splashFactory: const WideRippleFactory(),
   // Adds the emphasized text styles.
-  typography: Typography.material2025(platform: TargetPlatform.windows, colorScheme: colors),
+  typography: Typography.material2025(platform: TargetPlatform.windows, colorScheme: _colors),
   filledButtonTheme: FilledButtonThemeData(style: _buttonStyle, variant: StyleVariant.material3Expressive),
   outlinedButtonTheme: OutlinedButtonThemeData(style: _buttonStyle, variant: StyleVariant.material3Expressive),
   textButtonTheme: TextButtonThemeData(
@@ -57,6 +56,8 @@ ThemeData _componentTheme(ColorScheme colors) => ThemeData(
   // Wide windows would stretch messages over the whole page.
   snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating, width: 560),
 );
+
+final _colors = ColorScheme.fromSeed(seedColor: const Color(0xFF8D70FF), brightness: Brightness.dark);
 
 /// Expressive buttons keep 48 px free for fingers by default; with a mouse that is only empty space.
 final _buttonStyle = ButtonInk.style.copyWith(tapTargetSize: MaterialTapTargetSize.shrinkWrap);

@@ -36,8 +36,6 @@ class VideoBackdrop extends StatelessWidget {
 
   static const _opacity = 0.25;
   static const _hoveredOpacity = 0.35;
-  static const _lightOpacity = 0.14;
-  static const _lightHoveredOpacity = 0.22;
 
   /// The backdrop is decoded at this width and blurred once in advance.
   /// Blurring while painting would composite a layer per card every frame.
@@ -54,20 +52,15 @@ class VideoBackdrop extends StatelessWidget {
   final bool hovered;
 
   @override
-  Widget build(BuildContext context) {
-    final light = Theme.of(context).brightness == Brightness.light;
-    return ThumbnailBuilder(
-      videoLink: videoLink,
-      levelId: levelId,
-      builder: (context, url) => url == null ? const SizedBox.shrink() : _image(url, light: light),
-    );
-  }
+  Widget build(BuildContext context) => ThumbnailBuilder(
+    videoLink: videoLink,
+    levelId: levelId,
+    builder: (context, url) => url == null ? const SizedBox.shrink() : _image(url),
+  );
 
-  Widget _image(String url, {required bool light}) => _Backdrop(
+  Widget _image(String url) => _Backdrop(
     image: DiskCachedImage(url, maxWidth: _decodeWidth, blurSigma: _blurSigma),
-    opacity: light
-        ? (hovered ? _lightHoveredOpacity : _lightOpacity)
-        : (hovered ? _hoveredOpacity : _opacity),
+    opacity: hovered ? _hoveredOpacity : _opacity,
   );
 }
 

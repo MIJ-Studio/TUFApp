@@ -437,26 +437,11 @@ class LevelManager {
   }
 }
 
-/// App color theme preference. Default is [dark] so existing installs keep their look.
-enum AppThemeMode {
-  system,
-  dark,
-  light;
-
-  static AppThemeMode? fromName(Object? value) => switch (value) {
-    'system' => AppThemeMode.system,
-    'dark' => AppThemeMode.dark,
-    'light' => AppThemeMode.light,
-    _ => null,
-  };
-}
-
 /// Settings stored in %AppData%\TUFApp\settings.json, shared with the C# version.
 class AppSettings {
   AppSettings({
     required this.libraryPath,
     this.language,
-    this.themeMode,
     this.zoom,
     this.levelFolderTemplate,
     this.fillChartMetadata = false,
@@ -467,9 +452,6 @@ class AppSettings {
 
   /// The chosen UI language. null follows the system language.
   AppLanguage? language;
-
-  /// The chosen UI theme. null means [AppThemeMode.dark].
-  AppThemeMode? themeMode;
 
   /// UI zoom factor. null means 100%.
   double? zoom;
@@ -501,7 +483,6 @@ class AppSettings {
     final file = File(p.join(await _settingsDirectory(), 'settings.json'));
     String? path;
     AppLanguage? language;
-    AppThemeMode? themeMode;
     double? zoom;
     String? template;
     var fillChart = false;
@@ -512,7 +493,6 @@ class AppSettings {
         if (json is Map<String, dynamic>) {
           if (json['libraryPath'] case final String value when value.trim().isNotEmpty) path = value;
           language = AppLanguage.fromCode(json['language']);
-          themeMode = AppThemeMode.fromName(json['theme']);
           if (json['zoom'] case final num value when value > 0) zoom = value.toDouble();
           if (json['levelFolderTemplate'] case final String value when value.trim().isNotEmpty) template = value;
           fillChart = json['fillChartMetadata'] == true;
@@ -529,7 +509,6 @@ class AppSettings {
     return AppSettings(
       libraryPath: path ?? await defaultLibraryPath(),
       language: language,
-      themeMode: themeMode,
       zoom: zoom,
       levelFolderTemplate: template,
       fillChartMetadata: fillChart,
@@ -552,7 +531,6 @@ class AppSettings {
       const JsonEncoder.withIndent('  ').convert({
         'libraryPath': libraryPath,
         'language': ?language?.code,
-        'theme': ?themeMode?.name,
         'zoom': ?zoom,
         'levelFolderTemplate': ?levelFolderTemplate,
         if (fillChartMetadata) 'fillChartMetadata': true,
