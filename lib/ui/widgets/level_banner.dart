@@ -91,11 +91,11 @@ class _Info extends StatelessWidget {
 
   static const _gap = 16.0;
 
-  /// Puts the creators right under where the card shows them.
-  static const _rightWidth = 540.0;
+  /// Room for the longest typical creator string (e.g. "Name & 7 more | Name & 5 more"); longer ones slide.
+  static const _creatorWidth = 256.0;
 
-  /// Keeps about half the banner for the names in narrow windows.
-  static const _rightShare = 0.49;
+  /// Keeps plenty of space for the song title and tags in narrow windows.
+  static const _creatorShare = 0.28;
 
   @override
   Widget build(BuildContext context) {
@@ -106,8 +106,8 @@ class _Info extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final rightWidth = min(_rightWidth, constraints.maxWidth * _rightShare);
-        final roomy = rightWidth >= 400;
+        final creatorWidth = min(_creatorWidth, constraints.maxWidth * _creatorShare);
+        final roomy = constraints.maxWidth >= 900;
         return Row(
           spacing: _gap,
           children: [
@@ -128,37 +128,30 @@ class _Info extends StatelessWidget {
                 ],
               ),
             ),
-            SizedBox(
-              width: rightWidth,
-              child: Row(
-                spacing: _gap,
+            ConstrainedBox(
+              constraints: BoxConstraints(minWidth: min(100.0, creatorWidth), maxWidth: creatorWidth),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 2,
-                      children: [
-                        Text(l10n.creator, style: theme.textTheme.labelSmall?.copyWith(color: muted)),
-                        SlideOverflow(
-                          child: CreatorLinks(level: level, style: theme.textTheme.bodyLarge, fallback: creator),
-                        ),
-                      ],
-                    ),
+                  Text(l10n.creator, style: theme.textTheme.labelSmall?.copyWith(color: muted)),
+                  SlideOverflow(
+                    child: CreatorLinks(level: level, style: theme.textTheme.bodyLarge, fallback: creator),
                   ),
-                  if (curations.isNotEmpty)
-                    Row(
-                      spacing: roomy ? 8 : 4,
-                      children: [
-                        for (final curation in curations)
-                          HoverTip(
-                            message: l10n.curation(curation.name),
-                            child: NetworkIcon(curation.icon, size: roomy ? 44 : 32),
-                          ),
-                      ],
-                    ),
                 ],
               ),
             ),
+            if (curations.isNotEmpty)
+              Row(
+                spacing: roomy ? 8 : 4,
+                children: [
+                  for (final curation in curations)
+                    HoverTip(
+                      message: l10n.curation(curation.name),
+                      child: NetworkIcon(curation.icon, size: roomy ? 44 : 32),
+                    ),
+                ],
+              ),
           ],
         );
       },
