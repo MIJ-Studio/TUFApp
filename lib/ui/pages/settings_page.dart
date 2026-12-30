@@ -160,11 +160,13 @@ class _ShortcutsDialog extends StatelessWidget {
 
     return AlertDialog(
       title: Text(l10n.keyboardShortcuts),
+      contentPadding: const EdgeInsets.fromLTRB(24, 16, 8, 24),
       content: SizedBox(
-        width: 520,
+        width: 536,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxHeight: 460),
+          constraints: const BoxConstraints(maxHeight: 600),
           child: SmoothScrollView(
+            padding: const EdgeInsets.only(right: 16),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,

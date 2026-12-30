@@ -418,8 +418,9 @@ class _ToTopButton extends StatelessWidget {
 
 /// Scrolls [child] if it is higher than the room for it, for example in a dialog.
 class SmoothScrollView extends StatefulWidget {
-  const SmoothScrollView({super.key, required this.child});
+  const SmoothScrollView({super.key, this.padding, required this.child});
 
+  final EdgeInsetsGeometry? padding;
   final Widget child;
 
   @override
@@ -440,7 +441,7 @@ class _SmoothScrollViewState extends State<SmoothScrollView> {
     controller: _scroll,
     builder: (context, behavior) => ScrollConfiguration(
       behavior: behavior,
-      child: SingleChildScrollView(controller: _scroll, child: widget.child),
+      child: SingleChildScrollView(controller: _scroll, padding: widget.padding, child: widget.child),
     ),
   );
 }

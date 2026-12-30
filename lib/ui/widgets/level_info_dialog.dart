@@ -67,6 +67,7 @@ class LevelInfoDialog extends StatelessWidget {
               const SizedBox(height: 16),
               Flexible(
                 child: SmoothScrollView(
+                  padding: const EdgeInsets.only(right: 12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
