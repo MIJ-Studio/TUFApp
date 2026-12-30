@@ -63,8 +63,12 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
 
   bool _started = false;
 
-  /// Only the first passes slide in, not the ones scrolled to later.
-  bool _passesShown = false;
+  /// Incremented on reload and sort/filter changes so updated leaderboard rows replay the entrance animation.
+  int _listVersion = 0;
+
+  /// Rows before this index were already shown for [_listVersion].
+  int _shownCount = 0;
+  bool _shownUpdateScheduled = false;
 
   @override
   void initState() {
@@ -112,6 +116,8 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
       setState(() {
         _summary = LevelPassSummary.of(passes);
         _loading = false;
+        _listVersion++;
+        _shownCount = 0;
       });
     } on Object catch (e) {
       // Unexpected errors too, so the leaderboard never stays loading forever.
@@ -141,10 +147,26 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
     if (mounted) setState(() => _appearances = found);
   }
 
+  void _updatePassOrder(VoidCallback update) => setState(() {
+    update();
+    _listVersion++;
+    _shownCount = 0;
+  });
+
+  void _scheduleShownUpdate(int count) {
+    if (_shownUpdateScheduled) return;
+    _shownUpdateScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _shownUpdateScheduled = false;
+      if (mounted && !_loading) _shownCount = count;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final summary = _summary;
     final hasPasses = summary != null && summary.passes.isNotEmpty;
+    final refreshing = _loading && hasPasses;
     final ranked = summary == null
         ? const <({int rank, LevelPass pass})>[]
         : summary.rankedLeaderboard(
@@ -153,8 +175,9 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
             hideReclears: _hideReclears,
             query: _passQuery,
           );
-    final arriving = summary != null && !_passesShown;
-    if (arriving) WidgetsBinding.instance.addPostFrameCallback((_) => _passesShown = true);
+    if (!_loading && ranked.isNotEmpty && _shownCount < ranked.length) {
+      _scheduleShownUpdate(ranked.length);
+    }
 
     return PageCommandScope(
       commands: () => PageCommands(scroll: _scroll, refresh: _load, searchable: hasPasses),
@@ -231,6 +254,7 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
                             (summary.totalClears != summary.uniquePlayers
                                 ? l10n.totalClearsSuffix(summary.totalClears)
                                 : ''),
+                  loading: refreshing,
                   trailing: [
                     if (!hasPasses && !_loading && _error == null && summary != null)
                       IconButton(tooltip: l10n.refresh, onPressed: _load, icon: const Icon(Icons.refresh)),
@@ -255,19 +279,19 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
                           values: LevelPassSort.values,
                           labelOf: (sort) => sort.label,
                           selected: _passSort,
-                          onChanged: (value) => setState(() => _passSort = value),
+                          onChanged: (value) => _updatePassOrder(() => _passSort = value),
                         ),
                         const SizedBox(width: 8),
                         OrderButton(
                           descending: _passDescending,
-                          onPressed: () => setState(() => _passDescending = !_passDescending),
+                          onPressed: () => _updatePassOrder(() => _passDescending = !_passDescending),
                         ),
                         if (summary.totalClears != summary.uniquePlayers) ...[
                           const SizedBox(width: 8),
                           FilterChip(
                             label: Text(l10n.hideReclears),
                             selected: _hideReclears,
-                            onSelected: (value) => setState(() => _hideReclears = value),
+                            onSelected: (value) => _updatePassOrder(() => _hideReclears = value),
                           ),
                         ],
                         const SizedBox(width: 8),
@@ -277,13 +301,22 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
                   ),
                 ),
               if (ranked.isNotEmpty)
-                PageRows(
-                  count: ranked.length,
-                  extentOf: (_) => PassRow.height,
-                  itemBuilder: (context, index) => Appear(
-                    animate: arriving,
-                    delay: Appear.stagger(index),
-                    child: _PassRow(level: _level, rank: ranked[index].rank, pass: ranked[index].pass),
+                SliverAnimatedOpacity(
+                  opacity: refreshing ? 0.45 : 1,
+                  duration: Motion.medium,
+                  curve: Motion.standard,
+                  sliver: PageRows(
+                    count: ranked.length,
+                    extentOf: (_) => PassRow.height,
+                    itemBuilder: (context, index) {
+                      final isNew = !_loading && index >= _shownCount;
+                      return Appear(
+                        key: ValueKey((_listVersion, ranked[index].pass.id)),
+                        animate: isNew,
+                        delay: Appear.stagger(index - _shownCount),
+                        child: _PassRow(level: _level, rank: ranked[index].rank, pass: ranked[index].pass),
+                      );
+                    },
                   ),
                 ),
               PageSection(
@@ -332,7 +365,7 @@ class _Footer extends StatelessWidget {
           action: FilledButton(onPressed: onRetry, child: Text(l10n.retry)),
         ),
       );
-    } else if (loading) {
+    } else if (loading && summary == null) {
       content = const Padding(
         key: ValueKey('loading'),
         padding: EdgeInsets.all(32),

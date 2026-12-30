@@ -46,6 +46,11 @@ class _StoragePageState extends State<StoragePage> {
   final _focus = FocusNode(debugLabel: 'storage');
   final _menu = GlobalKey<ContextMenuHostState>();
   StorageController? _controller;
+  int _orderVersion = 0;
+  (StorageSort, bool)? _sortKey;
+  bool _wasRefreshing = false;
+  int _shownCount = 0;
+  bool _postFrameScheduled = false;
 
   @override
   void initState() {
@@ -57,16 +62,47 @@ class _StoragePageState extends State<StoragePage> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     // AppScope can't be read in initState.
-    _controller ??= (widget.controller ?? StorageController(AppScope.of(context).library))..refresh();
+    if (_controller == null) {
+      final controller = _controller = widget.controller ?? StorageController(AppScope.of(context).library);
+      _sortKey = (controller.sort, controller.descending);
+      _wasRefreshing = controller.isRefreshing;
+      controller.addListener(_onStorageChanged);
+      controller.refresh();
+    }
   }
 
   @override
   void dispose() {
+    _controller?.removeListener(_onStorageChanged);
     _controller?.dispose();
     _scroll.dispose();
     _search.dispose();
     _focus.dispose();
     super.dispose();
+  }
+
+  void _onStorageChanged() {
+    final storage = _controller;
+    if (storage == null) return;
+    final sortKey = (storage.sort, storage.descending);
+    if ((_sortKey != null && _sortKey != sortKey) || (_wasRefreshing && !storage.isRefreshing)) {
+      _orderVersion++;
+      _shownCount = 0;
+    }
+    _sortKey = sortKey;
+    _wasRefreshing = storage.isRefreshing;
+    _schedulePostFrame();
+  }
+
+  void _schedulePostFrame() {
+    if (_postFrameScheduled) return;
+    _postFrameScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _postFrameScheduled = false;
+      final storage = _controller;
+      if (!mounted || storage == null) return;
+      if (!storage.isRefreshing) _shownCount = storage.levels.length;
+    });
   }
 
   Future<void> _delete(StorageController storage, List<StoredLevel> levels) async {
@@ -270,20 +306,30 @@ class _StoragePageState extends State<StoragePage> {
                     ),
                   ),
                 ),
-              PageRows(
-                count: levels.length,
-                extentOf: (_) => _LevelRow.height,
-                itemBuilder: (context, index) {
-                  final level = levels[index];
-                  return _LevelRow(
-                    key: ValueKey(level.entry.relativePath),
-                    level: level,
-                    share: largest == 0 ? 0 : level.bytes / largest,
-                    selected: storage.selection.contains(level.entry.relativePath),
-                    onTap: () => _select(storage, level),
-                    menu: () => _menuFor(storage, level),
-                  );
-                },
+              SliverAnimatedOpacity(
+                opacity: storage.isRefreshing ? 0.45 : 1,
+                duration: Motion.medium,
+                curve: Motion.standard,
+                sliver: PageRows(
+                  count: levels.length,
+                  extentOf: (_) => _LevelRow.height,
+                  itemBuilder: (context, index) {
+                    final level = levels[index];
+                    final isNew = !storage.isRefreshing && index >= _shownCount;
+                    return Appear(
+                      key: ValueKey((_orderVersion, level.entry.relativePath)),
+                      animate: isNew,
+                      delay: Appear.stagger(index - _shownCount),
+                      child: _LevelRow(
+                        level: level,
+                        share: largest == 0 ? 0 : level.bytes / largest,
+                        selected: storage.selection.contains(level.entry.relativePath),
+                        onTap: () => _select(storage, level),
+                        menu: () => _menuFor(storage, level),
+                      ),
+                    );
+                  },
+                ),
               ),
               PageSection(child: const SizedBox(height: FloatingSelectionBar.space)),
             ],
@@ -539,7 +585,6 @@ class _CacheTile extends StatelessWidget {
 /// A level with its size, compared with the largest one.
 class _LevelRow extends StatelessWidget {
   const _LevelRow({
-    super.key,
     required this.level,
     required this.share,
     required this.selected,

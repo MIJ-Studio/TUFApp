@@ -37,6 +37,7 @@ class StorageController extends ChangeNotifier {
   bool webViewInUse = false;
 
   bool isDeleting = false;
+  bool isRefreshing = false;
   bool _disposed = false;
 
   StorageSort sort = StorageSort.size;
@@ -85,7 +86,16 @@ class StorageController extends ChangeNotifier {
   }
 
   /// Measures everything again.
-  Future<void> refresh() async => (_measureLibrary(), _measureCaches()).wait;
+  Future<void> refresh() async {
+    isRefreshing = true;
+    _changed();
+    try {
+      await (_measureLibrary(), _measureCaches()).wait;
+    } finally {
+      isRefreshing = false;
+      _changed();
+    }
+  }
 
   Future<void> _measureLibrary() async {
     final current = library.library;

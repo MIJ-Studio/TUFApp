@@ -52,6 +52,11 @@ class _LibraryPageState extends State<LibraryPage> {
   final _shownPaths = <String>{};
   bool _shownUpdateScheduled = false;
 
+  /// Incremented when sort order or folder changes so rows replay the entrance animation.
+  int _orderVersion = 0;
+  (LibrarySort, bool)? _sortKey;
+  String? _pathKey;
+
   @override
   void initState() {
     super.initState();
@@ -64,22 +69,39 @@ class _LibraryPageState extends State<LibraryPage> {
     super.didChangeDependencies();
     final library = AppScope.of(context).library;
     if (identical(library, _library)) return;
-    _library?.removeListener(_scheduleShownSync);
+    _library?.removeListener(_onLibraryChanged);
     _library?.selectionRevision.removeListener(_scrollToRevealed);
     _library = library
-      ..addListener(_scheduleShownSync)
+      ..addListener(_onLibraryChanged)
       ..selectionRevision.addListener(_scrollToRevealed);
+    _sortKey = (library.sort, library.descending);
+    _pathKey = library.currentPath;
     _scheduleShownSync();
   }
 
   @override
   void dispose() {
-    _library?.removeListener(_scheduleShownSync);
+    _library?.removeListener(_onLibraryChanged);
     _library?.selectionRevision.removeListener(_scrollToRevealed);
     _scroll.dispose();
     _search.dispose();
     _focus.dispose();
     super.dispose();
+  }
+
+  void _onLibraryChanged() {
+    final library = _library;
+    if (library != null) {
+      final sortKey = (library.sort, library.descending);
+      final pathKey = library.currentPath;
+      if (_sortKey != null && (_sortKey != sortKey || _pathKey != pathKey)) {
+        _orderVersion++;
+        _shownPaths.clear();
+      }
+      _sortKey = sortKey;
+      _pathKey = pathKey;
+    }
+    _scheduleShownSync();
   }
 
   void _scheduleShownSync() {
@@ -301,7 +323,7 @@ class _LibraryPageState extends State<LibraryPage> {
                             itemBuilder: (context, index) {
                               final entry = entries[index];
                               return Appear(
-                                key: ValueKey(entry.relativePath),
+                                key: ValueKey((_orderVersion, entry.relativePath)),
                                 animate: !_shownPaths.contains(entry.relativePath),
                                 delay: firstShow ? Appear.stagger(index) : Duration.zero,
                                 child: _EntryRow(

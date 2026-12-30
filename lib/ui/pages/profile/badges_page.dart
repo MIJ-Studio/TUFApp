@@ -14,6 +14,7 @@ import '../../widgets/common.dart';
 import '../../widgets/connected_buttons.dart';
 import '../../widgets/hover_tip.dart';
 import '../../widgets/labels.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/smooth_scroll.dart';
 import '../browse_page.dart';
 import 'profile_navigation.dart';
@@ -58,6 +59,7 @@ class _BadgesPageState extends State<BadgesPage> {
   BadgeCollection? _badges;
   String? _error;
   bool _started = false;
+  bool _loading = false;
   String _query = '';
   _Status _status = _Status.all;
   _Tone _tone = _Tone.all;
@@ -79,12 +81,17 @@ class _BadgesPageState extends State<BadgesPage> {
 
   Future<void> _load() async {
     final api = AppScope.of(context).api;
-    setState(() => _error = null);
+    setState(() {
+      _error = null;
+      _loading = true;
+    });
     try {
       final badges = widget.creator ? await api.getCreatorBadges(widget.id) : await api.getPlayerBadges(widget.id);
       if (mounted) setState(() => _badges = badges);
     } on TufApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -205,11 +212,16 @@ class _BadgesPageState extends State<BadgesPage> {
             const SizedBox(width: 8),
           ],
         ),
-        body: SmoothScrollbar(
-          controller: _scroll,
-          toTopButton: true,
-          builder: (context, behavior) =>
-              CustomScrollView(controller: _scroll, scrollBehavior: behavior, slivers: slivers),
+        body: AnimatedOpacity(
+          opacity: _loading && collection != null ? 0.45 : 1,
+          duration: Motion.medium,
+          curve: Motion.standard,
+          child: SmoothScrollbar(
+            controller: _scroll,
+            toTopButton: true,
+            builder: (context, behavior) =>
+                CustomScrollView(controller: _scroll, scrollBehavior: behavior, slivers: slivers),
+          ),
         ),
       ),
     );
