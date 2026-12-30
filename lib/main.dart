@@ -36,6 +36,7 @@ Future<void> main() async {
 
   final controller = AppController()
     ..languageChoice = settings?.language
+    ..themeMode = settings?.themeMode ?? AppThemeMode.dark
     ..zoom = settings?.zoom ?? 1;
   runApp(TufApp(controller: controller));
   controller.initialize(settings: settings);
@@ -136,22 +137,31 @@ class _TufAppState extends State<TufApp> {
   @override
   Widget build(BuildContext context) => AppScope(
     controller: widget.controller,
-    child: MaterialApp(
-      title: 'TUFApp',
-      debugShowCheckedModeBanner: false,
-      locale: Locale(_shown.code),
-      supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ],
-      theme: buildAppTheme(),
-      navigatorKey: _navigatorKey,
-      scaffoldMessengerKey: _messengerKey,
-      navigatorObservers: [_observer, EmbeddedPage.routeObserver],
-      builder: (context, child) =>
-          AppShortcuts(app: widget.controller, navigatorKey: _navigatorKey, observer: _observer, child: child!),
-      home: const AppShell(),
+    child: ValueListenableBuilder<AppThemeMode>(
+      valueListenable: widget.controller.themeModeNotifier,
+      builder: (context, mode, _) => MaterialApp(
+        title: 'TUFApp',
+        debugShowCheckedModeBanner: false,
+        locale: Locale(_shown.code),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        theme: buildAppTheme(Brightness.light),
+        darkTheme: buildAppTheme(Brightness.dark),
+        themeMode: switch (mode) {
+          AppThemeMode.system => ThemeMode.system,
+          AppThemeMode.dark => ThemeMode.dark,
+          AppThemeMode.light => ThemeMode.light,
+        },
+        navigatorKey: _navigatorKey,
+        scaffoldMessengerKey: _messengerKey,
+        navigatorObservers: [_observer, EmbeddedPage.routeObserver],
+        builder: (context, child) =>
+            AppShortcuts(app: widget.controller, navigatorKey: _navigatorKey, observer: _observer, child: child!),
+        home: const AppShell(),
+      ),
     ),
   );
 }

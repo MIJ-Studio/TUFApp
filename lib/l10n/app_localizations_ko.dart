@@ -2497,4 +2497,16 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get notDownloadedOnly => '안 받은 레벨만';
+
+  @override
+  String get theme => '테마';
+
+  @override
+  String get themeSystem => '시스템 설정';
+
+  @override
+  String get themeDark => '다크';
+
+  @override
+  String get themeLight => '라이트';
 }

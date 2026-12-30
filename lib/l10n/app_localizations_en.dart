@@ -2542,4 +2542,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notDownloadedOnly => 'Not downloaded';
+
+  @override
+  String get theme => 'Theme';
+
+  @override
+  String get themeSystem => 'System';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get themeLight => 'Light';
 }

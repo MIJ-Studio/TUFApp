@@ -706,5 +706,9 @@
   "installedFilter": "설치 여부",
   "installedFilterYes": "받음",
   "installedFilterNo": "안 받음",
-  "notDownloadedOnly": "안 받은 레벨만"
+  "notDownloadedOnly": "안 받은 레벨만",
+  "theme": "테마",
+  "themeSystem": "시스템 설정",
+  "themeDark": "다크",
+  "themeLight": "라이트"
 }

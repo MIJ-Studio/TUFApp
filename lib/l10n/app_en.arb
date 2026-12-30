@@ -1981,5 +1981,9 @@
   "installedFilter": "Downloaded",
   "installedFilterYes": "Installed",
   "installedFilterNo": "Not installed",
-  "notDownloadedOnly": "Not downloaded"
+  "notDownloadedOnly": "Not downloaded",
+  "theme": "Theme",
+  "themeSystem": "System",
+  "themeDark": "Dark",
+  "themeLight": "Light"
 }

@@ -114,6 +114,7 @@ class AppController extends ChangeNotifier {
   final ValueNotifier<AppPage> pageNotifier = ValueNotifier(AppPage.levels);
   final ValueNotifier<String> statusNotifier = ValueNotifier(l10n.loading);
   final ValueNotifier<double> zoomNotifier = ValueNotifier(1);
+  final ValueNotifier<AppThemeMode> themeModeNotifier = ValueNotifier(AppThemeMode.dark);
 
   AppPage get page => pageNotifier.value;
   set page(AppPage value) => pageNotifier.value = value;
@@ -168,6 +169,17 @@ class AppController extends ChangeNotifier {
     appLanguage = choice ?? AppLanguage.system;
     notifyListeners();
     await _saveSettings((settings) => settings.language = choice);
+  }
+
+  /// App theme preference (system, dark, or light).
+  AppThemeMode get themeMode => themeModeNotifier.value;
+  set themeMode(AppThemeMode value) => themeModeNotifier.value = value;
+
+  Future<void> setThemeMode(AppThemeMode value) async {
+    if (value == themeMode) return;
+    themeModeNotifier.value = value;
+    notifyListeners();
+    await _saveSettings((settings) => settings.themeMode = value == AppThemeMode.dark ? null : value);
   }
 
   /// UI zoom factor (1 = 100%). The whole UI is scaled, like zooming a web page.
@@ -282,8 +294,12 @@ class AppController extends ChangeNotifier {
 
     try {
       settings ??= await AppSettings.load();
+      if (settings.themeMode case final saved? when themeMode == AppThemeMode.dark) {
+        themeMode = saved;
+      }
       settings
         ..language = languageChoice
+        ..themeMode = themeMode == AppThemeMode.dark ? null : themeMode
         ..zoom = zoom == 1 ? null : zoom;
       library.settings = settings;
       _rememberView('packs', packs);
@@ -364,6 +380,7 @@ class AppController extends ChangeNotifier {
     pageNotifier.dispose();
     statusNotifier.dispose();
     zoomNotifier.dispose();
+    themeModeNotifier.dispose();
     levels.dispose();
     library.dispose();
     packs.dispose();
