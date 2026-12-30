@@ -173,6 +173,26 @@ void main() {
       [('Jipper', 67016.0), ('xnGD', 52000.0)],
       reason: '점수 높은 순, xnGD는 더 좋은 기록만',
     );
+    expect(
+      [for (final r in summary.rankedLeaderboard(sort: LevelPassSort.speed)) (r.rank, r.pass.playerName, r.pass.speed)],
+      [(1, 'xnGD', 1.5), (2, 'Jipper', 1.0)],
+      reason: '속도순 정렬 시 사람별 최고 속도 기록이 위로 온다',
+    );
+    expect(
+      [for (final r in summary.rankedLeaderboard(sort: LevelPassSort.date, descending: false)) r.pass.id],
+      [1, 2],
+      reason: '오래된 순 정렬',
+    );
+    expect(
+      summary.rankedLeaderboard(hideReclears: false),
+      hasLength(3),
+      reason: '재클리어 숨기기 해제 시 모든 기록 표시',
+    );
+    expect(
+      [for (final r in summary.rankedLeaderboard(query: 'xngd')) (r.rank, r.pass.playerName)],
+      [(2, 'xnGD')],
+      reason: '검색으로 좁혀도 원래 순위를 유지한다',
+    );
   });
 
   test('기록이 같으면 먼저 낸 사람을 보여 준다', () {

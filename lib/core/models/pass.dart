@@ -427,6 +427,21 @@ enum Judgement {
   String labelIn({required bool xPerfect}) => xPerfect && this == perfect ? l10n.judgementXPerfect : label;
 }
 
+/// Sort order of a level's clear leaderboard.
+enum LevelPassSort {
+  score,
+  accuracy,
+  speed,
+  date;
+
+  String get label => switch (this) {
+    score => l10n.clearSortScore,
+    accuracy => l10n.clearSortAccuracy,
+    speed => l10n.clearSortSpeed,
+    date => l10n.clearSortRecent,
+  };
+}
+
 /// Summary of a level's passes (first clear, best score, ...).
 class LevelPassSummary {
   const LevelPassSummary({
@@ -477,12 +492,67 @@ class LevelPassSummary {
   int get uniquePlayers => {for (final pass in passes) pass.playerName}.length;
 
   /// Highest score first, keeping only each player's best pass.
-  List<LevelPass> get leaderboard {
-    final best = <String, LevelPass>{};
-    for (final pass in passes) {
-      final current = best[pass.playerName];
-      if (current == null || pass.score > current.score) best[pass.playerName] = pass;
+  List<LevelPass> get leaderboard => sortedLeaderboard();
+
+  /// Passes ordered by [sort] and [descending], optionally hiding reclears and filtering by [query].
+  List<LevelPass> sortedLeaderboard({
+    LevelPassSort sort = LevelPassSort.score,
+    bool descending = true,
+    bool hideReclears = true,
+    String query = '',
+  }) => [
+    for (final row in rankedLeaderboard(sort: sort, descending: descending, hideReclears: hideReclears, query: query))
+      row.pass,
+  ];
+
+  /// Same as [sortedLeaderboard], keeping each row's true 1-based rank even while filtered by [query].
+  List<({int rank, LevelPass pass})> rankedLeaderboard({
+    LevelPassSort sort = LevelPassSort.score,
+    bool descending = true,
+    bool hideReclears = true,
+    String query = '',
+  }) {
+    int compare(LevelPass a, LevelPass b) {
+      final primary = switch (sort) {
+        LevelPassSort.score => descending ? b.score.compareTo(a.score) : a.score.compareTo(b.score),
+        LevelPassSort.accuracy => descending ? b.accuracy.compareTo(a.accuracy) : a.accuracy.compareTo(b.accuracy),
+        LevelPassSort.speed => descending ? b.speed.compareTo(a.speed) : a.speed.compareTo(b.speed),
+        LevelPassSort.date => switch ((a.clearedAt, b.clearedAt)) {
+          (final first?, final second?) => descending ? second.compareTo(first) : first.compareTo(second),
+          (null, _?) => 1,
+          (_?, null) => -1,
+          _ => 0,
+        },
+      };
+      if (primary != 0) return primary;
+      final scoreTie = b.score.compareTo(a.score);
+      if (scoreTie != 0) return scoreTie;
+      return switch ((a.clearedAt, b.clearedAt)) {
+        (final first?, final second?) when first != second => first.compareTo(second),
+        (null, _?) => 1,
+        (_?, null) => -1,
+        _ => a.id.compareTo(b.id),
+      };
     }
-    return best.values.toList()..sort((a, b) => b.score.compareTo(a.score));
+
+    final List<LevelPass> ordered;
+    if (hideReclears) {
+      final best = <String, LevelPass>{};
+      for (final pass in passes) {
+        final current = best[pass.playerName];
+        if (current == null || compare(pass, current) < 0) best[pass.playerName] = pass;
+      }
+      ordered = best.values.toList()..sort(compare);
+    } else {
+      ordered = [...passes]..sort(compare);
+    }
+
+    final tokens = query.trim().toLowerCase().split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
+    return [
+      for (final (index, pass) in ordered.indexed)
+        if (tokens.isEmpty ||
+            tokens.every('${pass.playerName} ${pass.country ?? ''} ${pass.feelingRating ?? ''}'.toLowerCase().contains))
+          (rank: index + 1, pass: pass),
+    ];
   }
 }

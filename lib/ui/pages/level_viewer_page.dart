@@ -16,6 +16,7 @@ import '../widgets/side_by_side.dart';
 import '../widgets/labels.dart';
 import '../widgets/level_banner.dart';
 import '../widgets/level_info_dialog.dart';
+import 'browse_page.dart';
 import 'pass_viewer_page.dart';
 import 'profile/profile_navigation.dart';
 import 'web_adofai_page.dart';
@@ -45,6 +46,7 @@ class LevelViewerPage extends StatefulWidget {
 
 class _LevelViewerPageState extends State<LevelViewerPage> {
   final _scroll = SmoothScrollController();
+  final _passSearch = TextEditingController();
   final _showSongInBar = ValueNotifier<bool>(false);
 
   late Level _level = widget.level;
@@ -53,6 +55,11 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
   LevelPassSummary? _summary;
   bool _loading = true;
   String? _error;
+
+  LevelPassSort _passSort = LevelPassSort.score;
+  bool _passDescending = true;
+  bool _hideReclears = true;
+  String _passQuery = '';
 
   bool _started = false;
 
@@ -84,6 +91,7 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
   void dispose() {
     _scroll.removeListener(_onScroll);
     _scroll.dispose();
+    _passSearch.dispose();
     _showSongInBar.dispose();
     super.dispose();
   }
@@ -135,11 +143,20 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
   @override
   Widget build(BuildContext context) {
     final summary = _summary;
+    final hasPasses = summary != null && summary.passes.isNotEmpty;
+    final ranked = summary == null
+        ? const <({int rank, LevelPass pass})>[]
+        : summary.rankedLeaderboard(
+            sort: _passSort,
+            descending: _passDescending,
+            hideReclears: _hideReclears,
+            query: _passQuery,
+          );
     final arriving = summary != null && !_passesShown;
     if (arriving) WidgetsBinding.instance.addPostFrameCallback((_) => _passesShown = true);
 
     return PageCommandScope(
-      commands: () => PageCommands(scroll: _scroll, refresh: _load, searchable: false),
+      commands: () => PageCommands(scroll: _scroll, refresh: _load, searchable: hasPasses),
       child: Scaffold(
         appBar: AppBar(
           leading: IconButton(
@@ -207,18 +224,60 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
                   trailing: [IconButton(tooltip: l10n.refresh, onPressed: _load, icon: const Icon(Icons.refresh))],
                 ),
               ),
-              if (summary != null)
+              if (hasPasses)
+                PageSection(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Row(
+                      spacing: 8,
+                      children: [
+                        Expanded(
+                          child: BrowseSearchBar(
+                            controller: _passSearch,
+                            hint: l10n.searchByPlayerName,
+                            compact: true,
+                            onChanged: (value) => setState(() => _passQuery = value),
+                          ),
+                        ),
+                        SortMenu<LevelPassSort>(
+                          values: LevelPassSort.values,
+                          labelOf: (sort) => sort.label,
+                          selected: _passSort,
+                          onChanged: (value) => setState(() => _passSort = value),
+                          width: 150,
+                        ),
+                        OrderButton(
+                          descending: _passDescending,
+                          onPressed: () => setState(() => _passDescending = !_passDescending),
+                        ),
+                        if (summary.totalClears != summary.uniquePlayers)
+                          FilterChip(
+                            label: Text(l10n.hideReclears),
+                            selected: _hideReclears,
+                            onSelected: (value) => setState(() => _hideReclears = value),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              if (ranked.isNotEmpty)
                 PageRows(
-                  count: summary.leaderboard.length,
+                  count: ranked.length,
                   extentOf: (_) => PassRow.height,
                   itemBuilder: (context, index) => Appear(
                     animate: arriving,
                     delay: Appear.stagger(index),
-                    child: _PassRow(level: _level, rank: index + 1, pass: summary.leaderboard[index]),
+                    child: _PassRow(level: _level, rank: ranked[index].rank, pass: ranked[index].pass),
                   ),
                 ),
               PageSection(
-                child: _Footer(loading: _loading, error: _error, summary: summary, onRetry: _load),
+                child: _Footer(
+                  loading: _loading,
+                  error: _error,
+                  summary: summary,
+                  filteredEmpty: hasPasses && ranked.isEmpty,
+                  onRetry: _load,
+                ),
               ),
             ],
           ),
@@ -229,11 +288,18 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
 }
 
 class _Footer extends StatelessWidget {
-  const _Footer({required this.loading, required this.error, required this.summary, required this.onRetry});
+  const _Footer({
+    required this.loading,
+    required this.error,
+    required this.summary,
+    this.filteredEmpty = false,
+    required this.onRetry,
+  });
 
   final bool loading;
   final String? error;
   final LevelPassSummary? summary;
+  final bool filteredEmpty;
   final VoidCallback onRetry;
 
   @override
@@ -255,6 +321,12 @@ class _Footer extends StatelessWidget {
         key: ValueKey('loading'),
         padding: EdgeInsets.all(32),
         child: Center(child: LoadingIndicator()),
+      );
+    } else if (filteredEmpty) {
+      content = Padding(
+        key: const ValueKey('filtered-empty'),
+        padding: const EdgeInsets.only(top: 32),
+        child: EmptyState(icon: const Icon(Icons.search_off), title: l10n.noPlayersFound),
       );
     } else if (summary?.passes.isEmpty ?? false) {
       content = Padding(
