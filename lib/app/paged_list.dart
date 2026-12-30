@@ -43,6 +43,9 @@ abstract class PagedList<T> extends ChangeNotifier {
   @protected
   Object keyOf(T item);
 
+  /// Stable key for the item at [index], usable through a covariant [PagedList<Object>] reference.
+  Object keyAt(int index) => keyOf(items[index]);
+
   /// Loads once, the first time the list is shown.
   void ensureLoaded() {
     if (!_started) reload();

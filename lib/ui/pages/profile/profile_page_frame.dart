@@ -60,6 +60,15 @@ class _ProfilePageFrameState<T> extends State<ProfilePageFrame<T>> {
   PagedList<Object>? _list;
   String? _error;
   bool _started = false;
+  bool _refreshing = false;
+
+  /// Incremented when new results finish loading; part of row keys so new results replay the entrance animation.
+  int _resultsVersion = 0;
+  bool _wasLoading = false;
+
+  /// Rows before this index were already shown, so they are built without the entrance animation.
+  int _shownCount = 0;
+  bool _postFrameScheduled = false;
 
   @override
   void initState() {
@@ -77,36 +86,74 @@ class _ProfilePageFrameState<T> extends State<ProfilePageFrame<T>> {
 
   @override
   void dispose() {
+    _list?.removeListener(_onListChanged);
     _scroll.dispose();
     _list?.dispose();
     super.dispose();
   }
 
   Future<void> _load() async {
-    setState(() => _error = null);
+    setState(() {
+      _error = null;
+      _refreshing = _data != null;
+    });
     try {
       final data = await widget.load(context);
       if (!mounted) return;
+      _list?.removeListener(_onListChanged);
       _list?.dispose();
       final list = widget.createList?.call(AppScope.of(context).api, data);
       list?.addListener(_onListChanged);
       setState(() {
         _data = data;
         _list = list;
+        _refreshing = false;
+        _resultsVersion++;
+        _wasLoading = false;
+        _shownCount = 0;
       });
       list?.reload();
     } on TufApiException catch (e) {
-      if (mounted) setState(() => _error = e.statusCode == 404 ? l10n.notFound : e.message);
+      if (mounted) {
+        setState(() {
+          _error = e.statusCode == 404 ? l10n.notFound : e.message;
+          _refreshing = false;
+        });
+      }
     } on Object catch (e) {
       // Unexpected errors (like a changed response format) must not leave the page loading forever.
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) {
+        setState(() {
+          _error = '$e';
+          _refreshing = false;
+        });
+      }
     }
   }
 
-  /// If a short list doesn't fill the screen, keep loading without scrolling.
-  void _onListChanged() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (mounted) _maybeLoadMore();
-  });
+  void _onListChanged() {
+    final list = _list;
+    if (list == null) return;
+    if (_wasLoading && !list.loading) {
+      _resultsVersion++;
+      _shownCount = 0;
+    }
+    _wasLoading = list.loading;
+    _schedulePostFrame();
+  }
+
+  /// Tracks shown rows and keeps loading if a short list doesn't fill the screen.
+  void _schedulePostFrame() {
+    if (_postFrameScheduled) return;
+    _postFrameScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _postFrameScheduled = false;
+      final list = _list;
+      if (!mounted || list == null) return;
+      if (!list.loading) _shownCount = list.items.length;
+      _maybeLoadMore();
+    });
+  }
 
   void _maybeLoadMore() {
     final list = _list;
@@ -119,6 +166,7 @@ class _ProfilePageFrameState<T> extends State<ProfilePageFrame<T>> {
     final header = widget.listHeader;
     final item = widget.itemBuilder;
     final extra = widget.extraItemHeight;
+    final searching = list != null && list.loading && list.items.isNotEmpty;
     return CustomScrollView(
       controller: _scroll,
       scrollBehavior: behavior,
@@ -130,10 +178,24 @@ class _ProfilePageFrameState<T> extends State<ProfilePageFrame<T>> {
         if (list != null) ...[
           if (header != null) PageSection(child: header(context, data, list)),
           if (item != null)
-            PageRows(
-              count: list.items.length,
-              extentOf: (index) => LevelCard.heightOf(compact: false) + (extra?.call(data, list, index) ?? 0),
-              itemBuilder: (context, index) => item(context, data, list, index),
+            // Dim the previous results while a new search or sort runs.
+            SliverAnimatedOpacity(
+              opacity: searching ? 0.45 : 1,
+              duration: Motion.medium,
+              curve: Motion.standard,
+              sliver: PageRows(
+                count: list.items.length,
+                extentOf: (index) => LevelCard.heightOf(compact: false) + (extra?.call(data, list, index) ?? 0),
+                itemBuilder: (context, index) {
+                  final isNew = !list.loading && index >= _shownCount;
+                  return Appear(
+                    key: ValueKey((_resultsVersion, list.keyAt(index))),
+                    animate: isNew,
+                    delay: Appear.stagger(index - _shownCount),
+                    child: item(context, data, list, index),
+                  );
+                },
+              ),
             ),
           PageSection(
             child: ProfileListFooter(list: list, emptyTitle: widget.emptyTitle ?? l10n.nothingHere),
@@ -152,13 +214,18 @@ class _ProfilePageFrameState<T> extends State<ProfilePageFrame<T>> {
 
     final Widget body;
     if (data != null) {
-      body = SmoothScrollbar(
+      body = AnimatedOpacity(
         key: const ValueKey('content'),
-        controller: _scroll,
-        toTopButton: true,
-        builder: (context, behavior) => list == null
-            ? _content(context, behavior, data)
-            : ListenableBuilder(listenable: list, builder: (context, _) => _content(context, behavior, data)),
+        opacity: _refreshing ? 0.55 : 1,
+        duration: Motion.medium,
+        curve: Motion.standard,
+        child: SmoothScrollbar(
+          controller: _scroll,
+          toTopButton: true,
+          builder: (context, behavior) => list == null
+              ? _content(context, behavior, data)
+              : ListenableBuilder(listenable: list, builder: (context, _) => _content(context, behavior, data)),
+        ),
       );
     } else if (error != null) {
       body = Center(

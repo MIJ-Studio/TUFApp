@@ -15,6 +15,7 @@ class _ListToolbar extends StatelessWidget {
   const _ListToolbar({
     required this.title,
     required this.subtitle,
+    required this.loading,
     required this.hint,
     required this.query,
     required this.onQuery,
@@ -27,6 +28,7 @@ class _ListToolbar extends StatelessWidget {
 
   final String title;
   final String? subtitle;
+  final bool loading;
   final String hint;
   final String query;
   final ValueChanged<String> onQuery;
@@ -40,7 +42,7 @@ class _ListToolbar extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      SectionHeader(title: title, subtitle: subtitle),
+      SectionHeader(title: title, subtitle: subtitle, loading: loading),
       Row(
         children: [
           Expanded(
@@ -69,7 +71,8 @@ class PlayerPassListHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _ListToolbar(
     title: l10n.scores,
-    subtitle: list.loading && list.items.isEmpty ? null : l10n.playerPassCount(list.total),
+    subtitle: list.awaitsFirstItems ? null : l10n.playerPassCount(list.total),
+    loading: list.loading && list.items.isNotEmpty,
     hint: l10n.searchBySongOrArtist,
     query: list.query,
     onQuery: list.setQuery,
@@ -95,7 +98,8 @@ class CreatorLevelListHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _ListToolbar(
     title: l10n.levelsSection,
-    subtitle: list.loading && list.items.isEmpty ? null : l10n.creatorLevelCount(list.total),
+    subtitle: list.awaitsFirstItems ? null : l10n.creatorLevelCount(list.total),
+    loading: list.loading && list.items.isNotEmpty,
     hint: l10n.searchThisCreatorsLevels,
     query: list.query,
     onQuery: list.setQuery,
@@ -134,13 +138,13 @@ class ProfileListFooter extends StatelessWidget {
       );
     } else if (list.loadMoreError case final message?) {
       content = LoadMoreError(key: const ValueKey('more-error'), message: message, onRetry: list.retryLoadMore);
-    } else if (list.loading || list.loadingMore) {
+    } else if (list.loadingMore || list.awaitsFirstItems) {
       content = const Padding(
         key: ValueKey('loading'),
         padding: EdgeInsets.all(24),
         child: Center(child: LoadingIndicator()),
       );
-    } else if (list.items.isEmpty) {
+    } else if (!list.loading && list.items.isEmpty) {
       content = Padding(
         key: const ValueKey('empty'),
         padding: const EdgeInsets.only(top: 24),

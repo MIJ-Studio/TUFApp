@@ -77,12 +77,21 @@ class PageTitle extends StatelessWidget {
 
 /// Heading of a part of a page, with buttons on the right.
 class SectionHeader extends StatelessWidget {
-  const SectionHeader({super.key, required this.title, this.subtitle, this.trailing = const []});
+  const SectionHeader({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.loading = false,
+    this.trailing = const [],
+  });
 
   final String title;
 
   /// Dim text next to the title (a count, etc.).
   final String? subtitle;
+
+  /// Whether updated items for this section are being loaded in place.
+  final bool loading;
   final List<Widget> trailing;
 
   /// Height of the row, that of a button, so the gaps are the same with and without buttons.
@@ -102,11 +111,31 @@ class SectionHeader extends StatelessWidget {
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.only(left: 4),
-                child: Text(
-                  subtitle ?? '',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                child: Row(
+                  spacing: 12,
+                  children: [
+                    Flexible(
+                      child: FadeSwitcher(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          subtitle ?? '',
+                          key: ValueKey(subtitle),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                        ),
+                      ),
+                    ),
+                    AnimatedOpacity(
+                      opacity: loading ? 1 : 0,
+                      duration: Motion.medium,
+                      curve: Motion.standard,
+                      child: TickerMode(
+                        enabled: loading,
+                        child: const SizedBox.square(dimension: 24, child: LoadingIndicator()),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

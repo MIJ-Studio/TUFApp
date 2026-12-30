@@ -53,6 +53,10 @@ class _BrowsePageState<T> extends State<BrowsePage<T>> {
   final _scroll = SmoothScrollController();
   int _generation = -1;
 
+  /// Incremented when new results arrive; part of row keys so new results replay the entrance animation.
+  int _resultsVersion = 0;
+  bool _wasLoading = false;
+
   /// Rows before this index were already shown, so they are built without the entrance animation.
   int _shownCount = 0;
   bool _postFrameScheduled = false;
@@ -62,6 +66,7 @@ class _BrowsePageState<T> extends State<BrowsePage<T>> {
   void initState() {
     super.initState();
     _generation = widget.list.generation;
+    _wasLoading = widget.list.loading;
     _shownCount = widget.list.loading ? 0 : widget.list.items.length;
     widget.list.addListener(_onListChanged);
     _scroll.addListener(_maybeLoadMore);
@@ -75,6 +80,7 @@ class _BrowsePageState<T> extends State<BrowsePage<T>> {
       oldWidget.list.removeListener(_onListChanged);
       widget.list.addListener(_onListChanged);
       _generation = widget.list.generation;
+      _wasLoading = widget.list.loading;
       _shownCount = widget.list.loading ? 0 : widget.list.items.length;
       _schedulePostFrame();
     }
@@ -95,9 +101,13 @@ class _BrowsePageState<T> extends State<BrowsePage<T>> {
     final list = widget.list;
     if (list.generation != _generation) {
       _generation = list.generation;
-      _shownCount = 0;
       _pendingScrollToTop = true;
     }
+    if (_wasLoading && !list.loading) {
+      _resultsVersion++;
+      _shownCount = 0;
+    }
+    _wasLoading = list.loading;
     _schedulePostFrame();
   }
 
@@ -169,9 +179,9 @@ class _BrowsePageState<T> extends State<BrowsePage<T>> {
                     extentOf: (_) => widget.itemHeight,
                     itemBuilder: (context, index) {
                       final item = list.items[index];
-                      final isNew = index >= _shownCount;
+                      final isNew = !list.loading && index >= _shownCount;
                       return Appear(
-                        key: ValueKey((list.generation, widget.itemKey(item))),
+                        key: ValueKey((_resultsVersion, widget.itemKey(item))),
                         animate: isNew,
                         delay: Appear.stagger(index - _shownCount),
                         child: widget.itemBuilder(context, item, index),
