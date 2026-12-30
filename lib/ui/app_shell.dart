@@ -152,6 +152,17 @@ class _AppShellState extends State<AppShell> with SingleTickerProviderStateMixin
                                   textColor: theme.colorScheme.onSecondaryContainer,
                                 ),
                               ],
+                              if (app.library.updateCount > 0) ...[
+                                const SizedBox(width: 4),
+                                HoverTip(
+                                  message: l10n.levelsToUpdate(app.library.updateCount),
+                                  child: Badge(
+                                    label: Text('↑${app.library.updateCount}'),
+                                    backgroundColor: theme.colorScheme.primary,
+                                    textColor: theme.colorScheme.onPrimary,
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         ),

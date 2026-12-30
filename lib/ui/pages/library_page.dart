@@ -1119,40 +1119,70 @@ class _PathBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final crumbs = library.breadcrumb;
+    final searching = library.searchQuery.trim().isNotEmpty;
 
     return Row(
       children: [
-        IconButton(
-          tooltip: l10n.upBackspace,
-          onPressed: library.currentPath.isEmpty ? null : library.goUp,
-          icon: const Icon(Icons.arrow_upward),
-        ),
-        const SizedBox(width: 4),
-        Expanded(
-          child: SizedBox(
-            height: 32,
-            child: SlideOverflow(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final (index, crumb) in crumbs.indexed) ...[
-                    if (index > 0)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 2),
-                        child: Icon(Icons.chevron_right, size: 16, color: theme.colorScheme.onSurfaceVariant),
+        if (library.isFiltering) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Icon(
+              searching ? Icons.search : Icons.update,
+              size: 18,
+              color: theme.colorScheme.primary,
+            ),
+          ),
+          Expanded(
+            child: Row(
+              spacing: 8,
+              children: [
+                Flexible(
+                  child: Text(
+                    searching
+                        ? l10n.librarySearchResults(library.entries.length)
+                        : l10n.levelsToUpdate(library.entries.length),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  ),
+                ),
+                TextButton(onPressed: library.clearFilters, child: Text(l10n.resetFilters)),
+              ],
+            ),
+          ),
+        ] else ...[
+          IconButton(
+            tooltip: l10n.upBackspace,
+            onPressed: library.currentPath.isEmpty ? null : library.goUp,
+            icon: const Icon(Icons.arrow_upward),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: SizedBox(
+              height: 32,
+              child: SlideOverflow(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final (index, crumb) in crumbs.indexed) ...[
+                      if (index > 0)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          child: Icon(Icons.chevron_right, size: 16, color: theme.colorScheme.onSurfaceVariant),
+                        ),
+                      _CrumbTarget(
+                        library: library,
+                        path: crumb.$2,
+                        isCurrent: index == crumbs.length - 1,
+                        label: crumb.$1,
                       ),
-                    _CrumbTarget(
-                      library: library,
-                      path: crumb.$2,
-                      isCurrent: index == crumbs.length - 1,
-                      label: crumb.$1,
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
-        ),
+        ],
         const SizedBox(width: 8),
         TextButton.icon(
           onPressed: () => _createFolder(context, library),

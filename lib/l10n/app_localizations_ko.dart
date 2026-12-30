@@ -2477,4 +2477,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get copied => '복사됨';
+
+  @override
+  String librarySearchResults(int count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '전체 폴더 검색 결과 $countString개';
+  }
 }

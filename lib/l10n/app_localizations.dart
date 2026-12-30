@@ -4303,6 +4303,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Copied'**
   String get copied;
+
+  /// No description provided for @librarySearchResults.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} {count, plural, =1{result} other{results}} across all folders'**
+  String librarySearchResults(int count);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -701,5 +701,6 @@
   "shortcutOpenOrUp": "항목 열기 / 상위 폴더",
   "shortcutRenameOrDelete": "이름 바꾸기 / 삭제",
   "copyLink": "링크 복사",
-  "copied": "복사됨"
+  "copied": "복사됨",
+  "librarySearchResults": "전체 폴더 검색 결과 {count}개"
 }

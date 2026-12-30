@@ -1968,5 +1968,14 @@
   "shortcutOpenOrUp": "Open item / parent folder",
   "shortcutRenameOrDelete": "Rename / delete selected",
   "copyLink": "Copy link",
-  "copied": "Copied"
+  "copied": "Copied",
+  "librarySearchResults": "{count} {count, plural, =1{result} other{results}} across all folders",
+  "@librarySearchResults": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  }
 }
