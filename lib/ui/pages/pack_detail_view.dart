@@ -311,13 +311,26 @@ class _PackDetailViewState extends State<_PackDetailView> with TickerProviderSta
                   PageSection(
                     child: Padding(
                       padding: const EdgeInsets.only(top: 24),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: OutlinedButton.icon(
-                          onPressed: packs.close,
-                          icon: const Icon(Icons.arrow_back),
-                          label: Text(l10n.allPacks),
-                        ),
+                      child: Row(
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: packs.close,
+                            icon: const Icon(Icons.arrow_back),
+                            label: Text(l10n.allPacks),
+                          ),
+                          const Spacer(),
+                          IconButton(
+                            tooltip: l10n.refresh,
+                            onPressed: packs.reloadDetail,
+                            icon: const Icon(Icons.refresh),
+                          ),
+                          CopyLinkButton(text: pack.webUrl),
+                          IconButton(
+                            tooltip: l10n.openInBrowser,
+                            onPressed: () => AppScope.of(context).openLink(pack.webUrl),
+                            icon: const Icon(Icons.open_in_new),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -345,11 +358,6 @@ class _PackDetailViewState extends State<_PackDetailView> with TickerProviderSta
                             ],
                             selected: app.levels.compact,
                             onChanged: app.levels.setCompact,
-                          ),
-                          IconButton(
-                            tooltip: l10n.refresh,
-                            onPressed: packs.reloadDetail,
-                            icon: const Icon(Icons.refresh),
                           ),
                         ],
                       ),
@@ -463,13 +471,6 @@ class _DetailHeader extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 16),
-            CopyLinkButton(text: pack.webUrl),
-            IconButton(
-              tooltip: l10n.openInBrowser,
-              onPressed: () => AppScope.of(context).openLink(pack.webUrl),
-              icon: const Icon(Icons.open_in_new),
-            ),
-            const SizedBox(width: 8),
             _PackDownloadButton(
               packs: packs,
               scope: pack.id,
