@@ -19,7 +19,6 @@ import '../widgets/selection_bar.dart';
 import '../widgets/setting_tiles.dart';
 import '../widgets/slide_overflow.dart';
 import '../widgets/smooth_scroll.dart';
-import '../widgets/sort_button.dart';
 import 'browse_page.dart';
 import 'profile/profile_navigation.dart';
 
@@ -260,29 +259,10 @@ class _StoragePageState extends State<StoragePage> {
               ),
               PageSection(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 24, 0, 8),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          l10n.levelCount(levels.length),
-                          style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.primary),
-                        ),
-                      ),
-                      if (measured.levels.isNotEmpty) ...[
-                        SortButton(
-                          labels: {
-                            StorageSort.size: l10n.sortBySize,
-                            StorageSort.oldest: l10n.sortByOldest,
-                            StorageSort.name: l10n.sortByName,
-                          },
-                          selected: storage.sort,
-                          onChanged: storage.setSort,
-                        ),
-                        const SizedBox(width: 8),
-                        OrderButton(descending: storage.descending, onPressed: storage.toggleOrder),
-                      ],
-                    ],
+                  padding: const EdgeInsets.fromLTRB(16, 24, 0, 12),
+                  child: Text(
+                    l10n.levelCount(levels.length),
+                    style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.primary),
                   ),
                 ),
               ),
@@ -290,10 +270,29 @@ class _StoragePageState extends State<StoragePage> {
                 PageSection(
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 12),
-                    child: BrowseSearchBar(
-                      controller: _search,
-                      hint: l10n.searchLibrary,
-                      onChanged: storage.setSearchQuery,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: BrowseSearchBar(
+                            controller: _search,
+                            hint: l10n.searchLibrary,
+                            onChanged: storage.setSearchQuery,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        SortMenu<StorageSort>(
+                          values: StorageSort.values,
+                          labelOf: (sort) => switch (sort) {
+                            StorageSort.size => l10n.sortBySize,
+                            StorageSort.oldest => l10n.sortByOldest,
+                            StorageSort.name => l10n.sortByName,
+                          },
+                          selected: storage.sort,
+                          onChanged: storage.setSort,
+                        ),
+                        const SizedBox(width: 8),
+                        OrderButton(descending: storage.descending, onPressed: storage.toggleOrder),
+                      ],
                     ),
                   ),
                 ),

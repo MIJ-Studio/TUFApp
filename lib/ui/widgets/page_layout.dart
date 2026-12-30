@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'common.dart';
 import 'labels.dart';
 import 'motion.dart';
+import 'slide_overflow.dart';
 
 /// Page content: fills the width, up to [pageMaxWidth] in the center.
 class PageWidth extends StatelessWidget {
@@ -42,12 +43,21 @@ class PageSection extends StatelessWidget {
 
 /// Top of a tab: its name. Equally tall on every tab, so nothing jumps when switching between them.
 class PageTitle extends StatelessWidget {
-  const PageTitle({super.key, required this.title, this.note = '', this.trailing = const []});
+  const PageTitle({
+    super.key,
+    required this.title,
+    this.note = '',
+    this.chips = const [],
+    this.trailing = const [],
+  });
 
   final String title;
 
   /// Dim text next to the title (a count, etc.).
   final String note;
+
+  /// Small status/metric chips shown beside the title instead of plain [note] text.
+  final List<Widget> chips;
   final List<Widget> trailing;
 
   /// Height of the row, that of a button, so tabs with and without trailing actions match.
@@ -62,26 +72,38 @@ class PageTitle extends StatelessWidget {
         spacing: 8,
         children: [
           Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              spacing: 16,
-              children: [
-                EvenText(title, style: theme.textTheme.headlineMediumEmphasized),
-                Expanded(
-                  child: FadeSwitcher(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      note,
-                      key: ValueKey(note),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                    ),
+            child: chips.isNotEmpty
+                ? Row(
+                    spacing: 12,
+                    children: [
+                      EvenText(title, style: theme.textTheme.headlineMediumEmphasized),
+                      Expanded(
+                        child: SlideOverflow(
+                          child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: chips),
+                        ),
+                      ),
+                    ],
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    spacing: 16,
+                    children: [
+                      EvenText(title, style: theme.textTheme.headlineMediumEmphasized),
+                      Expanded(
+                        child: FadeSwitcher(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            note,
+                            key: ValueKey(note),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
           ),
           ...trailing,
         ],

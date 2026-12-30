@@ -19,7 +19,6 @@ import '../widgets/page_layout.dart';
 import '../widgets/selection_bar.dart';
 import '../widgets/slide_overflow.dart';
 import '../widgets/smooth_scroll.dart';
-import '../widgets/sort_button.dart';
 import '../app_shortcuts.dart';
 import 'browse_page.dart';
 import 'profile/profile_navigation.dart';
@@ -283,10 +282,15 @@ class _LibraryPageState extends State<LibraryPage> {
                           PageSection(
                             child: Padding(
                               padding: const EdgeInsets.only(top: 16),
-                              child: _Toolbar(library: library, searchController: _search),
+                              child: _SearchToolbar(library: library, searchController: _search),
                             ),
                           ),
-                          PageSection(child: const SizedBox(height: 12)),
+                          PageSection(
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 12, bottom: 8),
+                              child: _PathBar(library: library),
+                            ),
+                          ),
                           PageSection(
                             child: Reveal(
                               visible: library.isFiltering
@@ -865,22 +869,27 @@ class _Header extends StatelessWidget {
     final count = library.installedCount;
     final checking = library.isCheckingUpdates;
     final checked = library.lastUpdateCheck;
-    final summary = count == 0
-        ? ''
-        : [
-            l10n.levelCountAndSize(count, formatBytes(library.totalSize)),
-            if (checked != null && library.updateCount == 0) l10n.upToDateAt(_clockTime(checked)),
-          ].join('  ·  ');
     final (:done, :total) = library.updateCheckProgress;
 
-    return Row(
-      children: [
-        Expanded(
-          child: PageTitle(title: l10n.library, note: summary),
-        ),
+    return PageTitle(
+      title: l10n.library,
+      chips: [
+        if (count > 0) ...[
+          InfoChip(icon: Icons.library_music_outlined, label: l10n.levelCount(count)),
+          InfoChip(icon: Icons.storage_outlined, label: formatBytes(library.totalSize)),
+          if (checked != null && library.updateCount == 0)
+            InfoChip(
+              icon: Icons.check_circle_outline,
+              label: l10n.upToDateAt(_clockTime(checked)),
+              color: SignalColors.good,
+            ),
+        ],
+      ],
+      trailing: [
         AnimatedSize(
           duration: Motion.medium,
           curve: Motion.curve,
+          alignment: Alignment.centerRight,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             spacing: 8,
@@ -1070,99 +1079,105 @@ class _UpdateRow extends StatelessWidget {
   }
 }
 
-/// Up, current path, inline search, sort and new folder. The path segments also accept drops.
-class _Toolbar extends StatelessWidget {
-  const _Toolbar({required this.library, required this.searchController});
+/// Search and sort row, matching the other list tabs.
+class _SearchToolbar extends StatelessWidget {
+  const _SearchToolbar({required this.library, required this.searchController});
 
   final LibraryController library;
   final TextEditingController searchController;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: BrowseSearchBar(
+          controller: searchController,
+          hint: l10n.searchLibrary,
+          onChanged: library.setSearchQuery,
+        ),
+      ),
+      const SizedBox(width: 12),
+      SortMenu<LibrarySort>(
+        values: LibrarySort.values,
+        labelOf: (sort) => librarySortLabels[sort]!,
+        selected: library.sort,
+        onChanged: library.setSort,
+      ),
+      const SizedBox(width: 8),
+      OrderButton(descending: library.descending, onPressed: library.toggleOrder),
+    ],
+  );
+}
+
+/// Up, current folder path, and folder actions. The path segments also accept drops.
+class _PathBar extends StatelessWidget {
+  const _PathBar({required this.library});
+
+  final LibraryController library;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final crumbs = library.breadcrumb;
 
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
-        child: LayoutBuilder(
-          builder: (context, constraints) => Row(
-            children: [
-              IconButton(
-                tooltip: l10n.upBackspace,
-                onPressed: library.currentPath.isEmpty ? null : library.goUp,
-                icon: const Icon(Icons.arrow_upward),
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: SizedBox(
-                  height: 32,
-                  child: SlideOverflow(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        for (final (index, crumb) in crumbs.indexed) ...[
-                          if (index > 0)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 2),
-                              child: Icon(Icons.chevron_right, size: 16, color: theme.colorScheme.onSurfaceVariant),
-                            ),
-                          _CrumbTarget(
-                            library: library,
-                            path: crumb.$2,
-                            isCurrent: index == crumbs.length - 1,
-                            label: crumb.$1,
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              SizedBox(
-                width: (constraints.maxWidth * 0.32).clamp(220.0, 360.0),
-                child: BrowseSearchBar(
-                  controller: searchController,
-                  hint: l10n.searchLibrary,
-                  compact: true,
-                  onChanged: library.setSearchQuery,
-                ),
-              ),
-              const SizedBox(width: 8),
-              SortButton(labels: librarySortLabels, selected: library.sort, onChanged: library.setSort),
-              const SizedBox(width: 6),
-              OrderButton(descending: library.descending, onPressed: library.toggleOrder),
-              const SizedBox(width: 8),
-              OutlinedButton.icon(
-                onPressed: () => _createFolder(context, library),
-                icon: const Icon(Icons.create_new_folder_outlined),
-                label: Text(l10n.newFolder),
-              ),
-              const SizedBox(width: 8),
-              IconButton(
-                tooltip: l10n.openInExplorer,
-                onPressed: library.openFolderPath,
-                icon: const Icon(Icons.open_in_new),
-              ),
-              PopupAnchor(
-                alignEnd: true,
+    return Row(
+      children: [
+        IconButton(
+          tooltip: l10n.upBackspace,
+          onPressed: library.currentPath.isEmpty ? null : library.goUp,
+          icon: const Icon(Icons.arrow_upward),
+        ),
+        const SizedBox(width: 4),
+        Expanded(
+          child: SizedBox(
+            height: 32,
+            child: SlideOverflow(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  MenuRow(
-                    icon: Icons.drive_file_move_outline,
-                    label: l10n.changeLibraryFolder,
-                    onSelected: library.changeFolder,
-                  ),
-                  MenuRow(icon: Icons.refresh, label: l10n.refreshLibrary, onSelected: library.refreshContents),
+                  for (final (index, crumb) in crumbs.indexed) ...[
+                    if (index > 0)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: Icon(Icons.chevron_right, size: 16, color: theme.colorScheme.onSurfaceVariant),
+                      ),
+                    _CrumbTarget(
+                      library: library,
+                      path: crumb.$2,
+                      isCurrent: index == crumbs.length - 1,
+                      label: crumb.$1,
+                    ),
+                  ],
                 ],
-                builder: (context, open, toggle) =>
-                    IconButton(tooltip: l10n.more, onPressed: toggle, icon: const Icon(Icons.more_vert)),
               ),
-            ],
+            ),
           ),
         ),
-      ),
+        const SizedBox(width: 8),
+        TextButton.icon(
+          onPressed: () => _createFolder(context, library),
+          icon: const Icon(Icons.create_new_folder_outlined),
+          label: Text(l10n.newFolder),
+        ),
+        IconButton(
+          tooltip: l10n.openInExplorer,
+          onPressed: library.openFolderPath,
+          icon: const Icon(Icons.open_in_new),
+        ),
+        PopupAnchor(
+          alignEnd: true,
+          children: [
+            MenuRow(
+              icon: Icons.drive_file_move_outline,
+              label: l10n.changeLibraryFolder,
+              onSelected: library.changeFolder,
+            ),
+            MenuRow(icon: Icons.refresh, label: l10n.refreshLibrary, onSelected: library.refreshContents),
+          ],
+          builder: (context, open, toggle) =>
+              IconButton(tooltip: l10n.more, onPressed: toggle, icon: const Icon(Icons.more_vert)),
+        ),
+      ],
     );
   }
 }
