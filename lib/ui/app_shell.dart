@@ -12,6 +12,7 @@ import 'pages/library_page.dart';
 import 'pages/packs_page.dart';
 import 'pages/settings_page.dart';
 import 'widgets/activity_button.dart';
+import 'widgets/context_menu.dart';
 import 'widgets/hover_tip.dart';
 import 'widgets/motion.dart';
 import 'widgets/update_button.dart';
@@ -205,18 +206,20 @@ class _AppShellState extends State<AppShell> with SingleTickerProviderStateMixin
           const SizedBox(width: 8),
         ],
       ),
-      body: ValueListenableBuilder<AppPage>(
-        valueListenable: app.pageNotifier,
-        builder: (context, page, _) => Stack(
-          fit: StackFit.expand,
-          children: [
-            _PageLayer(page: AppPage.levels, active: page, child: const LevelsPage()),
-            _PageLayer(page: AppPage.packs, active: page, child: const PacksPage()),
-            _PageLayer(page: AppPage.clears, active: page, child: const ClearsPage()),
-            _PageLayer(page: AppPage.leaderboard, active: page, child: const LeaderboardPage()),
-            _PageLayer(page: AppPage.creators, active: page, child: const CreatorsPage()),
-            _PageLayer(page: AppPage.library, active: page, child: const LibraryPage()),
-          ],
+      body: ContextMenuHost(
+        child: ValueListenableBuilder<AppPage>(
+          valueListenable: app.pageNotifier,
+          builder: (context, page, _) => Stack(
+            fit: StackFit.expand,
+            children: [
+              _PageLayer(page: AppPage.levels, active: page, child: const LevelsPage()),
+              _PageLayer(page: AppPage.packs, active: page, child: const PacksPage()),
+              _PageLayer(page: AppPage.clears, active: page, child: const ClearsPage()),
+              _PageLayer(page: AppPage.leaderboard, active: page, child: const LeaderboardPage()),
+              _PageLayer(page: AppPage.creators, active: page, child: const CreatorsPage()),
+              _PageLayer(page: AppPage.library, active: page, child: const LibraryPage()),
+            ],
+          ),
         ),
       ),
     );

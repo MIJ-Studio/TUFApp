@@ -5,6 +5,7 @@ import '../../../app/paged_list.dart';
 import '../../../core/l10n.dart';
 import '../../../core/tuf_api_client.dart';
 import '../../widgets/common.dart';
+import '../../widgets/context_menu.dart';
 import '../../widgets/level_card.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/page_layout.dart';
@@ -264,7 +265,7 @@ class _ProfilePageFrameState<T> extends State<ProfilePageFrame<T>> {
             const SizedBox(width: 8),
           ],
         ),
-        body: FadeSwitcher(child: body),
+        body: ContextMenuHost(child: FadeSwitcher(child: body)),
       ),
     );
   }

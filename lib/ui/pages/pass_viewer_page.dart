@@ -10,6 +10,7 @@ import '../../core/models/pass.dart';
 import '../../core/tuf_api_client.dart';
 import '../../core/web_adofai.dart';
 import '../widgets/common.dart';
+import '../widgets/context_menu.dart';
 import '../widgets/detail_notes.dart';
 import '../widgets/embedded_page.dart';
 import '../widgets/embedded_video.dart';
@@ -139,10 +140,11 @@ class _PassViewerPageState extends State<PassViewerPage> {
             const SizedBox(width: 8),
           ],
         ),
-        body: SmoothScrollbar(
-          controller: _scroll,
-          toTopButton: true,
-          builder: (context, behavior) => CustomScrollView(
+        body: ContextMenuHost(
+          child: SmoothScrollbar(
+            controller: _scroll,
+            toTopButton: true,
+            builder: (context, behavior) => CustomScrollView(
             controller: _scroll,
             scrollBehavior: behavior,
             slivers: [
@@ -189,8 +191,9 @@ class _PassViewerPageState extends State<PassViewerPage> {
                       child: NoteCard(icon: icon, title: title, text: text),
                     ),
                   ),
-              const SliverToBoxAdapter(child: SizedBox(height: 32)),
-            ],
+                const SliverToBoxAdapter(child: SizedBox(height: 32)),
+              ],
+            ),
           ),
         ),
       ),

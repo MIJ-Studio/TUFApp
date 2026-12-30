@@ -50,6 +50,9 @@ class ContextMenuHost extends StatefulWidget {
 
   static ContextMenuHostState of(BuildContext context) => context.findAncestorStateOfType<ContextMenuHostState>()!;
 
+  static ContextMenuHostState? maybeOf(BuildContext context) =>
+      context.findAncestorStateOfType<ContextMenuHostState>();
+
   @override
   State<ContextMenuHost> createState() => ContextMenuHostState();
 }
@@ -96,7 +99,13 @@ class ContextMenuHostState extends State<ContextMenuHost> with SingleTickerProvi
   Widget build(BuildContext context) => Stack(
     fit: StackFit.passthrough,
     children: [
-      widget.child,
+      NotificationListener<UserScrollNotification>(
+        onNotification: (_) {
+          if (isOpen) hide();
+          return false;
+        },
+        child: widget.child,
+      ),
       // Only marks where the menu is measured from; clicks go to the page.
       Positioned.fill(
         child: IgnorePointer(

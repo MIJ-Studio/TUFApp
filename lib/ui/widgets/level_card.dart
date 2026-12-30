@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'dart:ui' as ui;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/controllers.dart';
@@ -9,8 +10,10 @@ import '../../core/level_downloader.dart';
 import '../../core/models/facet.dart';
 import '../../core/models/level.dart';
 import '../pages/level_viewer_page.dart';
+import '../pages/web_adofai_page.dart';
 import '../theme.dart';
 import 'common.dart';
+import 'context_menu.dart';
 import 'hover_tip.dart';
 import 'labels.dart';
 import 'motion.dart';
@@ -50,9 +53,85 @@ class LevelCard extends StatelessWidget {
   static double heightOf({required bool compact}) =>
       compact ? compactContentHeight + _compactPadding * 2 : contentHeight + _padding * 2;
 
+  void _showMenu(BuildContext context, Offset position) {
+    final host = ContextMenuHost.maybeOf(context);
+    if (host == null) return;
+    final app = AppScope.of(context);
+    final installed = app.library.library?.get(level.id);
+    final state = app.installs.stateOf(level);
+    final job = app.installs.jobFor(level.id);
+    final hasDl = level.dlLink?.isNotEmpty ?? false;
+    final url = 'https://tuforums.com/levels/${level.id}';
+    host.show(position, [
+      ContextMenuTitle('#${level.id}  ${level.song}'),
+      ContextMenuAction(
+        icon: Icons.info_outline,
+        label: l10n.viewLevelInfo,
+        onSelected: () => LevelViewerPage.open(context, level),
+      ),
+      if (job != null)
+        ContextMenuAction(icon: Icons.close, label: l10n.cancel, onSelected: job.cancel)
+      else if (state == LevelInstallState.updateAvailable)
+        ContextMenuAction(
+          icon: Icons.update,
+          label: l10n.update,
+          onSelected: () => app.installs.install(level),
+        )
+      else if (state == LevelInstallState.notInstalled)
+        ContextMenuAction(
+          icon: Icons.download_outlined,
+          label: l10n.download,
+          onSelected: () => app.installs.install(level),
+        ),
+      if (installed != null) ...[
+        ContextMenuAction(
+          icon: Icons.folder_outlined,
+          label: l10n.showInLibrary,
+          onSelected: () {
+            Navigator.of(context).popUntil((route) => route.isFirst);
+            app.setPage(AppPage.library);
+            app.library.reveal(level.id);
+          },
+        ),
+        ContextMenuAction(
+          icon: Icons.open_in_new,
+          label: l10n.openInExplorer,
+          onSelected: () => app.library.openFolderPath(installed.folderName),
+        ),
+      ],
+      if (hasDl)
+        ContextMenuAction(
+          icon: Icons.play_circle_outline,
+          label: l10n.openInWebAdofai,
+          onSelected: () => WebAdofaiPage.open(context, level),
+        ),
+      const ContextMenuDivider(),
+      ContextMenuAction(
+        icon: Icons.link,
+        label: l10n.copyLink,
+        onSelected: () {
+          Clipboard.setData(ClipboardData(text: url));
+          app.setStatus(l10n.copied);
+        },
+      ),
+      ContextMenuAction(
+        icon: Icons.open_in_new,
+        label: l10n.openInBrowser,
+        onSelected: () => app.openLink(url),
+      ),
+      if (level.videoLink case final video?)
+        ContextMenuAction(
+          icon: Icons.smart_display_outlined,
+          label: l10n.watchVideo,
+          onSelected: () => app.openLink(video),
+        ),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) => HoverCard(
     onTap: () => LevelViewerPage.open(context, level),
+    onSecondaryTapUp: (details) => _showMenu(context, details.globalPosition),
     padding: EdgeInsets.symmetric(horizontal: 12, vertical: compact ? _compactPadding : _padding),
     background: switch (level.videoLink) {
       final link? => (context, hovered) => VideoBackdrop(videoLink: link, hovered: hovered),

@@ -244,6 +244,7 @@ class HoverCard extends StatefulWidget {
     this.padding = const EdgeInsets.all(12),
     this.background,
     this.onTap,
+    this.onSecondaryTapUp,
   });
 
   final Widget child;
@@ -251,6 +252,9 @@ class HoverCard extends StatefulWidget {
 
   /// Makes the card tappable (opening a folder, etc.).
   final VoidCallback? onTap;
+
+  /// Right-click handler (context menu).
+  final GestureTapUpCallback? onSecondaryTapUp;
 
   /// Background behind the card (video thumbnail, etc.), clipped to the card shape.
   final Widget Function(BuildContext context, bool hovered)? background;
@@ -340,6 +344,7 @@ class _HoverCardState extends State<HoverCard> {
           button: _interactive,
           child: GestureDetector(
             onTap: widget.onTap,
+            onSecondaryTapUp: widget.onSecondaryTapUp,
             onTapDown: _interactive ? (_) => _setPressed(true) : null,
             onTapUp: _interactive ? (_) => _setPressed(false) : null,
             onTapCancel: _interactive ? () => _setPressed(false) : null,
