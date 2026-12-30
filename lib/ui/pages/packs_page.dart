@@ -8,6 +8,7 @@ import '../../core/l10n.dart';
 import '../../core/models/pack.dart';
 import '../../core/models/pass.dart';
 import '../widgets/common.dart';
+import '../widgets/connected_buttons.dart';
 import '../widgets/hover_tip.dart';
 import '../widgets/labels.dart';
 import '../widgets/level_card.dart';

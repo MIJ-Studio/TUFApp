@@ -130,6 +130,8 @@ class _PackDetailViewState extends State<_PackDetailView> with TickerProviderSta
   static const _indent = 28.0;
 
   final _scroll = SmoothScrollController();
+  final _search = TextEditingController();
+  String _query = '';
 
   /// Expanded folders as of the last change, to tell which folders just opened or closed.
   late Set<int> _expanded;
@@ -152,6 +154,7 @@ class _PackDetailViewState extends State<_PackDetailView> with TickerProviderSta
       fold.dispose();
     }
     _scroll.dispose();
+    _search.dispose();
     super.dispose();
   }
 
@@ -184,13 +187,53 @@ class _PackDetailViewState extends State<_PackDetailView> with TickerProviderSta
     PackFolder() => _FolderHeader.heightOf(context),
   };
 
-  Widget _contents(LevelPack pack, List<PackNode> items) {
+  List<PackNode> _filterNodes(List<PackNode> nodes, List<String> tokens) {
+    final result = <PackNode>[];
+    for (final node in nodes) {
+      switch (node) {
+        case PackLevelEntry(:final level):
+          final haystack =
+              '${level.song} ${level.artist} ${level.creatorDisplay ?? ''} ${level.difficulty?.name ?? ''} #${level.id}'
+                  .toLowerCase();
+          if (tokens.every(haystack.contains)) result.add(node);
+        case PackFolder():
+          if (tokens.every(node.name.toLowerCase().contains)) {
+            result.add(node);
+          } else {
+            final children = _filterNodes(node.children, tokens);
+            if (children.isNotEmpty) {
+              result.add(PackFolder(id: node.id, name: node.name, children: children));
+            }
+          }
+      }
+    }
+    return result;
+  }
+
+  static Set<int> _allFolderIds(List<PackNode> nodes) {
+    final ids = <int>{};
+    void collect(List<PackNode> list) {
+      for (final node in list) {
+        if (node is PackFolder) {
+          ids.add(node.id);
+          collect(node.children);
+        }
+      }
+    }
+
+    collect(nodes);
+    return ids;
+  }
+
+  Widget _contents(LevelPack pack, List<PackNode> items, {required bool filtering}) {
+    final expanded = filtering ? _allFolderIds(items) : widget.packs.expanded;
+    final folds = filtering ? const <int, _Fold>{} : _folds;
     final builder = _RowBuilder(
-      expanded: widget.packs.expanded,
-      folds: _folds,
+      expanded: expanded,
+      folds: folds,
       heightOf: _heightOf,
       // Folders only move once the page is on screen.
-      room: _folds.isEmpty ? 0 : _scroll.position.viewportDimension,
+      room: folds.isEmpty ? 0 : _scroll.position.viewportDimension,
     )..add(items);
     final rows = builder.rows;
     final compact = AppScope.of(context).levels.compact;
@@ -242,11 +285,19 @@ class _PackDetailViewState extends State<_PackDetailView> with TickerProviderSta
     final pack = packs.openedPack!;
     final detail = packs.detail;
 
+    final tokens = _query.trim().toLowerCase().split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
+    final filtering = tokens.isNotEmpty;
+    final visibleItems = detail == null ? const <PackNode>[] : (filtering ? _filterNodes(detail.items, tokens) : detail.items);
+
     return PageCommandScope(
-      commands: () => PageCommands(scroll: _scroll, refresh: packs.reloadDetail, searchable: false),
+      commands: () => PageCommands(
+        scroll: _scroll,
+        refresh: packs.reloadDetail,
+        searchable: detail != null && detail.items.isNotEmpty,
+      ),
       child: ListenableBuilder(
-        // The count on the Download button changes when downloaded levels change.
-        listenable: app.installs,
+        // The count on the Download button changes when downloaded levels change, and compact mode affects card heights.
+        listenable: Listenable.merge([app.installs, app.levels]),
         builder: (context, _) {
           return ColoredBox(
             color: Theme.of(context).scaffoldBackgroundColor,
@@ -281,16 +332,43 @@ class _PackDetailViewState extends State<_PackDetailView> with TickerProviderSta
                       child: SectionHeader(
                         title: l10n.items,
                         trailing: [
-                          if (detail.items.any((node) => node is PackFolder))
+                          if (!filtering && detail.items.any((node) => node is PackFolder))
                             TextButton.icon(
                               onPressed: () => packs.setAllExpanded(!packs.allExpanded),
                               icon: Icon(packs.allExpanded ? Icons.unfold_less : Icons.unfold_more),
                               label: Text(packs.allExpanded ? l10n.collapseAll : l10n.expandAll),
                             ),
+                          ConnectedButtons<bool>(
+                            choices: [
+                              ConnectedChoice(false, icon: Icons.view_agenda_outlined, tooltip: l10n.detailedView),
+                              ConnectedChoice(true, icon: Icons.view_headline, tooltip: l10n.compactView),
+                            ],
+                            selected: app.levels.compact,
+                            onChanged: app.levels.setCompact,
+                          ),
                         ],
                       ),
                     ),
-                  if (detail != null) _contents(pack, detail.items),
+                  if (detail != null && detail.items.isNotEmpty)
+                    PageSection(
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: BrowseSearchBar(
+                          controller: _search,
+                          hint: l10n.searchLibrary,
+                          compact: true,
+                          onChanged: (value) => setState(() => _query = value),
+                        ),
+                      ),
+                    ),
+                  if (detail != null && visibleItems.isNotEmpty) _contents(pack, visibleItems, filtering: filtering),
+                  if (detail != null && filtering && visibleItems.isEmpty)
+                    PageSection(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 32),
+                        child: EmptyState(icon: const Icon(Icons.search_off), title: l10n.noLevelsMatch),
+                      ),
+                    ),
                   PageSection(child: _DetailFooter(packs: packs)),
                 ],
               ),
@@ -381,6 +459,12 @@ class _DetailHeader extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 16),
+            IconButton(
+              tooltip: l10n.openInBrowser,
+              onPressed: () => AppScope.of(context).openLink(pack.webUrl),
+              icon: const Icon(Icons.open_in_new),
+            ),
+            const SizedBox(width: 8),
             _PackDownloadButton(
               packs: packs,
               scope: pack.id,
