@@ -176,7 +176,7 @@ class _BrowsePageState<T> extends State<BrowsePage<T>> {
                   child: Padding(
                     padding: const EdgeInsets.only(top: 16, bottom: 8),
                     child: Row(
-                      spacing: 4,
+                      spacing: 12,
                       children: [
                         ResultCount(text: countText, replacing: searching),
                         if (widget.filterSummary case final summary?) Expanded(child: summary),

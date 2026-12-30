@@ -520,16 +520,12 @@ class _ResultsHeader extends StatelessWidget {
         : '';
 
     return Row(
-      spacing: 4,
+      spacing: 12,
       children: [
         ResultCount(text: text, replacing: levels.isSearching && visibleCount > 0),
         Expanded(
-          child: ActiveFilterStrip(
-            chips: levels.filterOpen ? const [] : _levelFilterChips(levels, catalog),
-            onReset: levels.resetFilters,
-          ),
+          child: ActiveFilterStrip(chips: _levelFilterChips(levels, catalog), onReset: levels.resetFilters),
         ),
-        const SizedBox(width: 8),
         ConnectedButtons<bool>(
           choices: [
             ConnectedChoice(false, icon: Icons.view_agenda_outlined, tooltip: l10n.detailedView),

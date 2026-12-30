@@ -41,7 +41,7 @@ class CreatorsPage extends StatelessWidget {
           ),
         ),
         filterSummary: ActiveFilterStrip(
-          chips: creators.filterOpen ? const [] : _creatorFilterChips(creators, app.levels.curationCatalog),
+          chips: _creatorFilterChips(creators, app.levels.curationCatalog),
           onReset: creators.resetFilters,
         ),
         countText: (total) => l10n.creatorCount(total),

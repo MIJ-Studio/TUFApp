@@ -196,25 +196,28 @@ class ResultCount extends StatelessWidget {
   final bool replacing;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    spacing: 12,
-    children: [
-      FadeSwitcher(
-        alignment: Alignment.centerLeft,
-        child: Text(text, key: ValueKey(text), style: Theme.of(context).textTheme.titleSmall),
-      ),
-      AnimatedOpacity(
-        opacity: replacing ? 1 : 0,
-        duration: Motion.medium,
-        curve: Motion.standard,
-        // Merely making it transparent keeps it turning and repainting every frame while invisible.
-        child: TickerMode(
-          enabled: replacing,
-          child: const SizedBox.square(dimension: 24, child: LoadingIndicator()),
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: 24),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FadeSwitcher(
+          alignment: Alignment.centerLeft,
+          child: Text(text, key: ValueKey(text), style: Theme.of(context).textTheme.titleSmall),
         ),
-      ),
-    ],
+        AnimatedSize(
+          duration: Motion.medium,
+          curve: Motion.curve,
+          alignment: Alignment.centerLeft,
+          child: replacing
+              ? const Padding(
+                  padding: EdgeInsets.only(left: 10),
+                  child: SizedBox.square(dimension: 20, child: LoadingIndicator()),
+                )
+              : const SizedBox.shrink(),
+        ),
+      ],
+    ),
   );
 }
 

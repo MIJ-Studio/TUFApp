@@ -45,7 +45,7 @@ class ClearsPage extends StatelessWidget {
           filterSummary: catalog == null
               ? null
               : ActiveFilterStrip(
-                  chips: clears.filterOpen ? const [] : _clearFilterChips(clears, catalog, app.levels.tagCatalog),
+                  chips: _clearFilterChips(clears, catalog, app.levels.tagCatalog),
                   onReset: clears.resetFilters,
                 ),
           countText: (total) => l10n.passCount(total),
