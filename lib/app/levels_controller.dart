@@ -86,6 +86,7 @@ class LevelsController extends ChangeNotifier implements RemembersView, Difficul
   // Filters / sort / view
   FilterState clearedFilter = FilterState.show;
   FilterState availableDlFilter = FilterState.show;
+  FilterState installedFilter = FilterState.show;
   SortOption sort = defaultLevelSort;
   bool ascending = false;
   bool compact = false;
@@ -120,6 +121,7 @@ class LevelsController extends ChangeNotifier implements RemembersView, Difficul
       selectedCurationIds.isNotEmpty,
       clearedFilter != FilterState.show,
       availableDlFilter != FilterState.show,
+      installedFilter != FilterState.show,
     ].where((changed) => changed).length;
   }
 
@@ -185,6 +187,7 @@ class LevelsController extends ChangeNotifier implements RemembersView, Difficul
       if (curationsMatchAll) 'curationsMatchAll': true,
       if (clearedFilter != FilterState.show) 'cleared': clearedFilter.name,
       if (availableDlFilter != FilterState.show) 'downloadable': availableDlFilter.name,
+      if (installedFilter != FilterState.show) 'installed': installedFilter.name,
     };
   }
 
@@ -215,6 +218,7 @@ class LevelsController extends ChangeNotifier implements RemembersView, Difficul
     curationsMatchAll = saved.flag('curationsMatchAll');
     clearedFilter = saved.choice('cleared', FilterState.values) ?? clearedFilter;
     availableDlFilter = saved.choice('downloadable', FilterState.values) ?? availableDlFilter;
+    installedFilter = saved.choice('installed', FilterState.values) ?? installedFilter;
     notifyListeners();
   }
 
@@ -290,6 +294,12 @@ class LevelsController extends ChangeNotifier implements RemembersView, Difficul
     _filtersChanged();
   }
 
+  void setInstalledFilter(FilterState value) {
+    if (installedFilter == value) return;
+    installedFilter = value;
+    notifyListeners();
+  }
+
   void setSort(SortOption value) {
     sort = value;
     _filtersChanged();
@@ -316,6 +326,7 @@ class LevelsController extends ChangeNotifier implements RemembersView, Difficul
     curationsMatchAll = false;
     clearedFilter = FilterState.show;
     availableDlFilter = FilterState.show;
+    installedFilter = FilterState.show;
     search();
   }
 

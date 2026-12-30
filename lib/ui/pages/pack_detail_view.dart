@@ -132,6 +132,7 @@ class _PackDetailViewState extends State<_PackDetailView> with TickerProviderSta
   final _scroll = SmoothScrollController();
   final _search = TextEditingController();
   String _query = '';
+  bool _notDownloadedOnly = false;
 
   /// Expanded folders as of the last change, to tell which folders just opened or closed.
   late Set<int> _expanded;
@@ -187,20 +188,35 @@ class _PackDetailViewState extends State<_PackDetailView> with TickerProviderSta
     PackFolder() => _FolderHeader.heightOf(context),
   };
 
-  List<PackNode> _filterNodes(List<PackNode> nodes, List<String> tokens) {
+  List<PackNode> _filterNodes(
+    List<PackNode> nodes, {
+    required List<String> tokens,
+    required bool notDownloadedOnly,
+    required bool Function(int id) isInstalled,
+  }) {
     final result = <PackNode>[];
     for (final node in nodes) {
       switch (node) {
         case PackLevelEntry(:final level):
+          if (notDownloadedOnly && isInstalled(level.id)) continue;
+          if (tokens.isEmpty) {
+            result.add(node);
+            continue;
+          }
           final haystack =
               '${level.song} ${level.artist} ${level.creatorDisplay ?? ''} ${level.difficulty?.name ?? ''} #${level.id}'
                   .toLowerCase();
           if (tokens.every(haystack.contains)) result.add(node);
         case PackFolder():
-          if (tokens.every(node.name.toLowerCase().contains)) {
+          if (!notDownloadedOnly && tokens.isNotEmpty && tokens.every(node.name.toLowerCase().contains)) {
             result.add(node);
           } else {
-            final children = _filterNodes(node.children, tokens);
+            final children = _filterNodes(
+              node.children,
+              tokens: tokens,
+              notDownloadedOnly: notDownloadedOnly,
+              isInstalled: isInstalled,
+            );
             if (children.isNotEmpty) {
               result.add(PackFolder(id: node.id, name: node.name, children: children));
             }
@@ -286,8 +302,7 @@ class _PackDetailViewState extends State<_PackDetailView> with TickerProviderSta
     final detail = packs.detail;
 
     final tokens = _query.trim().toLowerCase().split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
-    final filtering = tokens.isNotEmpty;
-    final visibleItems = detail == null ? const <PackNode>[] : (filtering ? _filterNodes(detail.items, tokens) : detail.items);
+    final filtering = tokens.isNotEmpty || _notDownloadedOnly;
 
     return PageCommandScope(
       commands: () => PageCommands(
@@ -296,9 +311,20 @@ class _PackDetailViewState extends State<_PackDetailView> with TickerProviderSta
         searchable: detail != null && detail.items.isNotEmpty,
       ),
       child: ListenableBuilder(
-        // The count on the Download button changes when downloaded levels change, and compact mode affects card heights.
-        listenable: Listenable.merge([app.installs, app.levels]),
+        // The count on the Download button and not-downloaded filter change when library/installs change,
+        // and compact mode affects card heights.
+        listenable: Listenable.merge([app.installs, app.levels, app.library]),
         builder: (context, _) {
+          final visibleItems = detail == null
+              ? const <PackNode>[]
+              : (filtering
+                    ? _filterNodes(
+                        detail.items,
+                        tokens: tokens,
+                        notDownloadedOnly: _notDownloadedOnly,
+                        isInstalled: app.library.isInstalled,
+                      )
+                    : detail.items);
           return ColoredBox(
             color: Theme.of(context).scaffoldBackgroundColor,
             child: SmoothScrollbar(
@@ -345,6 +371,12 @@ class _PackDetailViewState extends State<_PackDetailView> with TickerProviderSta
                       child: SectionHeader(
                         title: l10n.items,
                         trailing: [
+                          if (detail.items.isNotEmpty)
+                            FilterChip(
+                              label: Text(l10n.notDownloadedOnly),
+                              selected: _notDownloadedOnly,
+                              onSelected: (value) => setState(() => _notDownloadedOnly = value),
+                            ),
                           if (!filtering && detail.items.any((node) => node is PackFolder))
                             TextButton.icon(
                               onPressed: () => packs.setAllExpanded(!packs.allExpanded),

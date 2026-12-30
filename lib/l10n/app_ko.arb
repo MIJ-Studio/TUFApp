@@ -702,5 +702,9 @@
   "shortcutRenameOrDelete": "이름 바꾸기 / 삭제",
   "copyLink": "링크 복사",
   "copied": "복사됨",
-  "librarySearchResults": "전체 폴더 검색 결과 {count}개"
+  "librarySearchResults": "전체 폴더 검색 결과 {count}개",
+  "installedFilter": "설치 여부",
+  "installedFilterYes": "받음",
+  "installedFilterNo": "안 받음",
+  "notDownloadedOnly": "안 받은 레벨만"
 }

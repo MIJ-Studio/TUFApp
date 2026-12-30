@@ -4309,6 +4309,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} {count, plural, =1{result} other{results}} across all folders'**
   String librarySearchResults(int count);
+
+  /// No description provided for @installedFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded'**
+  String get installedFilter;
+
+  /// No description provided for @installedFilterYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed'**
+  String get installedFilterYes;
+
+  /// No description provided for @installedFilterNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Not installed'**
+  String get installedFilterNo;
+
+  /// No description provided for @notDownloadedOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Not downloaded'**
+  String get notDownloadedOnly;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

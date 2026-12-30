@@ -2530,4 +2530,16 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'results', one: 'result');
     return '$countString $_temp0 across all folders';
   }
+
+  @override
+  String get installedFilter => 'Downloaded';
+
+  @override
+  String get installedFilterYes => 'Installed';
+
+  @override
+  String get installedFilterNo => 'Not installed';
+
+  @override
+  String get notDownloadedOnly => 'Not downloaded';
 }

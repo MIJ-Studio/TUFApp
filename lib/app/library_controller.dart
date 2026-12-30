@@ -90,6 +90,7 @@ class LibraryController extends ChangeNotifier implements RemembersView {
   String get searchQuery => _searchQuery;
   bool get updatesOnly => _updatesOnly;
   bool get isFiltering => _searchQuery.trim().isNotEmpty || _updatesOnly;
+  bool isInstalled(int levelId) => library?.get(levelId) != null;
 
   void setSearchQuery(String value) {
     if (_searchQuery == value) return;

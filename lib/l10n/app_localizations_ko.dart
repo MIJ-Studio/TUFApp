@@ -2485,4 +2485,16 @@ class AppLocalizationsKo extends AppLocalizations {
 
     return '전체 폴더 검색 결과 $countString개';
   }
+
+  @override
+  String get installedFilter => '설치 여부';
+
+  @override
+  String get installedFilterYes => '받음';
+
+  @override
+  String get installedFilterNo => '안 받음';
+
+  @override
+  String get notDownloadedOnly => '안 받은 레벨만';
 }
