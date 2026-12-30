@@ -50,13 +50,22 @@ class LevelUpdateInfo {
 
 /// Result of [LevelManager.checkUpdates].
 class LevelUpdateCheck {
-  const LevelUpdateCheck({required this.updates, required this.total, this.unchecked = 0, this.error});
+  const LevelUpdateCheck({
+    required this.updates,
+    required this.total,
+    this.unchecked = 0,
+    this.metadataUpdated = 0,
+    this.error,
+  });
 
   final List<LevelUpdateInfo> updates;
   final int total;
 
   /// Levels that couldn't be checked, and why.
   final int unchecked;
+
+  /// Installed levels whose stored metadata (difficulty, song, artist, creator) was refreshed from the server.
+  final int metadataUpdated;
   final String? error;
 }
 
@@ -163,8 +172,8 @@ class LevelManager {
           levelId: level.id,
           song: level.song,
           artist: level.artist,
-          creator: level.creatorDisplay,
-          difficulty: level.difficulty?.name,
+          creator: level.creatorDisplay ?? existing?.creator,
+          difficulty: level.difficulty?.name ?? existing?.difficulty,
           fileId: level.fileId ?? '',
           folderName: folderName,
           mainChartPath: mainChartPath,
@@ -208,6 +217,7 @@ class LevelManager {
     final installed = {for (final item in library.getAll()) item.levelId: item};
     final batches = Queue.of(TufApiClient.idBatches(installed.keys.toList()));
     final updates = <LevelUpdateInfo>[];
+    final refreshedMetadata = <int, Level>{};
     var done = 0;
     var unchecked = 0;
     String? error;
@@ -219,8 +229,10 @@ class LevelManager {
         try {
           for (final remote in await _raceCancel(_api.getLevelsByIds(batch), cancelToken)) {
             final item = installed[remote.id];
+            if (item == null || remote.isDeleted) continue;
+            if (_metadataChanged(item, remote)) refreshedMetadata[remote.id] = remote;
             final remoteFileId = remote.fileId;
-            if (item == null || remote.isDeleted || remoteFileId == null) continue;
+            if (remoteFileId == null) continue;
             if (remote.dlLink != null && !LevelDownloader.isTufCdnLink(remote.dlLink)) continue;
             if (remoteFileId.toLowerCase() != item.fileId.toLowerCase()) updates.add(LevelUpdateInfo(item, remote));
           }
@@ -238,9 +250,44 @@ class LevelManager {
     onProgress?.call(0, installed.length);
     await Future.wait([for (var i = 0; i < _updateCheckConcurrency; i++) work()]);
     cancelToken?.throwIfCancelled();
+
+    var metadataUpdated = 0;
+    if (refreshedMetadata.isNotEmpty) {
+      metadataUpdated = await _withCommitLock(() async {
+        final toSave = <InstalledLevel>[];
+        for (final MapEntry(key: id, value: remote) in refreshedMetadata.entries) {
+          final current = library.get(id);
+          if (current == null || !_metadataChanged(current, remote)) continue;
+          toSave.add(_applyMetadata(current, remote));
+        }
+        return library.setAll(toSave);
+      });
+    }
+
     updates.sort((a, b) => a.installed.song.toLowerCase().compareTo(b.installed.song.toLowerCase()));
-    return LevelUpdateCheck(updates: updates, total: installed.length, unchecked: unchecked, error: error);
+    return LevelUpdateCheck(
+      updates: updates,
+      total: installed.length,
+      unchecked: unchecked,
+      metadataUpdated: metadataUpdated,
+      error: error,
+    );
   }
+
+  static bool _metadataChanged(InstalledLevel item, Level remote) {
+    final song = remote.song.isNotEmpty ? remote.song : item.song;
+    final artist = remote.artist.isNotEmpty ? remote.artist : item.artist;
+    final creator = remote.creatorDisplay ?? item.creator;
+    final difficulty = remote.difficulty?.name ?? item.difficulty;
+    return song != item.song || artist != item.artist || creator != item.creator || difficulty != item.difficulty;
+  }
+
+  static InstalledLevel _applyMetadata(InstalledLevel item, Level remote) => item.copyWith(
+    song: remote.song.isNotEmpty ? remote.song : item.song,
+    artist: remote.artist.isNotEmpty ? remote.artist : item.artist,
+    creator: remote.creatorDisplay ?? item.creator,
+    difficulty: remote.difficulty?.name ?? item.difficulty,
+  );
 
   /// Extracts the zip in a separate isolate.
   /// A closure captures its whole enclosing scope, so creating it inside [install] would try to send

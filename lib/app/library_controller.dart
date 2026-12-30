@@ -587,6 +587,7 @@ class LibraryController extends ChangeNotifier implements RemembersView {
       if (_pendingUpdates.isEmpty) _updatesOnly = false;
       _cachedEntries = null;
       lastUpdateCheck = DateTime.now();
+      if (result.metadataUpdated > 0 || missing.isNotEmpty) await refreshContents();
 
       if (quiet && result.updates.isEmpty && missing.isEmpty) return;
       final updates = result.updates.length;
@@ -606,6 +607,25 @@ class LibraryController extends ChangeNotifier implements RemembersView {
       isCheckingUpdates = false;
       if (!_disposed) notifyListeners();
     }
+  }
+
+  /// Updates the stored metadata (difficulty, song, artist, creator) of an already-installed level if changed.
+  Future<void> syncLevelMetadata(Level remote) async {
+    final current = library?.get(remote.id);
+    if (current == null || remote.isDeleted) return;
+    final song = remote.song.isNotEmpty ? remote.song : current.song;
+    final artist = remote.artist.isNotEmpty ? remote.artist : current.artist;
+    final creator = remote.creatorDisplay ?? current.creator;
+    final difficulty = remote.difficulty?.name ?? current.difficulty;
+    if (song == current.song &&
+        artist == current.artist &&
+        creator == current.creator &&
+        difficulty == current.difficulty) {
+      return;
+    }
+    await library!.set(current.copyWith(song: song, artist: artist, creator: creator, difficulty: difficulty));
+    _cachedEntries = null;
+    await refreshContents();
   }
 
   Future<void> updateAll() => update(_pendingUpdates.values.toList());

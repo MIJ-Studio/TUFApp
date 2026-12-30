@@ -14,6 +14,7 @@ import 'package:tufapp/app/controllers.dart';
 import 'package:tufapp/core/level_downloader.dart';
 import 'package:tufapp/core/level_library.dart';
 import 'package:tufapp/core/level_manager.dart';
+import 'package:tufapp/core/library_organizer.dart';
 import 'package:tufapp/core/models/level.dart';
 import 'package:tufapp/core/tuf_api_client.dart';
 import 'package:tufapp/main.dart';
@@ -268,6 +269,64 @@ void main() {
       await library.reveal(2);
       expect(library.currentPath, 'pack/inner');
       expect(library.selection, {'pack/inner/level2'});
+    });
+
+    test('업데이트 확인 시 파일이 그대로여도 바뀐 난도·메타데이터를 라이브러리에 반영한다', () async {
+      Directory(p.join(root.path, 'level17835')).createSync(recursive: true);
+      File(p.join(root.path, LevelLibrary.indexFileName)).writeAsStringSync(
+        jsonEncode([
+          InstalledLevel(
+            levelId: 17835,
+            song: '1KXYZ',
+            artist: 'Silentroom',
+            creator: 'Old',
+            difficulty: 'UQ3',
+            fileId: 'SAME',
+            folderName: 'level17835',
+            sizeBytes: 100,
+            installedAt: DateTime(2026, 11, 16),
+          ).toJson(),
+        ]),
+      );
+      final api = TufApiClient(
+        client: MockClient(
+          (_) async => http.Response.bytes(
+            utf8.encode(
+              jsonEncode({
+                'results': [
+                  {
+                    'id': 17835,
+                    'song': '1KXYZ∅',
+                    'artist': 'Silentroom',
+                    'creator': '노가다 크루',
+                    'difficulty': {'id': 54, 'name': 'U14', 'type': 'PGU'},
+                    'fileId': 'SAME',
+                  },
+                ],
+              }),
+            ),
+            200,
+          ),
+        ),
+      );
+      addTearDown(api.close);
+
+      final library = LibraryController(
+        api: api,
+        installs: InstallCenter(onStatus: (_) {}),
+        onStatus: (_) {},
+      );
+      addTearDown(library.dispose);
+      await library.open(root.path);
+      expect(library.library!.get(17835)!.difficulty, 'UQ3');
+
+      await library.checkUpdates();
+      final updated = library.library!.get(17835)!;
+      expect(updated.difficulty, 'U14');
+      expect(updated.song, '1KXYZ∅');
+      expect(updated.creator, '노가다 크루');
+      expect(library.updateCount, 0);
+      expect((library.entries.single as LevelEntry).level.difficulty, 'U14');
     });
 
     test('서버에 닿지 못하면 이전 결과를 지우지 않고, 자동 확인은 조용하다', () async {

@@ -128,6 +128,7 @@ class _LevelViewerPageState extends State<LevelViewerPage> {
     try {
       final detail = await api.getLevelDetail(_level.id);
       if (!mounted) return;
+      unawaited(AppScope.of(context).library.syncLevelMetadata(detail.level));
       setState(() {
         _level = detail.level;
         _detail = detail;

@@ -73,12 +73,18 @@ class InstalledLevel {
   final int sizeBytes;
   final DateTime installedAt;
 
-  InstalledLevel copyWith({String? folderName}) => InstalledLevel(
+  InstalledLevel copyWith({
+    String? song,
+    String? artist,
+    String? creator,
+    String? difficulty,
+    String? folderName,
+  }) => InstalledLevel(
     levelId: levelId,
-    song: song,
-    artist: artist,
-    creator: creator,
-    difficulty: difficulty,
+    song: song ?? this.song,
+    artist: artist ?? this.artist,
+    creator: creator ?? this.creator,
+    difficulty: difficulty ?? this.difficulty,
     fileId: fileId,
     folderName: folderName ?? this.folderName,
     mainChartPath: mainChartPath,
@@ -217,6 +223,20 @@ class LevelLibrary {
     }
     _levels[level.levelId] = level;
     return _save();
+  }
+
+  /// Replaces several entries and writes the index file once.
+  Future<int> setAll(Iterable<InstalledLevel> levels) async {
+    var updated = 0;
+    for (final level in levels) {
+      if (!_isSafeFolderName(level.folderName)) {
+        throw FileSystemException(l10n.invalidLevelFolderName, level.folderName);
+      }
+      _levels[level.levelId] = level;
+      updated++;
+    }
+    if (updated > 0) await _save();
+    return updated;
   }
 
   /// Updates the paths of all levels inside a folder that was moved or renamed.
