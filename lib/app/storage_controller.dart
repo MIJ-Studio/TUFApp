@@ -40,7 +40,10 @@ class StorageController extends ChangeNotifier {
   bool _disposed = false;
 
   StorageSort sort = StorageSort.size;
+  bool descending = true;
   String _searchQuery = '';
+
+  static bool defaultDescending(StorageSort sort) => sort == StorageSort.size;
 
   String get searchQuery => _searchQuery;
 
@@ -104,21 +107,30 @@ class StorageController extends ChangeNotifier {
   }
 
   void setSort(StorageSort value) {
+    if (sort == value) return;
     sort = value;
+    descending = defaultDescending(value);
+    _sort();
+    _changed();
+  }
+
+  void toggleOrder() {
+    descending = !descending;
     _sort();
     _changed();
   }
 
   void _sort() {
     int byName(StoredLevel a, StoredLevel b) => titleOf(a).toLowerCase().compareTo(titleOf(b).toLowerCase());
+    final sign = descending ? -1 : 1;
     _allLevels = [...?storage?.levels]
       ..sort((a, b) {
         final order = switch (sort) {
-          StorageSort.size => b.bytes.compareTo(a.bytes),
+          StorageSort.size => a.bytes.compareTo(b.bytes),
           StorageSort.oldest => _addedAt(a).compareTo(_addedAt(b)),
-          StorageSort.name => 0,
+          StorageSort.name => byName(a, b),
         };
-        return order != 0 ? order : byName(a, b);
+        return order != 0 ? order * sign : byName(a, b);
       });
     _rebuildFiltered();
   }

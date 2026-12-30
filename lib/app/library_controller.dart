@@ -77,11 +77,15 @@ class LibraryController extends ChangeNotifier implements RemembersView {
   String? _selectionCursor;
 
   LibrarySort sort = LibrarySort.name;
+  bool descending = false;
   String _searchQuery = '';
   bool _updatesOnly = false;
   List<LibraryEntry>? _cachedEntries;
   FolderContents? _cachedForContents;
   LibrarySort? _cachedForSort;
+  bool? _cachedForDescending;
+
+  static bool defaultDescending(LibrarySort sort) => sort != LibrarySort.name;
 
   String get searchQuery => _searchQuery;
   bool get updatesOnly => _updatesOnly;
@@ -113,11 +117,15 @@ class LibraryController extends ChangeNotifier implements RemembersView {
   }
 
   @override
-  ViewState saveView() => {if (sort != LibrarySort.name) 'sort': sort.name};
+  ViewState saveView() => {
+    if (sort != LibrarySort.name) 'sort': sort.name,
+    if (descending != defaultDescending(sort)) 'descending': descending,
+  };
 
   @override
   void restoreView(ViewState saved) {
     sort = saved.choice('sort', LibrarySort.values) ?? sort;
+    descending = saved['descending'] is bool ? saved['descending'] as bool : defaultDescending(sort);
     _cachedEntries = null;
     notifyListeners();
   }
@@ -127,11 +135,15 @@ class LibraryController extends ChangeNotifier implements RemembersView {
   List<LibraryEntry> get entries {
     final current = contents;
     if (current == null) return const [];
-    if (_cachedEntries != null && identical(_cachedForContents, current) && _cachedForSort == sort) {
+    if (_cachedEntries != null &&
+        identical(_cachedForContents, current) &&
+        _cachedForSort == sort &&
+        _cachedForDescending == descending) {
       return _cachedEntries!;
     }
     _cachedForContents = current;
     _cachedForSort = sort;
+    _cachedForDescending = descending;
     if (!isFiltering) {
       return _cachedEntries = List.unmodifiable([..._sorted(current.folders), ..._sorted(current.levels)]);
     }
@@ -179,14 +191,16 @@ class LibraryController extends ChangeNotifier implements RemembersView {
 
   List<LibraryEntry> _sorted(List<LibraryEntry> items) {
     final sorted = [...items];
-    switch (sort) {
-      case LibrarySort.name:
-        sorted.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-      case LibrarySort.size:
-        sorted.sort((a, b) => _sizeOf(b).compareTo(_sizeOf(a)));
-      case LibrarySort.recent:
-        sorted.sort((a, b) => _installedAt(b).compareTo(_installedAt(a)));
-    }
+    final sign = descending ? -1 : 1;
+    sorted.sort((a, b) {
+      final order = switch (sort) {
+        LibrarySort.name => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+        LibrarySort.size => _sizeOf(a).compareTo(_sizeOf(b)),
+        LibrarySort.recent => _installedAt(a).compareTo(_installedAt(b)),
+      };
+      if (order != 0) return order * sign;
+      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    });
     return sorted;
   }
 
@@ -198,6 +212,13 @@ class LibraryController extends ChangeNotifier implements RemembersView {
   void setSort(LibrarySort value) {
     if (sort == value) return;
     sort = value;
+    descending = defaultDescending(value);
+    _cachedEntries = null;
+    notifyListeners();
+  }
+
+  void toggleOrder() {
+    descending = !descending;
     _cachedEntries = null;
     notifyListeners();
   }

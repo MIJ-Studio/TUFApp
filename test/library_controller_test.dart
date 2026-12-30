@@ -201,4 +201,22 @@ void main() {
     library.setSearchQuery('');
     expect(library.entries.whereType<LevelEntry>(), isEmpty);
   });
+
+  test('오름차순·내림차순을 뒤집고, 보기 상태를 저장·복원한다', () async {
+    Directory(p.join(root.path, 'Alpha')).createSync();
+    Directory(p.join(root.path, 'Zeta')).createSync();
+    await library.open(root.path);
+
+    expect(library.entries.map((e) => e.name), ['Alpha', 'Zeta']);
+    expect(library.descending, isFalse);
+
+    library.toggleOrder();
+    expect(library.descending, isTrue);
+    expect(library.entries.map((e) => e.name), ['Zeta', 'Alpha']);
+    expect(library.saveView(), {'descending': true});
+
+    library.setSort(LibrarySort.size);
+    expect(library.descending, isTrue, reason: '크기순은 큰 순(내림차순)이 기본');
+    expect(library.saveView(), {'sort': 'size'});
+  });
 }

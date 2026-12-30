@@ -1100,7 +1100,7 @@ class _Toolbar extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               SizedBox(
-                width: (constraints.maxWidth * 0.36).clamp(240.0, 380.0),
+                width: (constraints.maxWidth * 0.32).clamp(220.0, 360.0),
                 child: BrowseSearchBar(
                   controller: searchController,
                   hint: l10n.searchLibrary,
@@ -1110,6 +1110,8 @@ class _Toolbar extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               SortButton(labels: librarySortLabels, selected: library.sort, onChanged: library.setSort),
+              const SizedBox(width: 6),
+              OrderButton(descending: library.descending, onPressed: library.toggleOrder),
               const SizedBox(width: 8),
               OutlinedButton.icon(
                 onPressed: () => _createFolder(context, library),

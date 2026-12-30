@@ -229,7 +229,7 @@ class _StoragePageState extends State<StoragePage> {
                           style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.primary),
                         ),
                       ),
-                      if (measured.levels.isNotEmpty)
+                      if (measured.levels.isNotEmpty) ...[
                         SortButton(
                           labels: {
                             StorageSort.size: l10n.sortBySize,
@@ -239,6 +239,9 @@ class _StoragePageState extends State<StoragePage> {
                           selected: storage.sort,
                           onChanged: storage.setSort,
                         ),
+                        const SizedBox(width: 8),
+                        OrderButton(descending: storage.descending, onPressed: storage.toggleOrder),
+                      ],
                     ],
                   ),
                 ),
