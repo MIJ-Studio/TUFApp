@@ -185,6 +185,7 @@ class _ProfilePageFrameState<T> extends State<ProfilePageFrame<T>> {
           ),
           title: Text(data == null ? '' : widget.titleOf(data)),
           actions: [
+            IconButton(tooltip: l10n.refresh, onPressed: _load, icon: const Icon(Icons.refresh)),
             if (widget.webUrl case final url?) ...[
               CopyLinkButton(text: url),
               IconButton(
@@ -192,8 +193,8 @@ class _ProfilePageFrameState<T> extends State<ProfilePageFrame<T>> {
                 onPressed: () => AppScope.of(context).openLink(url),
                 icon: const Icon(Icons.open_in_new),
               ),
-              const SizedBox(width: 8),
             ],
+            const SizedBox(width: 8),
           ],
         ),
         body: FadeSwitcher(child: body),

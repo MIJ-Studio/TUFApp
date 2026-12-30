@@ -152,6 +152,10 @@ class _StoragePageState extends State<StoragePage> {
             icon: const Icon(Icons.arrow_back),
           ),
           title: Text(l10n.storage),
+          actions: [
+            IconButton(tooltip: l10n.refresh, onPressed: storage.refresh, icon: const Icon(Icons.refresh)),
+            const SizedBox(width: 8),
+          ],
         ),
         body: ContextMenuHost(
           key: _menu,

@@ -129,6 +129,7 @@ class _PassViewerPageState extends State<PassViewerPage> {
           ),
           title: Text(l10n.playersPass(pass.playerName)),
           actions: [
+            IconButton(tooltip: l10n.refresh, onPressed: () => _load(refresh: true), icon: const Icon(Icons.refresh)),
             CopyLinkButton(text: 'https://tuforums.com/passes/${pass.id}'),
             IconButton(
               tooltip: l10n.openInBrowser,

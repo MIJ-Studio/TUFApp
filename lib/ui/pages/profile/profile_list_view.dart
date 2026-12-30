@@ -21,6 +21,7 @@ class _ListToolbar extends StatelessWidget {
     required this.sort,
     required this.ascending,
     required this.onToggleOrder,
+    required this.onRefresh,
     this.extra = const [],
   });
 
@@ -32,6 +33,7 @@ class _ListToolbar extends StatelessWidget {
   final Widget sort;
   final bool ascending;
   final VoidCallback onToggleOrder;
+  final VoidCallback onRefresh;
   final List<Widget> extra;
 
   @override
@@ -49,6 +51,8 @@ class _ListToolbar extends StatelessWidget {
           const SizedBox(width: 8),
           OrderButton(descending: !ascending, onPressed: onToggleOrder),
           for (final widget in extra) ...[const SizedBox(width: 8), widget],
+          const SizedBox(width: 8),
+          IconButton(tooltip: l10n.refresh, onPressed: onRefresh, icon: const Icon(Icons.refresh)),
         ],
       ),
       const SizedBox(height: 12),
@@ -77,6 +81,7 @@ class PlayerPassListHeader extends StatelessWidget {
     ),
     ascending: !list.descending,
     onToggleOrder: list.toggleOrder,
+    onRefresh: list.reload,
     extra: [FilterChip(label: Text(l10n.hideReclears), selected: list.hideReclears, onSelected: list.setHideReclears)],
   );
 }
@@ -102,6 +107,7 @@ class CreatorLevelListHeader extends StatelessWidget {
     ),
     ascending: list.ascending,
     onToggleOrder: list.toggleOrder,
+    onRefresh: list.reload,
   );
 }
 
