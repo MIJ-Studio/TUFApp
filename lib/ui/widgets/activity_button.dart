@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/controllers.dart';
 import '../../core/l10n.dart';
+import '../pages/level_viewer_page.dart';
 import 'common.dart';
 import 'menu.dart';
 import 'motion.dart';
@@ -269,6 +270,7 @@ class _ActivityRow extends StatelessWidget {
     this.detailColor,
     this.running = true,
     this.progress,
+    this.onTap,
     this.action,
   });
 
@@ -282,12 +284,13 @@ class _ActivityRow extends StatelessWidget {
 
   /// Progress (0-1), or null while it is unknown.
   final double? progress;
+  final VoidCallback? onTap;
   final Widget? action;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
+    final content = Padding(
       padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
       child: Row(
         children: [
@@ -323,6 +326,11 @@ class _ActivityRow extends StatelessWidget {
         ],
       ),
     );
+    if (onTap == null) return content;
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(onTap: onTap, child: content),
+    );
   }
 }
 
@@ -354,6 +362,12 @@ class _PackRow extends StatelessWidget {
           title: download.label,
           detail: download.cancelled ? l10n.stopping : '${download.finishedIds.length}/${download.total}$failed',
           progress: value,
+          onTap: () {
+            MenuController.maybeOf(context)?.close();
+            Navigator.of(context).popUntil((route) => route.isFirst);
+            app.setPage(AppPage.packs);
+            if (download.packId case final packId?) app.packs.openById(packId);
+          },
           action: IconButton(
             tooltip: l10n.stop,
             style: IconButton.styleFrom(sizeVariant: ButtonSizeVariant.xSmall),
@@ -409,6 +423,10 @@ class _JobRow extends StatelessWidget {
           detailColor: failed ? Theme.of(context).colorScheme.error : null,
           running: running,
           progress: job.fraction,
+          onTap: () {
+            MenuController.maybeOf(context)?.close();
+            LevelViewerPage.open(context, level);
+          },
           action: _action(context, app, running: running, failed: failed),
         );
       },
