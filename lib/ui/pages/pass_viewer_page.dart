@@ -403,7 +403,9 @@ class _PassDetails extends StatelessWidget {
                         spacing: 8,
                         runSpacing: 8,
                         alignment: WrapAlignment.center,
-                        children: [for (final flag in flags) PassFlagChip(label: flag.label, tip: flag.tip)],
+                        children: [
+                          for (final flag in flags) PassFlagChip(label: flag.label, tip: flag.tip, color: flag.color),
+                        ],
                       ),
                     ],
                     if (pass.judgements case final judgements?) ...[

@@ -196,7 +196,10 @@ class PassRow extends StatelessWidget {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   spacing: 6,
-                                  children: [for (final flag in flags) PassFlagChip(label: flag.label, tip: flag.tip)],
+                                  children: [
+                                    for (final flag in flags)
+                                      PassFlagChip(label: flag.label, tip: flag.tip, color: flag.color),
+                                  ],
                                 ),
                               ),
                             ),

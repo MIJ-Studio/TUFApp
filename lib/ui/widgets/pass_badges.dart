@@ -28,28 +28,42 @@ abstract final class JudgementColors {
   };
 }
 
+/// A flag shown on a pass row or detail card.
+typedef PassFlag = ({String label, String? tip, Color? color});
+
 /// Flags on a pass (same order and names as the website's PassFlags):
 /// world's first, auto-submitted, key count, hold setting, game version, X-Perfect.
-List<({String label, String? tip})> passFlags(LevelPass pass) => [
-  if (pass.isWorldsFirst) (label: 'WF', tip: l10n.worldsFirstClearBadge),
-  if (pass.isWorldsFirstPP) (label: 'WF PP', tip: l10n.worldsFirstPurePerfect),
-  if (pass.isAutoSubmitted) (label: l10n.autoSubmitted, tip: null),
-  if (pass.keyCountLabel case final keys?) (label: keys, tip: null),
-  if (pass.isNoHoldTap) (label: l10n.noHold, tip: l10n.altHoldOption),
-  if (pass.era == AdofaiEra.v2) (label: 'v2', tip: l10n.beforeTheEngineChange),
-  if (pass.era == AdofaiEra.pre340) (label: '<3.4.0', tip: l10n.beforeXPerfectUp),
-  if (pass.isXPerfectMode) (label: 'X-Perfect', tip: null),
+/// Like the website, only WF and WF PP are highlighted in gold; the rest stay neutral.
+List<PassFlag> passFlags(LevelPass pass) => [
+  if (pass.isWorldsFirst) (label: 'WF', tip: l10n.worldsFirstClearBadge, color: SignalColors.gold),
+  if (pass.isWorldsFirstPP) (label: 'WF PP', tip: l10n.worldsFirstPurePerfect, color: SignalColors.gold),
+  if (pass.isAutoSubmitted) (label: l10n.autoSubmitted, tip: null, color: null),
+  if (pass.keyCountLabel case final keys?) (label: keys, tip: null, color: null),
+  if (pass.isNoHoldTap) (label: l10n.noHold, tip: l10n.altHoldOption, color: null),
+  if (pass.era == AdofaiEra.v2) (label: 'v2', tip: l10n.beforeTheEngineChange, color: null),
+  if (pass.era == AdofaiEra.pre340) (label: '<3.4.0', tip: l10n.beforeXPerfectUp, color: null),
+  if (pass.isXPerfectMode) (label: 'X-Perfect', tip: null, color: null),
 ];
 
 /// One flag. Shows its description on hover if it has one.
 class PassFlagChip extends StatelessWidget {
-  const PassFlagChip({super.key, required this.label, this.tip});
+  const PassFlagChip({super.key, required this.label, this.tip, this.color});
 
   final String label;
   final String? tip;
+  final Color? color;
 
   @override
-  Widget build(BuildContext context) => InfoChip(label: label, tip: tip);
+  Widget build(BuildContext context) => InfoChip(
+    color: color,
+    tip: tip,
+    child: color == null
+        ? Text(label)
+        : Text(
+            label,
+            style: TextStyle(shadows: [Shadow(color: color!.withValues(alpha: 0.45), blurRadius: 6)]),
+          ),
+  );
 }
 
 /// Ranked score contribution. Green is actually added, gray is what it could have added.
