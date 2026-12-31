@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/controllers.dart';
 import '../../core/l10n.dart';
-import '../../core/models/level.dart';
 import '../../core/models/search_models.dart';
 import '../widgets/common.dart';
 import '../widgets/connected_buttons.dart';
@@ -37,25 +36,16 @@ class _LevelsPageState extends State<LevelsPage> {
   /// Incremented when new results arrive; part of the card keys so new results replay the entrance animation.
   int _resultsVersion = 0;
   bool _wasSearching = false;
-  FilterState _lastInstalledFilter = FilterState.show;
 
   /// Cards before this index were already shown, so they are built without the animation.
   int _shownCount = 0;
-  int _autoLoadedPages = 0;
   bool _postFrameScheduled = false;
   bool _pendingScrollToTop = false;
-
-  static const _maxAutoLoadedPages = 5;
 
   @override
   void initState() {
     super.initState();
-    _scroll.addListener(_onScroll);
-  }
-
-  void _onScroll() {
-    _autoLoadedPages = 0;
-    _maybeLoadMore();
+    _scroll.addListener(_maybeLoadMore);
   }
 
   @override
@@ -67,7 +57,6 @@ class _LevelsPageState extends State<LevelsPage> {
       _levels = levels..addListener(_onLevelsChanged);
       _lastGeneration = levels.searchGeneration;
       _wasSearching = levels.isSearching;
-      _lastInstalledFilter = levels.installedFilter;
       _shownCount = levels.levels.length;
       if (_search.text != levels.searchText) _search.text = levels.searchText;
       _schedulePostFrame();
@@ -87,16 +76,13 @@ class _LevelsPageState extends State<LevelsPage> {
     if (levels == null) return;
     if (levels.searchGeneration != _lastGeneration) {
       _lastGeneration = levels.searchGeneration;
-      _autoLoadedPages = 0;
       _pendingScrollToTop = true;
     }
-    if ((_wasSearching && !levels.isSearching) || levels.installedFilter != _lastInstalledFilter) {
+    if (_wasSearching && !levels.isSearching) {
       _resultsVersion++;
       _shownCount = 0;
-      _autoLoadedPages = 0;
     }
     _wasSearching = levels.isSearching;
-    _lastInstalledFilter = levels.installedFilter;
     _schedulePostFrame();
   }
 
@@ -107,8 +93,7 @@ class _LevelsPageState extends State<LevelsPage> {
       _postFrameScheduled = false;
       final levels = _levels;
       if (!mounted || levels == null) return;
-      final visible = _visibleLevels(levels, AppScope.of(context).library);
-      _shownCount = visible.length;
+      _shownCount = levels.levels.length;
 
       if (_search.text != levels.searchText) {
         _search.value = TextEditingValue(
@@ -126,39 +111,14 @@ class _LevelsPageState extends State<LevelsPage> {
           }
         }
       }
-      if (levels.hasMore && !levels.isLoadingMore && _canAutoLoadMore(levels, AppScope.of(context).library)) {
-        _maybeLoadMore(auto: true);
-      }
+      if (levels.hasMore && !levels.isLoadingMore && levels.levels.isNotEmpty) _maybeLoadMore();
     });
   }
 
-  bool _canAutoLoadMore(LevelsController levels, LibraryController library) {
-    if (levels.installedFilter == FilterState.show) return true;
-    if (levels.installedFilter == FilterState.only && library.installedCount == 0) return false;
-    return _autoLoadedPages < _maxAutoLoadedPages;
-  }
-
-  void _maybeLoadMore({bool auto = false}) {
+  void _maybeLoadMore() {
     if (!mounted || !_scroll.hasClients) return;
-    final app = AppScope.of(context);
-    if (auto && !_canAutoLoadMore(app.levels, app.library)) return;
-    if (_scroll.position.extentAfter < _loadMoreThreshold) {
-      if (auto && app.levels.installedFilter != FilterState.show) _autoLoadedPages++;
-      app.levels.loadMore();
-    }
+    if (_scroll.position.extentAfter < _loadMoreThreshold) AppScope.of(context).levels.loadMore();
   }
-
-  List<Level> _visibleLevels(LevelsController levels, LibraryController library) => switch (levels.installedFilter) {
-    FilterState.show => levels.levels,
-    FilterState.only => [
-      for (final level in levels.levels)
-        if (library.isInstalled(level.id)) level,
-    ],
-    FilterState.hide => [
-      for (final level in levels.levels)
-        if (!library.isInstalled(level.id)) level,
-    ],
-  };
 
   @override
   Widget build(BuildContext context) {
@@ -168,7 +128,7 @@ class _LevelsPageState extends State<LevelsPage> {
     // The status message changes often during downloads. Not listening to the app here
     // keeps the whole list from rebuilding on every progress update.
     final content = ListenableBuilder(
-      listenable: Listenable.merge([levels, app.library]),
+      listenable: levels,
       builder: (context, _) {
         final catalog = levels.catalog;
         return FadeSwitcher(
@@ -179,85 +139,88 @@ class _LevelsPageState extends State<LevelsPage> {
                   listenable: app,
                   builder: (context, _) => _StartupState(error: app.startupError, onRetry: app.initialize),
                 )
-              : KeyedSubtree(
-                  key: const ValueKey('content'),
-                  child: _buildContent(levels, app.library, catalog),
-                ),
+              : KeyedSubtree(key: const ValueKey('content'), child: _buildContent(levels, catalog)),
         );
       },
     );
     return PageCommandScope(
-      commands: () => PageCommands(scroll: _scroll, refresh: app.startupError != null ? app.initialize : levels.search),
+      commands: () => PageCommands(
+        scroll: _scroll,
+        refresh: app.startupError != null ? app.initialize : () => levels.search(refreshInstalled: true),
+      ),
       child: content,
     );
   }
 
-  Widget _buildContent(LevelsController levels, LibraryController library, DifficultyCatalog catalog) {
-    final visible = _visibleLevels(levels, library);
-    return SmoothScrollbar(
+  Widget _buildContent(LevelsController levels, DifficultyCatalog catalog) => SmoothScrollbar(
+    controller: _scroll,
+    toTopButton: true,
+    builder: (context, behavior) => CustomScrollView(
       controller: _scroll,
-      toTopButton: true,
-      builder: (context, behavior) => CustomScrollView(
-        controller: _scroll,
-        scrollBehavior: behavior,
-        slivers: [
-          PageSection(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 24),
-              child: PageTitle(
-                title: l10n.levels,
-                trailing: [IconButton(tooltip: l10n.refresh, onPressed: levels.search, icon: const Icon(Icons.refresh))],
-              ),
+      scrollBehavior: behavior,
+      slivers: [
+        PageSection(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 24),
+            child: PageTitle(
+              title: l10n.levels,
+              trailing: [
+                IconButton(
+                  tooltip: l10n.refresh,
+                  onPressed: () => levels.search(refreshInstalled: true),
+                  icon: const Icon(Icons.refresh),
+                ),
+              ],
             ),
           ),
-          PageSection(
+        ),
+        PageSection(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: _Toolbar(levels: levels, searchController: _search),
+          ),
+        ),
+        PageSection(
+          child: Reveal(
+            visible: levels.filterOpen,
             child: Padding(
               padding: const EdgeInsets.only(top: 16),
-              child: _Toolbar(levels: levels, searchController: _search),
+              child: _LevelFilters(levels: levels, catalog: catalog),
             ),
           ),
-          PageSection(
-            child: Reveal(
-              visible: levels.filterOpen,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 16),
-                child: _LevelFilters(levels: levels, catalog: catalog),
-              ),
-            ),
+        ),
+        PageSection(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 16, bottom: 8),
+            child: _ResultsHeader(levels: levels, catalog: catalog),
           ),
-          PageSection(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 16, bottom: 8),
-              child: _ResultsHeader(levels: levels, catalog: catalog, visibleCount: visible.length),
-            ),
+        ),
+        // Dim the previous results while a new search runs.
+        SliverAnimatedOpacity(
+          opacity: levels.isSearching && levels.levels.isNotEmpty ? 0.45 : 1,
+          duration: Motion.medium,
+          curve: Motion.standard,
+          sliver: _LevelRows(
+            scroll: _scroll,
+            compact: levels.compact,
+            count: levels.levels.length,
+            itemBuilder: (context, index) {
+              final level = levels.levels[index];
+              final isNew = index >= _shownCount;
+              return Appear(
+                key: ValueKey((_resultsVersion, level.id)),
+                animate: isNew,
+                // Stagger cards that appear together.
+                delay: Appear.stagger(index - _shownCount),
+                child: LevelCard(level: level, compact: levels.compact),
+              );
+            },
           ),
-          // Dim the previous results while a new search runs.
-          SliverAnimatedOpacity(
-            opacity: levels.isSearching && visible.isNotEmpty ? 0.45 : 1,
-            duration: Motion.medium,
-            curve: Motion.standard,
-            sliver: _LevelRows(
-              scroll: _scroll,
-              compact: levels.compact,
-              count: visible.length,
-              itemBuilder: (context, index) {
-                final level = visible[index];
-                final isNew = index >= _shownCount;
-                return Appear(
-                  key: ValueKey((_resultsVersion, level.id)),
-                  animate: isNew,
-                  // Stagger cards that appear together.
-                  delay: Appear.stagger(index - _shownCount),
-                  child: LevelCard(level: level, compact: levels.compact),
-                );
-              },
-            ),
-          ),
-          PageSection(child: _Footer(levels: levels, visibleCount: visible.length)),
-        ],
-      ),
-    );
-  }
+        ),
+        PageSection(child: _Footer(levels: levels)),
+      ],
+    ),
+  );
 }
 
 /// The level cards. Switching to compact view or back animates their height and keeps the card at the top in place.
@@ -507,22 +470,21 @@ class _LevelFilters extends StatelessWidget {
 }
 
 class _ResultsHeader extends StatelessWidget {
-  const _ResultsHeader({required this.levels, required this.catalog, required this.visibleCount});
+  const _ResultsHeader({required this.levels, required this.catalog});
 
   final LevelsController levels;
   final DifficultyCatalog catalog;
-  final int visibleCount;
 
   @override
   Widget build(BuildContext context) {
     final text = levels.hasSearched && levels.error == null
-        ? l10n.levelCount(levels.installedFilter == FilterState.show ? levels.total : visibleCount)
+        ? l10n.levelCount(levels.installedFilter == FilterState.hide ? levels.levels.length : levels.total)
         : '';
 
     return Row(
       spacing: 12,
       children: [
-        ResultCount(text: text, replacing: levels.isSearching && visibleCount > 0),
+        ResultCount(text: text, replacing: levels.isSearching && levels.levels.isNotEmpty),
         Expanded(
           child: ActiveFilterStrip(chips: _levelFilterChips(levels, catalog), onReset: levels.resetFilters),
         ),
@@ -540,10 +502,9 @@ class _ResultsHeader extends StatelessWidget {
 }
 
 class _Footer extends StatelessWidget {
-  const _Footer({required this.levels, required this.visibleCount});
+  const _Footer({required this.levels});
 
   final LevelsController levels;
-  final int visibleCount;
 
   @override
   Widget build(BuildContext context) {
@@ -561,13 +522,21 @@ class _Footer extends StatelessWidget {
       );
     } else if (levels.loadMoreError case final message?) {
       content = LoadMoreError(key: const ValueKey('more-error'), message: message, onRetry: levels.retryLoadMore);
-    } else if (levels.isLoadingMore || (levels.isSearching && visibleCount == 0)) {
+    } else if (levels.isLoadingMore || (levels.isSearching && levels.levels.isEmpty)) {
       content = const Padding(
         key: ValueKey('loading'),
         padding: EdgeInsets.all(16),
         child: Center(child: LoadingIndicator()),
       );
-    } else if (levels.hasSearched && !levels.isSearching && visibleCount == 0) {
+    } else if (levels.hasSearched && !levels.isSearching && levels.levels.isEmpty && levels.hasMore) {
+      content = Padding(
+        key: const ValueKey('more'),
+        padding: const EdgeInsets.only(top: 32),
+        child: Center(
+          child: FilledButton.tonal(onPressed: levels.loadMore, child: Text(l10n.showMore)),
+        ),
+      );
+    } else if (levels.hasSearched && !levels.isSearching && levels.levels.isEmpty) {
       content = Padding(
         key: const ValueKey('empty'),
         padding: const EdgeInsets.only(top: 32),

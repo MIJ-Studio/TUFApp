@@ -49,13 +49,22 @@ const sortOptions = [
 
 /// Search text, filters, sort and the infinite level list.
 class LevelsController extends ChangeNotifier implements RemembersView, DifficultyChoice {
-  LevelsController({required this.api, required this.onStatus});
+  LevelsController({required this.api, required this.onStatus, this.installedIds});
 
   static const pageSize = 30;
   static const _searchDebounce = Duration(milliseconds: 500);
+  static const _installedFetchConcurrency = 4;
+  static const _minHideFill = 15;
+  static const _maxHideExtraPages = 5;
 
   final TufApiClient api;
   final void Function(String message) onStatus;
+
+  /// IDs of levels currently installed in the local library, used by [installedFilter].
+  final Iterable<int> Function()? installedIds;
+
+  /// Cached remote [Level] objects for installed IDs so filtering/sorting "installed only" is instant.
+  final Map<int, Level> _installedCache = {};
 
   DifficultyCatalog? catalog;
 
@@ -297,7 +306,20 @@ class LevelsController extends ChangeNotifier implements RemembersView, Difficul
   void setInstalledFilter(FilterState value) {
     if (installedFilter == value) return;
     installedFilter = value;
-    notifyListeners();
+    _filtersChanged();
+  }
+
+  /// Keeps the visible list in sync when levels are downloaded or deleted while [installedFilter] is active.
+  void onLibraryChanged() {
+    if (!hasSearched || isSearching || installedFilter == FilterState.show) return;
+    if (installedFilter == FilterState.only) {
+      unawaited(search());
+      return;
+    }
+    final hidden = (installedIds?.call() ?? const <int>[]).toSet();
+    final before = levels.length;
+    levels.removeWhere((level) => hidden.contains(level.id));
+    if (levels.length != before) notifyListeners();
   }
 
   void setSort(SortOption value) {
@@ -345,7 +367,7 @@ class LevelsController extends ChangeNotifier implements RemembersView, Difficul
   }
 
   /// Searches again from the first page. Late responses from earlier searches are ignored.
-  Future<void> search() async {
+  Future<void> search({bool refreshInstalled = false}) async {
     if (catalog == null) return;
     _debounceTimer?.cancel();
 
@@ -359,16 +381,11 @@ class LevelsController extends ChangeNotifier implements RemembersView, Difficul
     notifyListeners();
 
     try {
-      final page = await api.searchLevels(_buildQuery(0));
-      if (generation != searchGeneration) return;
-
-      levels
-        ..clear()
-        ..addAll(page.results);
-      _nextOffset = page.results.length;
-      hasMore = page.hasMore;
-      total = page.total;
-      hasSearched = true;
+      if (installedFilter == FilterState.only) {
+        await _searchInstalled(generation, forceRefresh: refreshInstalled);
+      } else {
+        await _searchServer(generation);
+      }
     } on Object catch (e) {
       // Unexpected errors too (like a changed response format), so the list never stays loading forever.
       if (generation != searchGeneration) return;
@@ -385,6 +402,179 @@ class LevelsController extends ChangeNotifier implements RemembersView, Difficul
     }
   }
 
+  Future<void> _searchServer(int generation) async {
+    final page = await api.searchLevels(_buildQuery(0));
+    if (generation != searchGeneration) return;
+
+    final hidden = installedFilter == FilterState.hide
+        ? (installedIds?.call() ?? const <int>[]).toSet()
+        : const <int>{};
+    final collected = <Level>[
+      for (final level in page.results)
+        if (!hidden.contains(level.id)) level,
+    ];
+    final known = {for (final level in collected) level.id};
+    var nextOffset = page.results.length;
+    var more = page.hasMore;
+
+    if (installedFilter == FilterState.hide) {
+      var extraPages = 0;
+      while (collected.length < _minHideFill && more && extraPages < _maxHideExtraPages) {
+        extraPages++;
+        final extra = await api.searchLevels(_buildQuery(nextOffset));
+        if (generation != searchGeneration) return;
+        for (final level in extra.results) {
+          if (!hidden.contains(level.id) && known.add(level.id)) collected.add(level);
+        }
+        nextOffset += extra.results.length;
+        more = extra.hasMore && extra.results.isNotEmpty;
+      }
+    }
+
+    levels
+      ..clear()
+      ..addAll(collected);
+    _nextOffset = nextOffset;
+    hasMore = more;
+    total = page.total;
+    hasSearched = true;
+  }
+
+  Future<void> _searchInstalled(int generation, {required bool forceRefresh}) async {
+    final ids = (installedIds?.call() ?? const <int>[]).toSet();
+    if (ids.isEmpty) {
+      levels.clear();
+      _nextOffset = 0;
+      hasMore = false;
+      total = 0;
+      hasSearched = true;
+      return;
+    }
+
+    if (forceRefresh) _installedCache.clear();
+    _installedCache.removeWhere((id, _) => !ids.contains(id));
+
+    final missing = [
+      for (final id in ids)
+        if (!_installedCache.containsKey(id)) id,
+    ];
+    if (missing.isNotEmpty) {
+      final batches = TufApiClient.idBatches(missing);
+      var nextBatch = 0;
+      Future<void> worker() async {
+        while (nextBatch < batches.length && generation == searchGeneration) {
+          final batch = batches[nextBatch++];
+          final fetched = await api.getLevelsByIds(batch);
+          if (generation != searchGeneration) return;
+          for (final level in fetched) {
+            _installedCache[level.id] = level;
+          }
+        }
+      }
+
+      await Future.wait([for (var i = 0; i < min(_installedFetchConcurrency, batches.length); i++) worker()]);
+      if (generation != searchGeneration) return;
+    }
+
+    final matched = [
+      for (final id in ids)
+        if (_installedCache[id] case final level? when _matchesInstalled(level)) level,
+    ];
+    _sortInstalled(matched);
+
+    levels
+      ..clear()
+      ..addAll(matched);
+    _nextOffset = matched.length;
+    hasMore = false;
+    total = matched.length;
+    hasSearched = true;
+  }
+
+  bool _matchesInstalled(Level level) {
+    final cat = catalog!;
+    final filter = cat.createFilter(
+      pguLower: pguLower,
+      pguUpper: pguUpper,
+      qLower: qLower,
+      qUpper: qUpper,
+      includeQ: includeQ,
+    );
+    final diff = cat.byId(level.diffId) ?? level.difficulty;
+    final inPgu =
+        diff != null &&
+        diff.type == 'PGU' &&
+        diff.sortOrder >= filter.pguFrom.sortOrder &&
+        diff.sortOrder <= filter.pguTo.sortOrder;
+    final inQ = filter.includeQ && diff != null && filter.qNames.contains(diff.name);
+    final inSpecial = diff != null && selectedSpecials.contains(diff.name);
+    if (!inPgu && !inQ && !inSpecial) return false;
+
+    if (selectedTagIds.isNotEmpty) {
+      final tagIds = {for (final tag in level.tags) tag.id};
+      final ok = tagsMatchAll ? selectedTagIds.every(tagIds.contains) : selectedTagIds.any(tagIds.contains);
+      if (!ok) return false;
+    }
+    if (selectedCurationIds.isNotEmpty) {
+      final curationIds = level.curationTypeIds.toSet();
+      final ok = curationsMatchAll
+          ? selectedCurationIds.every(curationIds.contains)
+          : selectedCurationIds.any(curationIds.contains);
+      if (!ok) return false;
+    }
+    if (clearedFilter == FilterState.only && level.clears <= 0) return false;
+    if (clearedFilter == FilterState.hide && level.clears > 0) return false;
+    final hasDl = level.dlLink?.isNotEmpty ?? false;
+    if (availableDlFilter == FilterState.only && !hasDl) return false;
+    if (availableDlFilter == FilterState.hide && hasDl) return false;
+
+    if (_committedQuery.isNotEmpty) {
+      final trimmed = _committedQuery.trim();
+      final idQuery = RegExp(r'^#?(\d+)$').firstMatch(trimmed);
+      if (idQuery != null && int.tryParse(idQuery.group(1)!) == level.id) return true;
+      final tokens = trimmed.toLowerCase().split(RegExp(r'\s+')).where((t) => t.isNotEmpty);
+      final haystack = [
+        '#${level.id}',
+        level.song,
+        level.artist,
+        level.creatorDisplay ?? '',
+        level.team ?? '',
+        for (final alias in level.aliases) alias.alias,
+      ].join(' ').toLowerCase();
+      if (!tokens.every(haystack.contains)) return false;
+    }
+    return true;
+  }
+
+  void _sortInstalled(List<Level> list) {
+    if (sort.key == LevelSortKey.random) {
+      list.shuffle(Random(_seed));
+      return;
+    }
+    final cat = catalog!;
+    int diffOrder(Level level) => (cat.byId(level.diffId) ?? level.difficulty)?.sortOrder ?? -1;
+    int scoreOf(Level level) => level.baseScoreOverride ?? (cat.byId(level.diffId) ?? level.difficulty)?.baseScore ?? 0;
+
+    list.sort((a, b) {
+      final cmp = switch (sort.key) {
+        LevelSortKey.recent => (a.createdAt?.millisecondsSinceEpoch ?? a.id).compareTo(
+          b.createdAt?.millisecondsSinceEpoch ?? b.id,
+        ),
+        LevelSortKey.diff => diffOrder(a).compareTo(diffOrder(b)),
+        LevelSortKey.clears => a.clears.compareTo(b.clears),
+        LevelSortKey.totalClears => a.clears.compareTo(b.clears),
+        LevelSortKey.likes => a.likes.compareTo(b.likes),
+        LevelSortKey.baseScore => scoreOf(a).compareTo(scoreOf(b)),
+        LevelSortKey.bpm => (a.bpm ?? 0).compareTo(b.bpm ?? 0),
+        LevelSortKey.tiles => (a.tilecount ?? 0).compareTo(b.tilecount ?? 0),
+        LevelSortKey.time => (a.levelLengthInMs ?? 0).compareTo(b.levelLengthInMs ?? 0),
+        LevelSortKey.random => 0,
+      };
+      final ordered = ascending ? cmp : -cmp;
+      return ordered != 0 ? ordered : b.id.compareTo(a.id);
+    });
+  }
+
   /// Called by the page near the end of the list; appends the next page.
   Future<void> loadMore() async {
     if (catalog == null || !hasMore || isSearching || isLoadingMore || loadMoreError != null) return;
@@ -394,15 +584,29 @@ class LevelsController extends ChangeNotifier implements RemembersView, Difficul
     notifyListeners();
 
     try {
-      final page = await api.searchLevels(_buildQuery(_nextOffset));
-      if (generation != searchGeneration) return;
-
-      // The order can shift between two requests, which brings a level again.
+      final hidden = installedFilter == FilterState.hide
+          ? (installedIds?.call() ?? const <int>[]).toSet()
+          : const <int>{};
       final known = {for (final level in levels) level.id};
-      levels.addAll(page.results.where((level) => known.add(level.id)));
-      _nextOffset += page.results.length;
-      // An empty page would be asked for over and over.
-      hasMore = page.hasMore && page.results.isNotEmpty;
+      var added = 0;
+      var extraPages = 0;
+
+      do {
+        final page = await api.searchLevels(_buildQuery(_nextOffset));
+        if (generation != searchGeneration) return;
+
+        // The order can shift between two requests, which brings a level again.
+        for (final level in page.results) {
+          if (!hidden.contains(level.id) && known.add(level.id)) {
+            levels.add(level);
+            added++;
+          }
+        }
+        _nextOffset += page.results.length;
+        // An empty page would be asked for over and over.
+        hasMore = page.hasMore && page.results.isNotEmpty;
+        extraPages++;
+      } while (installedFilter == FilterState.hide && added < _minHideFill && hasMore && extraPages < _maxHideExtraPages);
     } on Object catch (e) {
       if (generation == searchGeneration) loadMoreError = TufApiException.messageOf(e);
     } finally {

@@ -59,7 +59,11 @@ class AppController extends ChangeNotifier {
       onError: reportError,
       canStart: () => updates.phase != UpdatePhase.installing,
     );
-    levels = LevelsController(api: this.api, onStatus: setStatus);
+    levels = LevelsController(
+      api: this.api,
+      onStatus: setStatus,
+      installedIds: () => library.library?.getAll().map((item) => item.levelId) ?? const [],
+    );
     library = LibraryController(
       api: this.api,
       installs: installs,
@@ -83,6 +87,7 @@ class AppController extends ChangeNotifier {
       work: Listenable.merge([installs, packs, library]),
     );
     installs.addListener(library.onInstallsChanged);
+    library.addListener(levels.onLibraryChanged);
     packs.history = history;
     library.history = history;
   }
@@ -358,6 +363,7 @@ class AppController extends ChangeNotifier {
     }
     _rememberedViews.clear();
     installs.removeListener(library.onInstallsChanged);
+    library.removeListener(levels.onLibraryChanged);
     updates.dispose();
     _viewSaveTimer?.cancel();
     _errors.close();
