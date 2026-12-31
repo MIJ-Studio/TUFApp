@@ -319,7 +319,7 @@ class _ListFooter extends StatelessWidget {
 class _PackCard extends StatelessWidget {
   const _PackCard({required this.pack, required this.onOpen});
 
-  static const height = 268.0;
+  static const height = 272.0;
   static const _previewCount = 3;
 
   final LevelPack pack;
@@ -329,7 +329,8 @@ class _PackCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final catalog = AppScope.of(context).levels.catalog;
-    final int more = pack.levelCount - min(pack.preview.length, _previewCount);
+    final shown = pack.preview.take(_previewCount).toList();
+    final int more = pack.levelCount - shown.length;
 
     return HoverCard(
       onTap: onOpen,
@@ -380,16 +381,96 @@ class _PackCard extends StatelessWidget {
             const SizedBox(height: 10),
             Divider(height: 1, color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5)),
             const SizedBox(height: 10),
-            for (final level in pack.preview.take(_previewCount))
+            for (final level in shown)
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: _PreviewRow(song: level.song, icon: catalog?.byId(level.diffId)?.icon),
               ),
-            const Spacer(),
-            if (more > 0) _MoreLevels(pack: pack, previewCount: _previewCount, more: more),
+            if (more == 1)
+              if (pack.preview.length > _previewCount)
+                _PreviewRow(
+                  song: pack.preview[_previewCount].song,
+                  icon: catalog?.byId(pack.preview[_previewCount].diffId)?.icon,
+                )
+              else
+                Expanded(child: _LastLevelRow(pack: pack, previewCount: _previewCount))
+            else if (more > 1) ...[
+              const Spacer(),
+              _MoreLevels(pack: pack, previewCount: _previewCount, more: more),
+            ],
           ],
         ),
       ),
+    );
+  }
+}
+
+/// When only one level sits past the preview, show it as a fourth row instead of a "+1 more" footer.
+/// Falls back to "+1 more" if pack contents fail to load.
+class _LastLevelRow extends StatelessWidget {
+  const _LastLevelRow({required this.pack, required this.previewCount});
+
+  final LevelPack pack;
+  final int previewCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final packs = AppScope.of(context).packs;
+    final catalog = AppScope.of(context).levels.catalog;
+    final theme = Theme.of(context);
+    final textStyle = theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+
+    return FutureBuilder<LevelPackDetail?>(
+      initialData: packs.cachedDetail(pack.id),
+      future: packs.detailFor(pack.id),
+      builder: (context, snapshot) {
+        final detail = snapshot.data;
+        final Widget content;
+        if (detail != null) {
+          final shownIds = {for (final level in pack.preview.take(previewCount)) level.id};
+          final remaining = [
+            for (final entry in detail.allLevels)
+              if (!shownIds.contains(entry.level.id)) entry.level,
+          ];
+          if (remaining.length == 1) {
+            final level = remaining.first;
+            content = SizedBox.expand(
+              key: ValueKey(level.id),
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: _PreviewRow(song: level.song, icon: catalog?.byId(level.diffId)?.icon),
+              ),
+            );
+          } else if (remaining.length > 1) {
+            content = SizedBox.expand(
+              key: const ValueKey('more'),
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: _MoreLevels(pack: pack, previewCount: previewCount, more: remaining.length),
+              ),
+            );
+          } else {
+            content = const SizedBox.shrink(key: ValueKey('none'));
+          }
+        } else if (snapshot.connectionState == ConnectionState.done) {
+          content = SizedBox.expand(
+            key: const ValueKey('fallback'),
+            child: Align(
+              alignment: Alignment.bottomRight,
+              child: SizedBox(
+                height: 24,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Text(l10n.moreCount(1), style: textStyle),
+                ),
+              ),
+            ),
+          );
+        } else {
+          content = const SizedBox.shrink(key: ValueKey('loading'));
+        }
+        return FadeSwitcher(alignment: Alignment.topLeft, child: content);
+      },
     );
   }
 }

@@ -1,8 +1,13 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tufapp/app/controllers.dart';
 import 'package:tufapp/core/l10n.dart';
 import 'package:tufapp/core/models/pack.dart';
+import 'package:tufapp/core/tuf_api_client.dart';
 import 'package:tufapp/ui/pages/packs_page.dart';
 
 /// The pack list and pack contents render without errors, and folders expand and collapse.
@@ -178,6 +183,65 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(l10n.allDownloaded), findsNothing);
     expect(find.text(l10n.downloadPack), findsOneWidget);
+  });
+
+  testWidgets('미리보기 뒤에 레벨이 1개만 남으면 +1개 더 대신 네 번째 줄로 바로 보여준다', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final fourLevelPack = LevelPack.fromJson({
+      'id': 'four',
+      'name': 'Team Club',
+      'levelCount': 4,
+      'favoritesCount': 1,
+      'packOwner': {'nickname': 'ㅂㄹㄴ'},
+      'packItems': [
+        {'referencedLevel': level(1, 'End Time')},
+        {'referencedLevel': level(2, 'Hello (BPM) 2023')},
+        {'referencedLevel': level(3, 'Memories')},
+      ],
+    });
+    final api = TufApiClient(
+      client: MockClient(
+        (_) async => http.Response(
+          jsonEncode({
+            'id': 'four',
+            'name': 'Team Club',
+            'levelCount': 4,
+            'items': [
+              {'id': 10, 'type': 'level', 'sortOrder': 0, 'referencedLevel': level(1, 'End Time')},
+              {'id': 11, 'type': 'level', 'sortOrder': 1, 'referencedLevel': level(2, 'Hello (BPM) 2023')},
+              {'id': 12, 'type': 'level', 'sortOrder': 2, 'referencedLevel': level(3, 'Memories')},
+              {'id': 13, 'type': 'level', 'sortOrder': 3, 'referencedLevel': level(4, 'Fourth Chart')},
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        ),
+      ),
+    );
+    final app = AppController(api: api);
+    addTearDown(app.dispose);
+    app.packs
+      ..packs = [fourLevelPack]
+      ..total = 1
+      ..hasSearched = true;
+    await tester.pumpWidget(
+      AppScope(
+        controller: app,
+        child: MaterialApp(
+          theme: ThemeData.dark(),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.15)),
+            child: child!,
+          ),
+          home: const Scaffold(body: PacksPage()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Fourth Chart'), findsOneWidget);
+    expect(find.text('+1개 더'), findsNothing);
   });
 
   testWidgets('영어로도 목록 카드와 팩 내용이 넘치지 않는다', (tester) async {
