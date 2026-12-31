@@ -375,20 +375,24 @@ List<ActiveFilterChip> difficultyFilterChips(DifficultyChoice choice, Difficulty
   final pguUpper = choice.pguUpper;
   final qLower = choice.qLower;
   final qUpper = choice.qUpper;
+  final qNarrowed = q.isNotEmpty && qLower != null && qUpper != null && (qLower != 0 || qUpper != q.length - 1);
   return [
     if (pgu.isNotEmpty && pguLower != null && pguUpper != null && (pguLower != 0 || pguUpper != pgu.length - 1))
       (
-        label: '${pgu[pguLower].name} – ${pgu[pguUpper].name}',
+        label: pguLower == pguUpper
+            ? pgu[pguLower].shortName
+            : '${pgu[pguLower].shortName} – ${pgu[pguUpper].shortName}',
         onRemove: () => choice.setPguRange(0, pgu.length - 1),
       ),
     if (choice.includeQ)
       (
-        label: q.isNotEmpty && qLower != null && qUpper != null
-            ? 'Q: ${q[qLower].name} – ${q[qUpper].name}'
+        label: qNarrowed
+            ? (qLower == qUpper ? 'Q: ${q[qLower].shortName}' : 'Q: ${q[qLower].shortName} – ${q[qUpper].shortName}')
             : l10n.includeQDifficulties,
         onRemove: () => choice.setIncludeQ(false),
       ),
-    for (final name in choice.selectedSpecials) (label: name, onRemove: () => choice.toggleSpecial(name)),
+    for (final name in choice.selectedSpecials)
+      (label: catalog.named(name)?.shortName ?? name, onRemove: () => choice.toggleSpecial(name)),
   ];
 }
 
