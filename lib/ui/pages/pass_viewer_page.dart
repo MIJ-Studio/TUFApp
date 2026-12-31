@@ -361,7 +361,7 @@ class _PassDetails extends StatelessWidget {
         glow: pass.isPureXPerfect
             ? (JudgementColors.platinum, JudgementColors.platinumGlow)
             : pass.isPurePerfect
-            ? (JudgementColors.perfect, JudgementColors.perfect)
+            ? (JudgementColors.purePerfect, JudgementColors.purePerfect)
             : null,
       ),
       _StatRow(label: l10n.speed, value: '${formatSpeed(pass.speed)}x'),

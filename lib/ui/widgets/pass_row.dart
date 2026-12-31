@@ -334,7 +334,7 @@ class _Accuracy extends StatelessWidget {
     final color = pass.isPureXPerfect
         ? JudgementColors.platinum
         : pass.isPurePerfect
-        ? JudgementColors.perfect
+        ? JudgementColors.purePerfect
         : null;
     return Text(
       formatAccuracy(pass.accuracy),

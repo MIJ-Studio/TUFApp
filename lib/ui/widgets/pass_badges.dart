@@ -15,6 +15,9 @@ abstract final class JudgementColors {
   /// Center Perfect of X-Perfect passes, white to stand apart from Perfect−/Perfect+ (green).
   static const xPerfect = Color(0xFFFFFFFF);
 
+  /// Gold for pure perfect (100% accuracy), unified with WF / WF PP highlights.
+  static const purePerfect = SignalColors.gold;
+
   /// Platinum for special values like the accuracy of a pure X-Perfect.
   static const platinum = Color(0xFFE6EEF6);
   static const platinumGlow = Color(0xFFA8CCE8);

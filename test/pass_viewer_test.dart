@@ -92,6 +92,38 @@ void main() {
     expect(find.text('세계 최초 클리어'), findsNothing);
   });
 
+  testWidgets('완플(100.00%) 정확도는 WF와 같은 금색으로 표시된다', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final app = AppController();
+    addTearDown(app.dispose);
+
+    final purePerfect = LevelPass.fromJson({
+      'id': 44529,
+      'playerId': 25,
+      'scoreV2': 354.95,
+      'accuracy': 1.0,
+      'speed': 1,
+      'isWorldsFirst': true,
+      'isWorldsFirstPP': true,
+      'player': {'name': 'Milkyway', 'country': 'KR'},
+    });
+
+    await tester.pumpWidget(
+      AppScope(
+        controller: app,
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          home: PassViewerPage(level: level, pass: purePerfect),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final accText = tester.widget<Text>(find.text('100.00%'));
+    expect(accText.style?.color, SignalColors.gold);
+  });
+
   testWidgets('좋아요는 카드 위쪽과 선 사이 한가운데에 있다', (tester) async {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final app = AppController();
