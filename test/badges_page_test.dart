@@ -15,6 +15,7 @@ import 'package:tufapp/core/tuf_api_client.dart';
 import 'package:tufapp/ui/pages/profile/badges_page.dart';
 import 'package:tufapp/ui/pages/profile/difficulty_grid.dart';
 import 'package:tufapp/ui/widgets/hover_tip.dart';
+import 'package:tufapp/ui/widgets/slide_overflow.dart';
 
 void main() {
   String fixture(String name) => File('test/fixtures/$name.json').readAsStringSync();
@@ -111,6 +112,11 @@ void main() {
       find.descendant(of: card, matching: find.byType(InkWell)),
       findsNWidgets(4),
       reason: '클리어마다 한 줄',
+    );
+    expect(
+      find.descendant(of: card, matching: find.byType(SlideOverflow)),
+      findsNWidgets(4),
+      reason: '긴 곡 제목은 말줄임 대신 가로 스크롤로 보인다',
     );
     final satisfying = find.ancestor(of: find.text('Satisfying'), matching: find.byType(BadgeCard));
     expect(tester.getTopLeft(card).dx, lessThan(tester.getTopLeft(satisfying).dx), reason: '긴 카드가 먼저');

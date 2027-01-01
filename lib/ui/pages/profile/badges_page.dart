@@ -15,6 +15,7 @@ import '../../widgets/connected_buttons.dart';
 import '../../widgets/hover_tip.dart';
 import '../../widgets/labels.dart';
 import '../../widgets/motion.dart';
+import '../../widgets/slide_overflow.dart';
 import '../../widgets/smooth_scroll.dart';
 import '../browse_page.dart';
 import 'profile_navigation.dart';
@@ -587,11 +588,11 @@ class _ConfirmRow extends StatelessWidget {
             children: [
               NetworkIcon(difficulty?.icon, size: 24),
               Expanded(
-                child: Text(
-                  [level.song, if (level.artist.isNotEmpty) level.artist].join(' - '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall,
+                child: SlideOverflow(
+                  child: slidingText(
+                    [level.song, if (level.artist.isNotEmpty) level.artist].join(' - '),
+                    style: theme.textTheme.bodySmall,
+                  ),
                 ),
               ),
               InfoChip(label: formatAccuracyRatio(confirm.pass.accuracy)),
