@@ -2542,4 +2542,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notDownloadedOnly => 'Not downloaded';
+
+  @override
+  String get welcomeSetupTitle => 'Welcome to TUFApp';
+
+  @override
+  String get welcomeSetupSubtitle =>
+      'Review a few basics before getting started. You can change these anytime in Settings.';
+
+  @override
+  String get welcomeSetupFolderHint => 'Downloaded levels are saved here. Existing files are left untouched.';
+
+  @override
+  String get getStarted => 'Get started';
 }

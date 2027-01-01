@@ -4333,6 +4333,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not downloaded'**
   String get notDownloadedOnly;
+
+  /// No description provided for @welcomeSetupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to TUFApp'**
+  String get welcomeSetupTitle;
+
+  /// No description provided for @welcomeSetupSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review a few basics before getting started. You can change these anytime in Settings.'**
+  String get welcomeSetupSubtitle;
+
+  /// No description provided for @welcomeSetupFolderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded levels are saved here. Existing files are left untouched.'**
+  String get welcomeSetupFolderHint;
+
+  /// No description provided for @getStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Get started'**
+  String get getStarted;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

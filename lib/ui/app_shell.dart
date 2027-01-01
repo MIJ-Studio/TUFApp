@@ -15,6 +15,7 @@ import 'widgets/activity_button.dart';
 import 'widgets/context_menu.dart';
 import 'widgets/hover_tip.dart';
 import 'widgets/motion.dart';
+import 'widgets/setup_dialog.dart';
 import 'widgets/update_button.dart';
 
 /// App bar and tabs. All pages stay alive and are stacked, so scroll positions and input survive switching tabs.
@@ -28,6 +29,7 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> with SingleTickerProviderStateMixin {
   late final TabController _tabs = TabController(length: AppPage.values.length, vsync: this);
   AppController? _app;
+  bool _setupOpen = false;
 
   @override
   void initState() {
@@ -40,18 +42,35 @@ class _AppShellState extends State<AppShell> with SingleTickerProviderStateMixin
     super.didChangeDependencies();
     final app = AppScope.of(context);
     if (!identical(app, _app)) {
+      _app?.removeListener(_checkSetup);
       _app?.pageNotifier.removeListener(_syncTabWithPage);
       _app = app;
+      app.addListener(_checkSetup);
       app.pageNotifier.addListener(_syncTabWithPage);
       _tabs.index = app.page.index;
+      _checkSetup();
     }
   }
 
   @override
   void dispose() {
+    _app?.removeListener(_checkSetup);
     _app?.pageNotifier.removeListener(_syncTabWithPage);
     _tabs.dispose();
     super.dispose();
+  }
+
+  void _checkSetup() {
+    if (_setupOpen || !(_app?.needsSetup ?? false)) return;
+    _setupOpen = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted || !(_app?.needsSetup ?? false)) {
+        _setupOpen = false;
+        return;
+      }
+      await SetupDialog.show(context);
+      _setupOpen = false;
+    });
   }
 
   void _onTabChanged() => _app?.setPage(AppPage.values[_tabs.index]);

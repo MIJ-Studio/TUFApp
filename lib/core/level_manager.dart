@@ -446,9 +446,13 @@ class AppSettings {
     this.levelFolderTemplate,
     this.fillChartMetadata = false,
     Map<String, Map<String, Object?>>? views,
+    this.isFirstRun = false,
   }) : views = views ?? {};
 
   String libraryPath;
+
+  /// True when loaded without an existing settings.json file (brand-new install).
+  final bool isFirstRun;
 
   /// The chosen UI language. null follows the system language.
   AppLanguage? language;
@@ -466,21 +470,32 @@ class AppSettings {
   final Map<String, Map<String, Object?>> views;
 
   /// Where tests keep the settings file, so they never touch the real one.
+  static String? _directoryForTesting;
+
   @visibleForTesting
-  static String? directoryForTesting;
+  static String? get directoryForTesting => _directoryForTesting;
+
+  @visibleForTesting
+  static set directoryForTesting(String? value) {
+    _directoryForTesting = value;
+    _saving = Future.value();
+  }
 
   static Future<String> _settingsDirectory() async {
-    if (directoryForTesting case final directory?) return directory;
+    if (_directoryForTesting case final directory?) return directory;
     final appData = Platform.environment['APPDATA'];
     if (Platform.isWindows && appData != null) return p.join(appData, 'TUFApp');
     return (await getApplicationSupportDirectory()).path;
   }
 
-  static Future<String> defaultLibraryPath() async =>
-      p.join((await getApplicationDocumentsDirectory()).path, 'TUFApp', 'Levels');
+  static Future<String> defaultLibraryPath() async {
+    if (_directoryForTesting case final directory?) return p.join(directory, 'Levels');
+    return p.join((await getApplicationDocumentsDirectory()).path, 'TUFApp', 'Levels');
+  }
 
   static Future<AppSettings> load() async {
     final file = File(p.join(await _settingsDirectory(), 'settings.json'));
+    final existed = await file.exists();
     String? path;
     AppLanguage? language;
     double? zoom;
@@ -488,7 +503,7 @@ class AppSettings {
     var fillChart = false;
     final views = <String, Map<String, Object?>>{};
     try {
-      if (await file.exists()) {
+      if (existed) {
         final json = jsonDecode(await file.readAsString());
         if (json is Map<String, dynamic>) {
           if (json['libraryPath'] case final String value when value.trim().isNotEmpty) path = value;
@@ -513,6 +528,7 @@ class AppSettings {
       levelFolderTemplate: template,
       fillChartMetadata: fillChart,
       views: views,
+      isFirstRun: !existed,
     );
   }
 

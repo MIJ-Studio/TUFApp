@@ -238,17 +238,7 @@ class _FolderTemplateSetting extends StatefulWidget {
 class _FolderTemplateSettingState extends State<_FolderTemplateSetting> {
   /// TUF level #1, the example the template is shown with. Real data reads better than placeholders.
   /// This copy is shown until (or if never) the current data arrives from TUF.
-  static const _levelOne = Level(
-    id: 1,
-    song: 'multi_arm',
-    artist: 'Frums',
-    credits: [LevelCredit(role: 'charter', creatorName: 'Zagon')],
-    difficulty: Difficulty(id: 45, name: 'U5', type: 'PGU'),
-    bpm: 110,
-    tilecount: 4830,
-  );
-
-  Level _example = _levelOne;
+  Level _example = FolderTemplateDialog.defaultExample;
   bool _fetched = false;
 
   @override
@@ -262,7 +252,7 @@ class _FolderTemplateSettingState extends State<_FolderTemplateSetting> {
 
   Future<void> _fetchExample(TufApiClient api) async {
     try {
-      final level = await api.getLevel(_levelOne.id);
+      final level = await api.getLevel(FolderTemplateDialog.defaultExample.id);
       if (mounted) setState(() => _example = level);
     } on TufApiException {
       // The saved copy is a fine example.
@@ -272,7 +262,7 @@ class _FolderTemplateSettingState extends State<_FolderTemplateSetting> {
   Future<void> _edit() async {
     final template = await showDialog<String>(
       context: context,
-      builder: (context) => _FolderTemplateDialog(template: widget.app.levelFolderTemplate, example: _example),
+      builder: (context) => FolderTemplateDialog(template: widget.app.levelFolderTemplate, example: _example),
     );
     if (template != null) await widget.app.setLevelFolderTemplate(template);
   }
@@ -291,17 +281,28 @@ class _FolderTemplateSettingState extends State<_FolderTemplateSetting> {
 }
 
 /// Edits the folder name format, with a button per tag and a live example. Returns the new format, or null.
-class _FolderTemplateDialog extends StatefulWidget {
-  const _FolderTemplateDialog({required this.template, required this.example});
+class FolderTemplateDialog extends StatefulWidget {
+  const FolderTemplateDialog({super.key, required this.template, required this.example});
+
+  /// TUF level #1, used as a real-looking example until (or without) fetching from the server.
+  static const defaultExample = Level(
+    id: 1,
+    song: 'multi_arm',
+    artist: 'Frums',
+    credits: [LevelCredit(role: 'charter', creatorName: 'Zagon')],
+    difficulty: Difficulty(id: 45, name: 'U5', type: 'PGU'),
+    bpm: 110,
+    tilecount: 4830,
+  );
 
   final String template;
   final Level example;
 
   @override
-  State<_FolderTemplateDialog> createState() => _FolderTemplateDialogState();
+  State<FolderTemplateDialog> createState() => _FolderTemplateDialogState();
 }
 
-class _FolderTemplateDialogState extends State<_FolderTemplateDialog> {
+class _FolderTemplateDialogState extends State<FolderTemplateDialog> {
   late final _text = TextEditingController(text: widget.template);
   final _focus = FocusNode();
 

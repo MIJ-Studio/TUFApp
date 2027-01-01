@@ -126,6 +126,9 @@ class AppController extends ChangeNotifier {
   set status(String value) => statusNotifier.value = value;
   String? startupError;
 
+  /// True on first launch (no settings.json yet) until the user completes the initial setup dialog.
+  bool needsSetup = false;
+
   void setPage(AppPage value) {
     if (page == value) return;
     pageNotifier.value = value;
@@ -243,6 +246,8 @@ class AppController extends ChangeNotifier {
     final settings = library.settings;
     if (settings == null) return Future.value();
     change(settings);
+    // Defer writing settings.json until initial setup finishes so closing mid-setup re-prompts next time.
+    if (needsSetup) return Future.value();
     return _settingsSaving = _settingsSaving.then((_) async {
       try {
         await settings.save();
@@ -250,6 +255,52 @@ class AppController extends ChangeNotifier {
         reportError(l10n.couldNotSaveSettings(e.message));
       }
     });
+  }
+
+  /// Applies the user's choices from the first-run setup dialog, opens the chosen library folder,
+  /// and writes settings.json. Returns false if the folder could not be opened.
+  Future<bool> completeSetup({
+    required String libraryPath,
+    required AppLanguage? language,
+    required String levelFolderTemplate,
+    required bool fillChartMetadata,
+  }) async {
+    try {
+      await library.open(libraryPath);
+    } on FileSystemException catch (e) {
+      reportError(l10n.couldNotOpenFolder(e.message));
+      return false;
+    }
+
+    languageChoice = language;
+    appLanguage = language ?? AppLanguage.system;
+
+    final normalizedTemplate =
+        levelFolderTemplate.trim().isEmpty || levelFolderTemplate == LevelFolderTemplate.defaultTemplate
+        ? null
+        : levelFolderTemplate;
+    final settings = library.settings ?? AppSettings(libraryPath: library.library!.rootPath);
+    settings
+      ..libraryPath = library.library!.rootPath
+      ..language = language
+      ..levelFolderTemplate = normalizedTemplate
+      ..fillChartMetadata = fillChartMetadata;
+    library.settings = settings;
+
+    await (_settingsSaving = _settingsSaving.then((_) async {
+      try {
+        await settings.save();
+      } on FileSystemException catch (e) {
+        reportError(l10n.couldNotSaveSettings(e.message));
+      }
+    }));
+
+    needsSetup = false;
+    notifyListeners();
+    installs.refresh();
+    levels.onLibraryChanged();
+    if (library.recovery case final message?) reportError(message);
+    return true;
   }
 
   // ── Remembering how pages were left ──
@@ -291,6 +342,10 @@ class AppController extends ChangeNotifier {
         ..language = languageChoice
         ..zoom = zoom == 1 ? null : zoom;
       library.settings = settings;
+      if (settings.isFirstRun) {
+        needsSetup = true;
+        notifyListeners();
+      }
       _rememberView('packs', packs);
       _rememberView('clears', clears);
       _rememberView('leaderboard', leaderboard);
@@ -298,9 +353,16 @@ class AppController extends ChangeNotifier {
       _rememberView('library', library);
       final tags = _tryList(api.getTags());
       final curations = _tryList(api.getCurationTypes());
-      // Wait for both together; awaiting them one by one would leave the second failure unhandled if the first throws.
-      final ready = await Future.wait([library.open(settings.libraryPath), api.getDifficulties()]);
-      final catalog = DifficultyCatalog(ready[1] as List<Difficulty>);
+      // On first run, wait for the setup dialog before opening (and creating) the library folder.
+      final List<Difficulty> difficultyList;
+      if (needsSetup) {
+        difficultyList = await api.getDifficulties();
+      } else {
+        // Wait for both together; awaiting them one by one would leave the second failure unhandled if the first throws.
+        final ready = await Future.wait([library.open(settings.libraryPath), api.getDifficulties()]);
+        difficultyList = ready[1] as List<Difficulty>;
+      }
+      final catalog = DifficultyCatalog(difficultyList);
 
       if (library.recovery case final message?) {
         reportError(message);

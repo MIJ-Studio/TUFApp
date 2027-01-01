@@ -2497,4 +2497,16 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get notDownloadedOnly => '안 받은 레벨만';
+
+  @override
+  String get welcomeSetupTitle => 'TUFApp 초기 설정';
+
+  @override
+  String get welcomeSetupSubtitle => '시작하기 전에 기본 설정을 확인하세요. 나중에 설정에서 언제든 바꿀 수 있습니다.';
+
+  @override
+  String get welcomeSetupFolderHint => '다운로드한 레벨이 저장되는 폴더입니다. 기존 파일은 건드리지 않습니다.';
+
+  @override
+  String get getStarted => '시작하기';
 }
