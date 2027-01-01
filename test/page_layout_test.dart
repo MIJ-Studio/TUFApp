@@ -23,10 +23,11 @@ void main() {
   );
 
   testWidgets('띄어쓰기가 있는 제목도 없는 제목과 높이와 글자 위치가 같다', (tester) async {
-    // A space comes from Roboto and the letters from the Korean font, which only differ with the real fonts.
-    final korean = File('C:/Windows/Fonts/malgun.ttf');
-    if (!korean.existsSync()) return markTestSkipped('Malgun Gothic is not installed');
-    for (final (family, file) in [('Roboto', File('assets/fonts/Roboto.ttf')), ('Malgun Gothic', korean)]) {
+    // A space comes from Roboto and the letters from the CJK fallback font, which only differ with the real fonts.
+    for (final (family, file) in [
+      ('Roboto', File('assets/fonts/Roboto.ttf')),
+      ('PretendardJP', File('assets/fonts/PretendardJPVariable.ttf')),
+    ]) {
       final data = ByteData.sublistView(file.readAsBytesSync());
       await tester.runAsync(() => (FontLoader(family)..addFont(Future.value(data))).load());
     }

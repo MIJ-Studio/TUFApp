@@ -50,9 +50,9 @@ ThemeData _componentTheme() => ThemeData(
   ),
   // Same font as the website (bundled Roboto).
   fontFamily: 'Roboto',
-  // Like the website, characters missing from Roboto (Korean/Chinese/Japanese song names, ...) use these system fonts
-  // in order.
-  fontFamilyFallback: const ['Malgun Gothic', 'Microsoft YaHei UI', 'Yu Gothic UI', 'Segoe UI'],
+  // Bundled variable CJK/symbol fallback (Pretendard JP) so Korean, Japanese and symbols match Roboto's
+  // Medium/SemiBold weights, followed by Windows system fonts for any remaining scripts.
+  fontFamilyFallback: const ['PretendardJP', 'Malgun Gothic', 'Microsoft YaHei UI', 'Yu Gothic UI', 'Segoe UI'],
   // Wide windows would stretch messages over the whole page.
   snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating, width: 560),
 );

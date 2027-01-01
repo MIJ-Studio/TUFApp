@@ -19,9 +19,13 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Logs slow frames when run with TUFAPP_PERF=1 (does nothing otherwise).
   FrameLog.start();
-  // Registers the license of the bundled Roboto font.
+  // Registers the licenses of the bundled fonts.
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(const ['Roboto'], await rootBundle.loadString('assets/fonts/OFL.txt'));
+    yield LicenseEntryWithLineBreaks(
+      const ['Pretendard JP'],
+      await rootBundle.loadString('assets/fonts/Pretendard-OFL.txt'),
+    );
   });
 
   // Read settings first so the first frame is already in the chosen language. If
