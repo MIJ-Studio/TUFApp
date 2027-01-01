@@ -226,10 +226,20 @@ class DifficultyIcon extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => HoverTip(
-    message: level.difficulty?.name ?? '#${level.diffId}',
-    child: _Shadowed(child: NetworkIcon(level.difficulty?.icon, size: size)),
-  );
+  Widget build(BuildContext context) {
+    final icon = NetworkIcon(level.difficulty?.icon, size: size);
+    return HoverTip(
+      message: level.difficulty?.name ?? '#${level.diffId}',
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
+        children: [
+          ShapeShadow(child: icon),
+          icon,
+        ],
+      ),
+    );
+  }
 }
 
 /// Difficulty icon. Levels with a base score different from the difficulty's default show it above the icon.
@@ -253,41 +263,6 @@ class _DifficultyIcon extends StatelessWidget {
         allCurations: allCurations,
         // Compact view has no room above the icon, so it goes on the artist line instead.
         baseScore: compact ? null : level.baseScoreOverride,
-      ),
-    ),
-  );
-}
-
-/// Shadow around the icon like the website (.img-wrapper drop-shadow 0 0 3px black).
-/// A round shadow per icon is cheaper than blurring the whole group again (lists hold dozens of these).
-class _Shadowed extends StatelessWidget {
-  const _Shadowed({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      shape: BoxShape.circle,
-      boxShadow: [BoxShadow(color: Color(0xCC000000), blurRadius: 3)],
-    ),
-    child: child,
-  );
-}
-
-/// A black shadow of [child]'s own shape: a blurred copy drawn behind it (the website's drop-shadow).
-/// One layer covers all icons of a card. The copy ignores the pointer, so hover tips only come from the real icons.
-class _ShapeShadow extends StatelessWidget {
-  const _ShapeShadow({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => IgnorePointer(
-    child: ExcludeSemantics(
-      child: ImageFiltered(
-        imageFilter: ui.ImageFilter.blur(sigmaX: 1.5, sigmaY: 1.5),
-        child: ColorFiltered(colorFilter: const ColorFilter.mode(Color(0xCC000000), BlendMode.srcIn), child: child),
       ),
     ),
   );
@@ -365,7 +340,7 @@ class _CuratedDifficultyIcon extends StatelessWidget {
           // picture like the website's drop-shadow instead of filling a circle.
           if (curations.isNotEmpty)
             Positioned.fill(
-              child: _ShapeShadow(
+              child: ShapeShadow(
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -93,6 +94,33 @@ class _NetworkIconState extends State<NetworkIcon> with SingleTickerProviderStat
           ? SizedBox.square(dimension: size)
           : NetworkIcon(widget.fallback, size: size, opacity: opacity),
     );
+  }
+}
+
+/// A drop shadow matching [child]'s own alpha shape, like CSS `filter: drop-shadow(...)`.
+/// Unlike a circular [BoxShadow], transparent parts of hollow icons (e.g. P0, C0, V0) stay clear.
+class ShapeShadow extends StatelessWidget {
+  const ShapeShadow({
+    super.key,
+    required this.child,
+    this.color = const Color(0xCC000000),
+    this.sigma = 1.5,
+    this.offset = Offset.zero,
+  });
+
+  final Widget child;
+  final Color color;
+  final double sigma;
+  final Offset offset;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget shadow = ImageFiltered(
+      imageFilter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+      child: ColorFiltered(colorFilter: ColorFilter.mode(color, BlendMode.srcIn), child: child),
+    );
+    if (offset != Offset.zero) shadow = Transform.translate(offset: offset, child: shadow);
+    return IgnorePointer(child: ExcludeSemantics(child: shadow));
   }
 }
 

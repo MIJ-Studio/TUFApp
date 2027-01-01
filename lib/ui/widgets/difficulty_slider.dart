@@ -284,18 +284,18 @@ class _DifficultySliderState extends State<DifficultySlider> {
                   clipBehavior: Clip.none,
                   alignment: Alignment.center,
                   children: [
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.35),
-                            blurRadius: active ? 10 : 6,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: NetworkIcon(difficulty.icon, size: _knobSize),
+                    Stack(
+                      clipBehavior: Clip.none,
+                      alignment: Alignment.center,
+                      children: [
+                        ShapeShadow(
+                          color: Colors.black.withValues(alpha: 0.35),
+                          sigma: active ? 5 : 3,
+                          offset: const Offset(0, 2),
+                          child: NetworkIcon(difficulty.icon, size: _knobSize),
+                        ),
+                        NetworkIcon(difficulty.icon, size: _knobSize),
+                      ],
                     ),
                     // Material 3 focus indicator: 3 dp ring, 2 dp outside the knob.
                     Positioned(
