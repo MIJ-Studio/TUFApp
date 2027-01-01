@@ -176,7 +176,7 @@ class LevelCard extends StatelessWidget {
           if (!embedded) ...[
             SizedBox(width: 88, child: _Links(level: level)),
             SizedBox(
-              width: 132,
+              width: 152,
               // Like the website, the download count goes under the download
               // button (left out in compact view for lack of space).
               // The button always stays vertically centered and the count is attached below it,
@@ -997,12 +997,12 @@ class LevelInstallButton extends StatelessWidget {
       LevelInstallState.notInstalled => FilledButton.icon(
         onPressed: () => installs.install(level),
         icon: const Icon(Icons.download),
-        label: Text(l10n.download),
+        label: Text(l10n.download, maxLines: 1, softWrap: false),
       ),
       LevelInstallState.updateAvailable => FilledButton.tonalIcon(
         onPressed: () => installs.install(level),
         icon: const Icon(Icons.update),
-        label: Text(l10n.update),
+        label: Text(l10n.update, maxLines: 1, softWrap: false),
       ),
       LevelInstallState.installed => HoverTip(
         message: l10n.showInLibrary,
@@ -1017,10 +1017,13 @@ class LevelInstallButton extends StatelessWidget {
             app.library.reveal(level.id);
           },
           icon: const Icon(Icons.check),
-          label: Text(l10n.downloaded),
+          label: Text(l10n.downloaded, maxLines: 1, softWrap: false),
         ),
       ),
-      LevelInstallState.notDownloadable => TextButton(onPressed: null, child: Text(l10n.noLink)),
+      LevelInstallState.notDownloadable => TextButton(
+        onPressed: null,
+        child: Text(l10n.noLink, maxLines: 1, softWrap: false),
+      ),
     };
   }
 }

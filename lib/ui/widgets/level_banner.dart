@@ -420,7 +420,7 @@ class _Actions extends StatelessWidget {
               LevelDownloadInfo(level: level),
               // The progress shown while downloading fills this width.
               ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 148),
+                constraints: const BoxConstraints(maxWidth: 152),
                 child: LevelInstallButton(level: level),
               ),
             ],
