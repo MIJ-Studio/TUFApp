@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/controllers.dart';
@@ -5,6 +8,7 @@ import '../../core/folder_template.dart';
 import '../../core/l10n.dart';
 import '../../core/models/difficulty.dart';
 import '../../core/models/level.dart';
+import '../../core/models/search_models.dart';
 import '../../core/tuf_api_client.dart';
 import '../theme.dart';
 import '../widgets/hover_tip.dart';
@@ -268,16 +272,24 @@ class _FolderTemplateSettingState extends State<_FolderTemplateSetting> {
   }
 
   @override
-  Widget build(BuildContext context) => SettingTile(
-    icon: Icons.drive_file_rename_outline,
-    title: l10n.levelFolderName,
-    detail: Text(
-      l10n.folderNameExample(LevelFolderTemplate.format(widget.app.levelFolderTemplate, _example)),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-    ),
-    control: OutlinedButton(key: SettingsPage.folderTemplateButtonKey, onPressed: _edit, child: Text(l10n.change)),
-  );
+  Widget build(BuildContext context) {
+    final template = widget.app.levelFolderTemplate;
+    final preview = FolderTemplateDialog.pickMatching(template, [
+      _example,
+      ...widget.app.levels.levels,
+      FolderTemplateDialog.teamExample,
+    ]);
+    return SettingTile(
+      icon: Icons.drive_file_rename_outline,
+      title: l10n.levelFolderName,
+      detail: Text(
+        l10n.folderNameExample(LevelFolderTemplate.format(template, preview)),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      control: OutlinedButton(key: SettingsPage.folderTemplateButtonKey, onPressed: _edit, child: Text(l10n.change)),
+    );
+  }
 }
 
 /// Edits the folder name format, with a button per tag and a live example. Returns the new format, or null.
@@ -295,6 +307,28 @@ class FolderTemplateDialog extends StatefulWidget {
     tilecount: 4830,
   );
 
+  /// Real TUF level with a team and VFXer, used as a fallback preview when the template uses {team} or {vfxer}.
+  static const teamExample = Level(
+    id: 11753,
+    song: 'Once Forgotten, Nothing Remains ~Chronos~',
+    artist: 'Raphiiel',
+    team: 'Team ASTRA',
+    credits: [
+      LevelCredit(role: 'charter', creatorName: 'Reiz'),
+      LevelCredit(role: 'vfxer', creatorName: 'Aki'),
+    ],
+    difficulty: Difficulty(id: 64, name: 'U15', type: 'PGU'),
+    bpm: 113.5,
+    tilecount: 12911,
+  );
+
+  /// Key for the random-example shuffle button.
+  static const shuffleExampleKey = ValueKey('folderTemplateShuffleExample');
+
+  /// Returns the first level in [candidates] that satisfies every tag in [template], or [candidates.first].
+  static Level pickMatching(String template, List<Level> candidates) =>
+      candidates.firstWhere((level) => LevelFolderTemplate.matchesExample(template, level), orElse: () => candidates.first);
+
   final String template;
   final Level example;
 
@@ -303,14 +337,98 @@ class FolderTemplateDialog extends StatefulWidget {
 }
 
 class _FolderTemplateDialogState extends State<FolderTemplateDialog> {
+  static final _random = Random();
+
   late final _text = TextEditingController(text: widget.template);
   final _focus = FocusNode();
+  final List<Level> _pool = [];
+  late Level _example = widget.example;
+  bool _initialized = false;
+  bool _fetchingPool = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _text.addListener(_ensureMatchingExample);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initialized) return;
+    _initialized = true;
+    final app = AppScope.of(context);
+    _addToPool([widget.example, ...app.levels.levels, FolderTemplateDialog.teamExample]);
+    _ensureMatchingExample(notify: false);
+    // Fetch a random sample in the background so shuffling and tag previews have plenty of real levels.
+    if (_pool.length < 15) unawaited(_fetchRandomPool(app));
+  }
 
   @override
   void dispose() {
+    _text.removeListener(_ensureMatchingExample);
     _text.dispose();
     _focus.dispose();
     super.dispose();
+  }
+
+  void _addToPool(Iterable<Level> levels) {
+    final seen = {for (final level in _pool) level.id};
+    for (final level in levels) {
+      if (seen.add(level.id)) _pool.add(level);
+    }
+  }
+
+  Future<void> _fetchRandomPool(AppController app) async {
+    if (_fetchingPool) return;
+    _fetchingPool = true;
+    try {
+      final result = await app.api.searchLevels(
+        LevelSearchQuery(sort: const LevelSort(LevelSortKey.random), limit: 30, seed: _random.nextInt(1 << 30)),
+      );
+      if (!mounted) return;
+      _addToPool(result.results);
+      _ensureMatchingExample();
+    } on Object {
+      // Built-in and already-loaded levels remain available.
+    } finally {
+      _fetchingPool = false;
+    }
+  }
+
+  List<Level> _matchingCandidates(String template) => [
+    for (final level in _pool)
+      if (LevelFolderTemplate.matchesExample(template, level)) level,
+  ];
+
+  /// Keeps the current example while it satisfies every tag in the template; otherwise switches to a random match.
+  void _ensureMatchingExample({bool notify = true}) {
+    final template = _text.text;
+    if (LevelFolderTemplate.matchesExample(template, _example)) return;
+    final matches = _matchingCandidates(template);
+    if (matches.isEmpty) return;
+    final next = matches[_random.nextInt(matches.length)];
+    if (next.id == _example.id) return;
+    if (notify && mounted) {
+      setState(() => _example = next);
+    } else {
+      _example = next;
+    }
+  }
+
+  /// Picks another random level that satisfies every tag in the current template.
+  void _shuffleExample() {
+    final template = _text.text;
+    final matches = _matchingCandidates(template);
+    final others = [
+      for (final level in matches)
+        if (level.id != _example.id) level,
+    ];
+    if (others.isNotEmpty) {
+      setState(() => _example = others[_random.nextInt(others.length)]);
+    } else if (!_fetchingPool) {
+      unawaited(_fetchRandomPool(AppScope.of(context)));
+    }
   }
 
   /// Puts the tag where the cursor is (replacing a selection), or at the end.
@@ -378,7 +496,19 @@ class _FolderTemplateDialogState extends State<FolderTemplateDialog> {
                           ),
                   ),
                 ),
-                Text(l10n.folderNameExample(LevelFolderTemplate.format(template, widget.example))),
+                Row(
+                  spacing: 8,
+                  children: [
+                    Expanded(child: Text(l10n.folderNameExample(LevelFolderTemplate.format(template, _example)))),
+                    IconButton(
+                      key: FolderTemplateDialog.shuffleExampleKey,
+                      tooltip: l10n.anotherExample,
+                      visualDensity: VisualDensity.compact,
+                      onPressed: _shuffleExample,
+                      icon: const Icon(Icons.shuffle, size: 18),
+                    ),
+                  ],
+                ),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,

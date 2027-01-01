@@ -89,6 +89,27 @@ void main() {
       expect(find.text('예시: {sogn} multi_arm'), findsOneWidget, reason: '없는 태그가 있어도 예시는 보인다');
       await tester.tap(find.text('취소'));
       await tester.pumpAndSettle();
+
+      // Using {team} or {vfxer} switches the preview to a level that actually has a team / VFXer,
+      // and tapping shuffle cycles to another matching example.
+      await openEditor();
+      await tester.enterText(find.byKey(SettingsPage.folderTemplateKey), '[{team}] {vfxer} - {song}');
+      await tester.pump();
+      expect(
+        inDialog(find.text('예시: [Team ASTRA] Aki - Once Forgotten, Nothing Remains ~Chronos~')),
+        findsOneWidget,
+      );
+      await tester.enterText(find.byKey(SettingsPage.folderTemplateKey), '#{id} {song}');
+      await tester.pump();
+      final beforeShuffle =
+          tester.widget<Text>(inDialog(find.textContaining('예시: '))).data;
+      await tester.tap(inDialog(find.byKey(FolderTemplateDialog.shuffleExampleKey)));
+      await tester.pump();
+      final afterShuffle =
+          tester.widget<Text>(inDialog(find.textContaining('예시: '))).data;
+      expect(afterShuffle, isNot(beforeShuffle));
+      await tester.tap(find.text('취소'));
+      await tester.pumpAndSettle();
       expect(app.levelFolderTemplate, '{Artist} - {song} [{id}]{bpm}', reason: '취소하면 바뀌지 않는다');
 
       await openEditor();

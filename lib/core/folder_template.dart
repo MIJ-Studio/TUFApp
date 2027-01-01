@@ -42,6 +42,12 @@ enum FolderTag {
     _ => false,
   };
 
+  /// Whether [level] has its own real value for this tag (for [team], an actual team rather than the creator fallback).
+  bool hasOwnValue(Level level) => switch (this) {
+    team => level.team != null && level.team!.trim().isNotEmpty,
+    _ => valueOf(level).trim().isNotEmpty,
+  };
+
   static FolderTag? named(String name) {
     final lower = name.toLowerCase();
     return values.where((tag) => tag.name == lower).firstOrNull;
@@ -71,6 +77,16 @@ class LevelFolderTemplate {
     for (final match in _tag.allMatches(template))
       if (FolderTag.named(match.group(1)!) == null) match.group(0)!,
   ];
+
+  /// Known tags referenced in [template] (falls back to [defaultTemplate] when empty).
+  static Set<FolderTag> usedTags(String template) {
+    final source = template.trim().isEmpty ? defaultTemplate : template;
+    return {for (final match in _tag.allMatches(source)) ?FolderTag.named(match.group(1)!)};
+  }
+
+  /// Whether [level] has a real value for every known tag in [template] (so previews showcase each tag clearly).
+  static bool matchesExample(String template, Level level) =>
+      usedTags(template).every((tag) => tag.hasOwnValue(level));
 
   /// The folder path for [level], relative to where it is saved ('/'-separated, each part a safe folder name).
   /// An empty template falls back to [defaultTemplate].

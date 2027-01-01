@@ -1985,5 +1985,6 @@
   "welcomeSetupTitle": "Welcome to TUFApp",
   "welcomeSetupSubtitle": "Review a few basics before getting started. You can change these anytime in Settings.",
   "welcomeSetupFolderHint": "Downloaded levels are saved here. Existing files are left untouched.",
-  "getStarted": "Get started"
+  "getStarted": "Get started",
+  "anotherExample": "Another example"
 }

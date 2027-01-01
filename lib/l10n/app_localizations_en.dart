@@ -2555,4 +2555,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get getStarted => 'Get started';
+
+  @override
+  String get anotherExample => 'Another example';
 }

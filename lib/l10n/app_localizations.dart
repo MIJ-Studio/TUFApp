@@ -4357,6 +4357,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Get started'**
   String get getStarted;
+
+  /// No description provided for @anotherExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Another example'**
+  String get anotherExample;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

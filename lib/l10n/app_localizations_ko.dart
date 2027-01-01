@@ -2509,4 +2509,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get getStarted => '시작하기';
+
+  @override
+  String get anotherExample => '다른 예시';
 }

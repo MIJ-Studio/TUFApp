@@ -137,7 +137,16 @@ class _SetupDialogState extends State<SetupDialog> {
         icon: Icons.drive_file_rename_outline,
         title: l10n.levelFolderName,
         detail: Text(
-          l10n.folderNameExample(LevelFolderTemplate.format(_template, FolderTemplateDialog.defaultExample)),
+          l10n.folderNameExample(
+            LevelFolderTemplate.format(
+              _template,
+              FolderTemplateDialog.pickMatching(_template, [
+                FolderTemplateDialog.defaultExample,
+                ...app.levels.levels,
+                FolderTemplateDialog.teamExample,
+              ]),
+            ),
+          ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
